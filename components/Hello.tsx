@@ -82,7 +82,7 @@ const portfolioVariants = {
 };
 
 // Separate COPE component that can be positioned independently
-export const CopeText = () => {
+export const CopeText = ({ shouldAnimate = true }) => {
   const lastNameLetters = "Portfolio".split("");
 
   return (
@@ -91,7 +91,7 @@ export const CopeText = () => {
     >
       <div className="flex items-center justify-center">
         <div
-          className="text-white/90
+          className="text-white
                      /* Size text appropriately for different screens */
                      text-[2.5rem] xs:text-[3rem] sm:text-[4rem] md:text-[5rem] 
                      /* Preserve desktop sizing */
@@ -113,7 +113,7 @@ export const CopeText = () => {
             className="overflow-hidden"
             variants={portfolioVariants}
             initial="hidden"
-            animate="visible"
+            animate={shouldAnimate ? "visible" : "hidden"}
           >
             {lastNameLetters.map((letter, index) => (
               <motion.span
@@ -132,7 +132,7 @@ export const CopeText = () => {
                   viewBox="0 0 100 8"
                   preserveAspectRatio="none"
                   initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
+                  animate={shouldAnimate ? { opacity: 1 } : { opacity: 0 }}
                   transition={{
                     delay: 0.08 * index + 0.7, // Later delay for second name
                     duration: 0.4,
@@ -144,7 +144,11 @@ export const CopeText = () => {
                     strokeWidth="1.5"
                     fill="none"
                     initial={{ pathLength: 0, opacity: 0 }}
-                    animate={{ pathLength: 1, opacity: 1 }}
+                    animate={
+                      shouldAnimate
+                        ? { pathLength: 1, opacity: 1 }
+                        : { pathLength: 0, opacity: 0 }
+                    }
                     transition={{
                       delay: 0.08 * index + 0.7, // Later delay for second name
                       duration: 0.5,
@@ -162,7 +166,7 @@ export const CopeText = () => {
 };
 
 // Main component with just KIRBY
-const Text = () => {
+const Text = ({ shouldAnimate = true }) => {
   const firstNameLetters = "Kirby\u00A0Cope's".split("");
 
   return (
@@ -174,7 +178,7 @@ const Text = () => {
         className={`${jetbrains.className} text-white text-sm sm:text-base md:text-lg 
                    absolute top-[4%] xs:top-[3%] sm:top-[2%] left-0 right-0 text-center z-10`}
         initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
+        animate={shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: -10 }}
         transition={{ delay: 0.2, duration: 0.5 }}
       >
         PortfolioV3
@@ -186,7 +190,7 @@ const Text = () => {
                    absolute top-[9%] xs:top-[8%] sm:top-[7%] left-0 right-0 mx-auto text-center z-10
                    max-w-[90%] xs:max-w-[26rem] px-2`}
         initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
+        animate={shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: -10 }}
         transition={{ delay: 0.4, duration: 0.5 }}
       >
         Welcome to my website/portfolio. This a one stop place to show my
@@ -213,7 +217,7 @@ const Text = () => {
               className="overflow-hidden"
               variants={wrapperVariants}
               initial="hidden"
-              animate="visible"
+              animate={shouldAnimate ? "visible" : "hidden"}
             >
               {firstNameLetters.map((letter, index) => (
                 <motion.span
@@ -232,7 +236,7 @@ const Text = () => {
                     viewBox="0 0 100 8"
                     preserveAspectRatio="none"
                     initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
+                    animate={shouldAnimate ? { opacity: 1 } : { opacity: 0 }}
                     transition={{
                       delay: 0.08 * index + 0.5,
                       duration: 0.4,
@@ -244,7 +248,11 @@ const Text = () => {
                       strokeWidth="1.5"
                       fill="none"
                       initial={{ pathLength: 0, opacity: 0 }}
-                      animate={{ pathLength: 1, opacity: 1 }}
+                      animate={
+                        shouldAnimate
+                          ? { pathLength: 1, opacity: 1 }
+                          : { pathLength: 0, opacity: 0 }
+                      }
                       transition={{
                         delay: 0.08 * index + 0.5,
                         duration: 0.5,
@@ -265,7 +273,7 @@ const Text = () => {
            absolute bottom-[15%] xs:bottom-[17%] sm:bottom-[12%] md:bottom-[20%] lg:bottom-[20%] 
            left-0 right-0 text-center z-10 px-4 max-w-[95%] xs:max-w-full mx-auto`}
         initial={{ opacity: 0, y: 40 }}
-        animate={{ opacity: 1, y: 0 }}
+        animate={shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: 40 }}
         transition={{ delay: 1.2, duration: 0.5 }}
       >
         Hello! I'm Currently Studying Computer Science, I am fascinated by
@@ -275,13 +283,13 @@ const Text = () => {
   );
 };
 
-export default function Hello() {
+export default function Hello({ shouldAnimate = true }) {
   return (
     <div
       className={`${jetbrains.className} relative w-full h-full flex items-center justify-center overflow-hidden`}
     >
-      <Text />
-      <CopeText />
+      <Text shouldAnimate={shouldAnimate} />
+      <CopeText shouldAnimate={shouldAnimate} />
     </div>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
+import { useState, useEffect } from "react";
 import Hello, { CopeText } from "@/components/Hello";
+import IntroAnimation from "@/components/IntroAnimation";
 import Lanyard from "../components/Lanyard/Lanyard";
 import { NavbarMenu } from "@/components/ui/navbar-menu";
 import { GlowingEffect } from "@/components/ui/glowing-effect";
@@ -29,10 +31,37 @@ const jetbrains = JetBrains_Mono({
 });
 
 export default function Home() {
+  const [introComplete, setIntroComplete] = useState(false);
+  const [startMainAnimations, setStartMainAnimations] = useState(false);
+  const [startLanyardAnimation, setStartLanyardAnimation] = useState(false);
+
+  // After intro completes, start main animations with a slight delay
+  useEffect(() => {
+    if (introComplete) {
+      // Start main UI animations first
+      const mainAnimTimer = setTimeout(() => {
+        setStartMainAnimations(true);
+      }, 100);
+
+      // Increased delay for lanyard drop to make it more dramatic
+      const lanyardTimer = setTimeout(() => {
+        setStartLanyardAnimation(true);
+      }, 800); // Increased from 500ms to 800ms for better timing
+
+      return () => {
+        clearTimeout(mainAnimTimer);
+        clearTimeout(lanyardTimer);
+      };
+    }
+  }, [introComplete]);
+
   return (
     <main
       className={`${jetbrains.className} relative min-h-screen w-full bg-gray-950 flex flex-col`}
     >
+      {/* Intro Animation */}
+      <IntroAnimation onComplete={() => setIntroComplete(true)} />
+
       {/* Navbar - this stays fixed */}
       <div className="fixed top-0 left-0 right-0 w-full py-4 px-5 sm:px-10 z-50 bg-gray-950/60 backdrop-blur-md border-b border-gray-800/20">
         <NavbarMenu />
@@ -43,7 +72,6 @@ export default function Home() {
         {/* Header section with Lanyard - this scrolls out */}
         <div className="relative h-[100vh] w-full overflow-hidden">
           {" "}
-          {/* Increased from h-[100vh] to h-[120vh] */}
           <div className="relative h-full w-full">
             {/* Background Image Layer */}
             <div
@@ -61,28 +89,31 @@ export default function Home() {
             <div className="relative w-full h-full overflow-hidden">
               <div
                 id="home"
-                className="absolute inset-0 z-[5] pointer-events-none h-full" // Changed from h-screen to h-full
+                className="absolute inset-0 z-[5] pointer-events-none h-full"
               >
-                <Hello />
+                <Hello shouldAnimate={startMainAnimations} />
               </div>
               <div
                 id="home"
                 className="absolute inset-0 z-[20] h-full -translate-y-12 sm:-translate-y-16 md:-translate-y-16 lg:-translate-y-20 xl:-translate-y-30"
                 style={{ pointerEvents: "auto" }}
               >
-                <Lanyard />
+                <Lanyard shouldAnimate={startLanyardAnimation} />
               </div>
               <div className="absolute inset-0 z-[30] pointer-events-none">
-                <CopeText />
+                <CopeText shouldAnimate={startMainAnimations} />
               </div>
               {/* Add CircularText here - Updated positioning for better mobile experience */}
               <div
-                className="absolute top-1/2 right-4 z-[40] flex items-end justify-end pointer-events-auto 
+                className={`absolute top-1/2 right-4 z-[40] flex items-end justify-end pointer-events-auto 
                         sm:top-1/4 sm:right-20 
                         md:top-1/4 md:right-24
                         lg:top-1/4 lg:right-28
                         scale-75 sm:scale-90 md:scale-100
-                        transition-transform duration-300 hover:scale-110 hover:rotate-12"
+                        transition-transform duration-300 hover:scale-110 hover:rotate-12
+                        ${
+                          startMainAnimations ? "opacity-100" : "opacity-0"
+                        } transition-opacity duration-500`}
               >
                 <CircularText text="KIRBYCOPE * PORTFOLIO " />
               </div>

@@ -86,7 +86,7 @@ export const Menu = ({
       className="flex items-center justify-between px-4"
     >
       <Link href="/" className="mr-4 flex items-center space-x-3">
-        <div className="relative flex items-center justify-center w-[34px] h-[34px] p-1.5 bg-transparent rounded-lg border border-white/50">
+        <div className="relative flex items-center justify-center w-[34px] h-[34px] p-2 bg-transparent rounded-md border border-white/50">
           <Image
             src="/Kirby Icon Logo .svg"
             alt="Kirby Logo"
@@ -97,7 +97,7 @@ export const Menu = ({
           />
         </div>
         <div className="hidden md:flex items-center">
-          <span className={`${jetbrains.className} text-white text-xl`}>
+          <span className={`${jetbrains.className} text-white text-2xl`}>
             Portfolio
           </span>
         </div>
@@ -161,11 +161,11 @@ export const NavbarMenu = () => {
         setActive={setActive}
         active={active}
         item="About"
-        href="#about"
+        href="/#about"
         icon={<User size={18} />}
       >
         <div className="flex flex-col space-y-4 p-2">
-          <HoveredLink href="#about">My Background</HoveredLink>
+          <HoveredLink href="/#about">My Background</HoveredLink>
           <HoveredLink href="/#skills">Skills</HoveredLink>
           <HoveredLink href="/#skills">Experience</HoveredLink>
         </div>
@@ -175,7 +175,7 @@ export const NavbarMenu = () => {
         setActive={setActive}
         active={active}
         item="Projects"
-        href="#projects"
+        href="/#projects"
         icon={<Code size={18} />}
       >
         <div className="flex flex-col space-y-4 p-2 min-w-[200px]">
@@ -187,7 +187,7 @@ export const NavbarMenu = () => {
         setActive={setActive}
         active={active}
         item="Contact"
-        href="#contact"
+        href="/#contact"
         icon={<Mail size={18} />}
       >
         <div className="flex flex-col space-y-4 p-2">

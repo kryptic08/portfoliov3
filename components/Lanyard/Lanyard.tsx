@@ -31,6 +31,7 @@ interface LanyardProps {
   gravity?: [number, number, number];
   fov?: number;
   transparent?: boolean;
+  shouldAnimate?: boolean; // New prop to control animation start
 }
 
 export default function Lanyard({
@@ -38,6 +39,7 @@ export default function Lanyard({
   gravity = [0, -40, 0],
   fov = 25, // Reverted to original FOV
   transparent = true,
+  shouldAnimate = false, // Default to false so it doesn't animate right away
 }: LanyardProps) {
   // Improved zoom handling
   const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
@@ -178,8 +180,15 @@ export default function Lanyard({
           intensity={0.3}
           color="#ffffff"
         />
-        <Physics gravity={gravity} timeStep={1 / 60}>
-          <Band sizeFactor={sizeFactor} zoomScale={zoomScale} />
+        <Physics
+          gravity={shouldAnimate ? gravity : [0, 0, 0]}
+          timeStep={1 / 60}
+        >
+          <Band
+            sizeFactor={sizeFactor}
+            zoomScale={zoomScale}
+            shouldAnimate={shouldAnimate}
+          />
         </Physics>
         {/* Adjusted environment settings */}
         <Environment blur={0.5} resolution={256}>
@@ -222,6 +231,7 @@ interface BandProps {
   minSpeed?: number;
   sizeFactor?: number; // Add size factor prop
   zoomScale?: number; // Add zoom scale prop
+  shouldAnimate?: boolean; // New prop to control animation
 }
 
 function Band({
@@ -229,6 +239,7 @@ function Band({
   minSpeed = 0,
   sizeFactor = 1,
   zoomScale = 1,
+  shouldAnimate = false, // Default to false
 }: BandProps) {
   // Using "any" for refs since the exact types depend on Rapier's internals
   const band = useRef<any>(null);
@@ -237,6 +248,26 @@ function Band({
   const j2 = useRef<any>(null);
   const j3 = useRef<any>(null);
   const card = useRef<any>(null);
+
+  // Track if the initial drop has occurred
+  const [hasDropped, setHasDropped] = useState(false);
+  const [initialPositionSet, setInitialPositionSet] = useState(false);
+
+  // Setup physics effect only when shouldAnimate becomes true
+  useEffect(() => {
+    if (
+      shouldAnimate &&
+      !hasDropped &&
+      j1.current &&
+      j2.current &&
+      j3.current &&
+      card.current
+    ) {
+      // Wake up all physics bodies to start animation
+      [j1, j2, j3, card].forEach((ref) => ref.current?.wakeUp());
+      setHasDropped(true);
+    }
+  }, [shouldAnimate, hasDropped]);
 
   const vec = new THREE.Vector3();
   const ang = new THREE.Vector3();
@@ -397,6 +428,48 @@ function Band({
   }, [hovered, dragged]);
 
   useFrame((state, delta) => {
+    // Skip animations if not active yet
+    if (!shouldAnimate) {
+      // If we haven't started animating yet, position everything in their initial state
+      // MUCH HIGHER position, outside the frame
+      if (fixed.current && !initialPositionSet) {
+        const cameraFovRadians = (state.camera.fov * Math.PI) / 180;
+        const distanceToCamera = state.camera.position.z;
+        const topY = Math.tan(cameraFovRadians / 2) * distanceToCamera;
+
+        // Calculate a starting point well above the visible frame (3x topY distance)
+        const startY = topY * 3;
+
+        // Set fixed point well above viewport
+        fixed.current.setTranslation({ x: 0, y: startY, z: 0 });
+
+        // Position other elements in a neat vertical line, also above the frame
+        if (j1.current)
+          j1.current.setTranslation({ x: 0, y: startY - 1, z: 0 });
+        if (j2.current)
+          j2.current.setTranslation({ x: 0, y: startY - 2, z: 0 });
+        if (j3.current)
+          j3.current.setTranslation({ x: 0, y: startY - 3, z: 0 });
+        if (card.current)
+          card.current.setTranslation({ x: 0, y: startY - 4, z: 0 });
+
+        // Update the band points in a straight line
+        if (band.current && curve) {
+          curve.points[0].set(0, startY - 3, 0);
+          curve.points[1].set(0, startY - 2, 0);
+          curve.points[2].set(0, startY - 1, 0);
+          curve.points[3].set(0, startY, 0);
+          band.current.geometry.setPoints(curve.getPoints(32));
+        }
+
+        setInitialPositionSet(true);
+        return;
+      }
+
+      // Maintain position if already set
+      if (initialPositionSet) return;
+    }
+
     // Position fixed point at the top of the viewport
     if (fixed.current) {
       // Calculate top of viewport in world coordinates
