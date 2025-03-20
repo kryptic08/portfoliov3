@@ -59,7 +59,7 @@ export const MenuItem = ({
               <motion.div
                 transition={transition}
                 layoutId="active"
-                className={`${jetbrains.className} bg-white dark:bg-black backdrop-blur-sm rounded-2xl overflow-hidden border border-black/[0.2] dark:border-white/[0.2] shadow-xl`}
+                className={`${jetbrains.className} bg-gray-950/80 backdrop-blur-[180px] rounded-2xl overflow-hidden border border-white/30`}
               >
                 <motion.div layout className="w-max h-full p-4">
                   {children}
@@ -86,13 +86,14 @@ export const Menu = ({
       className="flex items-center justify-between px-4"
     >
       <Link href="/" className="mr-4 flex items-center space-x-3">
-        <div className="relative flex items-center justify-center w-[44px] h-[44px] p-2 bg-transparent rounded-lg border border-white/50 overflow-hidden">
+        <div className="relative flex items-center justify-center w-[34px] h-[34px] p-1.5 bg-transparent rounded-lg border border-white/50">
           <Image
             src="/Kirby Icon Logo .svg"
             alt="Kirby Logo"
-            width={32}
-            height={32}
+            width={22}
+            height={22}
             className="w-full h-full brightness-0 invert"
+            priority
           />
         </div>
         <div className="hidden md:flex items-center">
@@ -144,7 +145,7 @@ export const HoveredLink = ({ children, ...rest }: any) => {
   return (
     <Link
       {...rest}
-      className="text-black hover:text-black/70 transition-colors dark:text-white dark:hover:text-white/70"
+      className="text-white hover:text-white/70 transition-colors"
     >
       {children}
     </Link>
@@ -164,9 +165,9 @@ export const NavbarMenu = () => {
         icon={<User size={18} />}
       >
         <div className="flex flex-col space-y-4 p-2">
-          <HoveredLink href="/about">My Background</HoveredLink>
-          <HoveredLink href="/about/skills">Skills</HoveredLink>
-          <HoveredLink href="/about/experience">Experience</HoveredLink>
+          <HoveredLink href="#about">My Background</HoveredLink>
+          <HoveredLink href="/#skills">Skills</HoveredLink>
+          <HoveredLink href="/#skills">Experience</HoveredLink>
         </div>
       </MenuItem>
 
@@ -179,8 +180,6 @@ export const NavbarMenu = () => {
       >
         <div className="flex flex-col space-y-4 p-2 min-w-[200px]">
           <HoveredLink href="/projects">All Projects</HoveredLink>
-          <HoveredLink href="/projects/featured">Featured Work</HoveredLink>
-          <HoveredLink href="/projects/open-source">Open Source</HoveredLink>
         </div>
       </MenuItem>
 
@@ -192,7 +191,7 @@ export const NavbarMenu = () => {
         icon={<Mail size={18} />}
       >
         <div className="flex flex-col space-y-4 p-2">
-          <HoveredLink href="/contact">Get in Touch</HoveredLink>
+          <HoveredLink href="#contact">Get in Touch</HoveredLink>
           <HoveredLink
             href="https://www.facebook.com/kirby.cope.37"
             target="_blank"

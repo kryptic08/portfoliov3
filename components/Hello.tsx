@@ -4,7 +4,7 @@ import { JetBrains_Mono } from "next/font/google";
 import { motion } from "framer-motion";
 
 const playfair = localFont({
-  src: "/GreatVictorian-Standard.otf", // Ensure this path is correct
+  src: "/Fraunces[SOFT,WONK,opsz,wght].ttf", // Ensure this path is correct
   display: "swap",
 });
 
@@ -13,48 +13,77 @@ const jetbrains = JetBrains_Mono({
   display: "swap",
 });
 
-// Shared animation variants
+// Enhanced animation variants with smoother easing and more sophisticated effects
 const letterVariants = {
   hidden: {
-    y: 50,
+    y: 80,
     opacity: 0,
+    scale: 0.95,
+    rotate: -2,
     clipPath: "inset(100% 0 0 0)",
   },
   visible: (i: number) => ({
     y: 0,
     opacity: 1,
+    scale: 1,
+    rotate: 0,
     clipPath: "inset(0% 0 0 0)",
     transition: {
       y: {
-        delay: i * 0.1,
-        duration: 0.5,
-        ease: [0.2, 0.65, 0.3, 0.9],
+        delay: i * 0.08,
+        duration: 0.8,
+        ease: [0.1, 0.6, 0.2, 1], // Improved elastic ease
       },
       opacity: {
-        delay: i * 0.1,
-        duration: 0.5,
+        delay: i * 0.08,
+        duration: 0.6,
+      },
+      scale: {
+        delay: i * 0.08,
+        duration: 0.7,
+        ease: [0.1, 0.6, 0.2, 1], // Elastic ease
+      },
+      rotate: {
+        delay: i * 0.08,
+        duration: 0.7,
+        ease: [0.1, 0.6, 0.2, 1], // Elastic ease
       },
       clipPath: {
-        delay: i * 0.1,
-        duration: 0.5,
-        ease: "steps(4)",
+        delay: i * 0.08,
+        duration: 0.6,
+        ease: [0.25, 0.1, 0.25, 1], // Smooth cubic easing
       },
     },
   }),
 };
 
+// Enhanced container animation with smoother staggering
 const wrapperVariants = {
   hidden: {},
   visible: {
     transition: {
-      staggerChildren: 0.1,
+      staggerChildren: 0.08,
+      delayChildren: 0.2,
+      ease: "easeInOut",
+    },
+  },
+};
+
+// Separate name-specific variants for differentiated animations
+const portfolioVariants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.08,
+      delayChildren: 0.7, // Delay the second name animation until after first name
+      ease: "easeInOut",
     },
   },
 };
 
 // Separate COPE component that can be positioned independently
 export const CopeText = () => {
-  const lastNameLetters = "COPE".split("");
+  const lastNameLetters = "Portfolio".split("");
 
   return (
     <div
@@ -62,37 +91,67 @@ export const CopeText = () => {
     >
       <div className="flex items-center justify-center">
         <div
-          className="text-white/90 
+          className="text-white/90
                      /* Size text appropriately for different screens */
-                     text-[3.5rem] xs:text-[4rem] sm:text-[5rem] md:text-[6rem] lg:text-[7.5rem] xl:text-[12rem]
+                     text-[2.5rem] xs:text-[3rem] sm:text-[4rem] md:text-[5rem] 
+                     /* Preserve desktop sizing */
+                     lg:text-[7.5rem] xl:text-[12rem]
                      absolute 
-                     /* Adjusted positioning to be closer to center */
-                     top-[calc(50%+1rem)] xs:top-[calc(50%+1.5rem)] sm:top-[calc(50%+2rem)] md:top-[calc(50%+3rem)] lg:top-auto
-                     transform -translate-y-1/2 lg:translate-y-0
-                     /* Moved closer to center horizontally */
-                     left-auto right-[15%] sm:right-[20%] md:right-[25%] lg:left-auto lg:right-auto
-                     text-right sm:text-right lg:text-left
-                     /* Desktop positioning */
+                     /* Mobile-specific positioning - moved closer to center */
+                     bottom-[30%] xs:bottom-[32%] sm:bottom-[35%] md:bottom-[30%]
+                     /* Preserve desktop positioning */
+                     lg:bottom-[25%] top-auto
+                     /* Mobile-specific horizontal alignment - centered on very small screens */
+                     left-1/2 -translate-x-1/2 xs:left-auto xs:right-[10%] 
+                     /* Preserve desktop positioning */
+                     lg:left-auto lg:right-auto
+                     text-center xs:text-right lg:text-left
+                     /* Preserve desktop positioning exactly */
                      lg:translate-x-[280px] xl:translate-x-[370px]"
         >
           <motion.div
             className="overflow-hidden"
-            variants={wrapperVariants}
+            variants={portfolioVariants}
             initial="hidden"
             animate="visible"
           >
             {lastNameLetters.map((letter, index) => (
               <motion.span
                 key={`last-${index}`}
-                custom={index + 5 + 0.5} // Add delay as if after KIRBY
+                custom={index}
                 variants={letterVariants}
-                className="inline-block"
+                className="inline-block relative"
                 style={{
                   display: "inline-block",
                   position: "relative",
                 }}
               >
                 {letter}
+                <motion.svg
+                  className="absolute left-0 right-0 bottom-0 w-full h-[6px]"
+                  viewBox="0 0 100 8"
+                  preserveAspectRatio="none"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{
+                    delay: 0.08 * index + 0.7, // Later delay for second name
+                    duration: 0.4,
+                  }}
+                >
+                  <motion.path
+                    d="M0,3 Q30,0 50,5 T100,3"
+                    stroke="rgba(255,255,255,0.4)"
+                    strokeWidth="1.5"
+                    fill="none"
+                    initial={{ pathLength: 0, opacity: 0 }}
+                    animate={{ pathLength: 1, opacity: 1 }}
+                    transition={{
+                      delay: 0.08 * index + 0.7, // Later delay for second name
+                      duration: 0.5,
+                      ease: [0.25, 0.46, 0.45, 0.94],
+                    }}
+                  />
+                </motion.svg>
               </motion.span>
             ))}
           </motion.div>
@@ -104,7 +163,7 @@ export const CopeText = () => {
 
 // Main component with just KIRBY
 const Text = () => {
-  const firstNameLetters = "KIRBY".split("");
+  const firstNameLetters = "Kirby\u00A0Cope's".split("");
 
   return (
     <div
@@ -112,8 +171,8 @@ const Text = () => {
     >
       {/* PortfolioV3 positioned closer to the center at the top */}
       <motion.div
-        className={`${jetbrains.className} text-white/50 text-sm sm:text-base md:text-lg 
-                   absolute top-[10%] left-0 right-0 text-center z-10`}
+        className={`${jetbrains.className} text-white text-sm sm:text-base md:text-lg 
+                   absolute top-[4%] xs:top-[3%] sm:top-[2%] left-0 right-0 text-center z-10`}
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2, duration: 0.5 }}
@@ -121,18 +180,34 @@ const Text = () => {
         PortfolioV3
       </motion.div>
 
+      {/* Welcome text with narrow width for wrapping */}
+      <motion.div
+        className={`${jetbrains.className} text-white/50 text-xs sm:text-s
+                   absolute top-[9%] xs:top-[8%] sm:top-[7%] left-0 right-0 mx-auto text-center z-10
+                   max-w-[90%] xs:max-w-[26rem] px-2`}
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.4, duration: 0.5 }}
+      >
+        Welcome to my website/portfolio. This a one stop place to show my
+        fascinations
+      </motion.div>
+
       {/* Center content with names */}
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <div className="flex items-center justify-center">
           <div
-            className="text-white/90 
-                       text-[3.5rem] xs:text-[4rem] sm:text-[5rem] md:text-[6rem] lg:text-[7.5rem] xl:text-[12rem]
-                       pointer-events-none
-                       text-left sm:text-left lg:text-right 
-                       mb-10 sm:mb-0
-                       absolute left-[15%] sm:left-[20%] md:left-[25%] lg:left-auto lg:right-auto
-                       lg:-translate-x-[280px] xl:-translate-x-[370px]
-                       -translate-y-[2rem] xs:-translate-y-[2.5rem] sm:-translate-y-[3rem] md:-translate-y-[4rem] lg:translate-y-0"
+            className="text-white
+               text-[2.5rem] xs:text-[3rem] sm:text-[4rem] md:text-[5rem]
+               /* Keep desktop sizing */
+               lg:text-[7.5rem] xl:text-[12rem]
+               pointer-events-none
+               text-center
+               mt-0 sm:mt-5
+               /* Mobile positioning - moved to vertical center */
+               absolute top-[35%] xs:top-[35%] sm:top-[35%] md:top-[32%] 
+               /* Desktop positioning preserved exactly */
+               lg:top-[25%] left-1/2 lg:left-[35%] transform -translate-x-1/2 -translate-y-1/2 whitespace-nowrap"
           >
             <motion.div
               className="overflow-hidden"
@@ -145,13 +220,38 @@ const Text = () => {
                   key={`first-${index}`}
                   custom={index}
                   variants={letterVariants}
-                  className="inline-block"
+                  className="inline-block relative"
                   style={{
                     display: "inline-block",
                     position: "relative",
                   }}
                 >
                   {letter}
+                  <motion.svg
+                    className="absolute left-0 right-0 bottom-0 w-full h-[6px]"
+                    viewBox="0 0 100 8"
+                    preserveAspectRatio="none"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{
+                      delay: 0.08 * index + 0.5,
+                      duration: 0.4,
+                    }}
+                  >
+                    <motion.path
+                      d="M0,3 Q25,6 50,3 T100,3"
+                      stroke="rgba(255,255,255,0.4)"
+                      strokeWidth="1.5"
+                      fill="none"
+                      initial={{ pathLength: 0, opacity: 0 }}
+                      animate={{ pathLength: 1, opacity: 1 }}
+                      transition={{
+                        delay: 0.08 * index + 0.5,
+                        duration: 0.5,
+                        ease: [0.25, 0.46, 0.45, 0.94],
+                      }}
+                    />
+                  </motion.svg>
                 </motion.span>
               ))}
             </motion.div>
@@ -159,10 +259,11 @@ const Text = () => {
         </div>
       </div>
 
-      {/* Description text positioned closer to the center at the bottom */}
+      {/* Description text positioned closer to the center */}
       <motion.div
-        className={`${jetbrains.className} text-white/50 text-xs sm:text-sm md:text-base 
-                   absolute bottom-[25%] left-0 right-0 text-center z-10 px-4`}
+        className={`${jetbrains.className} text-white text-xs sm:text-sm md:text-base 
+           absolute bottom-[15%] xs:bottom-[17%] sm:bottom-[12%] md:bottom-[20%] lg:bottom-[20%] 
+           left-0 right-0 text-center z-10 px-4 max-w-[95%] xs:max-w-full mx-auto`}
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 1.2, duration: 0.5 }}
@@ -180,6 +281,7 @@ export default function Hello() {
       className={`${jetbrains.className} relative w-full h-full flex items-center justify-center overflow-hidden`}
     >
       <Text />
+      <CopeText />
     </div>
   );
 }

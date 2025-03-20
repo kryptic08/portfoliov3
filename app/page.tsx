@@ -14,9 +14,14 @@ import {
   Cpu,
   Pin,
   PenTool,
+  InfoIcon,
 } from "lucide-react";
 import CircularText from "@/components/CircularText/CircularText";
 import DecryptedText from "@/components/DecryptedText/DecryptedText";
+import ProjectsGrid from "@/components/projects-grid";
+import { projects } from "@/data/projects";
+import Footer from "@/components/Footer";
+import SkillsCards from "@/components/ui/skills-cards";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -34,11 +39,11 @@ export default function Home() {
       </div>
 
       {/* Add padding to prevent content from going under navbar */}
-      <div className="pt-[80px] flex flex-col w-full overflow-hidden">
+      <div className="pt-[70px] flex flex-col w-full overflow-hidden">
         {/* Header section with Lanyard - this scrolls out */}
         <div className="relative h-[100vh] w-full overflow-hidden">
           {" "}
-          {/* Increased height and removed mb-4 */}
+          {/* Increased from h-[100vh] to h-[120vh] */}
           <div className="relative h-full w-full">
             {/* Background Image Layer */}
             <div
@@ -70,8 +75,15 @@ export default function Home() {
               <div className="absolute inset-0 z-[30] pointer-events-none">
                 <CopeText />
               </div>
-              {/* Add CircularText here */}
-              <div className="absolute top-8 right-20 z-[40] flex items-start justify-end pointer-events-auto sm:top-25 sm:left-25 transition-transform duration-300 hover:scale-110 hover:rotate-12">
+              {/* Add CircularText here - Updated positioning for better mobile experience */}
+              <div
+                className="absolute top-1/2 right-4 z-[40] flex items-end justify-end pointer-events-auto 
+                        sm:top-1/4 sm:right-20 
+                        md:top-1/4 md:right-24
+                        lg:top-1/4 lg:right-28
+                        scale-75 sm:scale-90 md:scale-100
+                        transition-transform duration-300 hover:scale-110 hover:rotate-12"
+              >
                 <CircularText text="KIRBYCOPE * PORTFOLIO " />
               </div>
             </div>
@@ -79,46 +91,109 @@ export default function Home() {
         </div>
 
         {/* Visual connector between sections - increased height for smoother transition */}
-        <div className="h-36 bg-gradient-to-b from-gray-950 to-gray-950/50 relative w-full">
+        <div className="h-48 bg-gradient-to-b from-gray-950 to-gray-950/50 relative w-full">
+          {" "}
+          {/* Increased from h-36 to h-48 */}
           <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gray-400/20 to-transparent"></div>
         </div>
 
-        {/* Section Headings - adjusted positioning */}
-        <div className="w-full text-center mb-16 pt-8">
-          <h1 className="text-4xl font-bold text-white">About Me</h1>
-        </div>
-
-        {/* Cards section - revealed when scrolling */}
-        <div
+        {/* About Me section - now properly structured with ID */}
+        <section
           id="about"
           className="w-full bg-gray-950/30 backdrop-blur-sm min-h-screen"
         >
+          <div className="w-full text-center mb-16 pt-8">
+            <h1 className="text-4xl font-bold text-white flex items-center justify-center gap-2">
+              About Me
+              <InfoIcon className="h-8 w-8" />
+            </h1>
+          </div>
+
           <div className="max-w-7xl mx-auto px-5 sm:px-10">
+            <DecryptedText
+              text="Hello My Name is Kirby Cope I am currently a 2nd Year Computer Science Student, I am proficient both in design, animation, and has a deep undertading about coding, eagerly learning more every day and always updated to latest tech news"
+              speed={10}
+              maxIterations={45}
+              sequential={true}
+              revealDirection="start"
+              className="text-white text-7xl font-bold "
+              encryptedClassName="text-gray-500"
+              parentClassName="text-center mb-20"
+              showImageOnHover={true}
+              imageUrl="/b1.png"
+              textSize="1.2em"
+              hoverMedia={[
+                {
+                  word: "design",
+                  media: "/Overall Champs.png",
+                  type: "image",
+                  alt: "Design work",
+                },
+                {
+                  word: "animation",
+                  media: "/Wallapaper parie.mp4",
+                  type: "video",
+                },
+                {
+                  word: "code",
+                  media: "/TIT.png",
+                  type: "image",
+                  alt: "Code example",
+                },
+              ]}
+            />
             <div className="relative w-full py-24">
               {/* Add glow effect specifically to this section */}
-              <div className="absolute inset-0 -z-10">
-                <GlowingEffect
-                  disabled={false}
-                  glow={true}
-                  blur={15}
-                  spread={60}
-                  proximity={100}
-                />
-              </div>
+
               <GlowingEffectDemoSecond />
-              <DecryptedText
-                text="Hello My Name is Kirby Cope I am currently a 2nd Year Computer Science Student"
-                speed={40}
-                maxIterations={15}
-                sequential={true}
-                revealDirection="start"
-                className="text-white text-2xl font-bold"
-                encryptedClassName="text-gray-500"
-                parentClassName="text-center mt-8"
-              />
+            </div>
+            <div id="skills" className="relative w-full py-24">
+              {/* Skills section with heading */}
+              <div className="w-full text-center mb-12">
+                <h1 className="text-4xl font-bold text-white flex items-center justify-center gap-2">
+                  My Skills
+                  <Cpu className="h-8 w-8" />
+                </h1>
+              </div>
+
+              {/* Add skills cards with hover effect */}
+              <SkillsCards />
             </div>
           </div>
-        </div>
+        </section>
+
+        {/* Projects section - added ID */}
+        <section id="projects" className="w-full bg-gray-950 relative py-24">
+          {/* Section divider */}
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gray-400/20 to-transparent"></div>
+
+          {/* Section heading */}
+          <div className="w-full text-center mb-16">
+            <h1 className="text-4xl font-bold text-white">My Projects</h1>
+            <p className="text-gray-400 mt-4 max-w-2xl mx-auto">
+              Here are some of the projects I've worked on. Each represents a
+              journey of learning and problem-solving.
+            </p>
+          </div>
+
+          {/* Projects grid with glow effect */}
+          <div className="relative max-w-7xl mx-auto px-5 sm:px-10">
+            <div className="absolute inset-0 -z-10">
+              <GlowingEffect
+                disabled={false}
+                glow={true}
+                blur={15}
+                spread={60}
+                proximity={100}
+              />
+            </div>
+            <ProjectsGrid projects={projects} />
+          </div>
+        </section>
+
+        <section id="contact">
+          <Footer />
+        </section>
       </div>
     </main>
   );
