@@ -150,6 +150,7 @@ export default function Lanyard({
           fov: adjustedFov, // Dynamically adjust FOV based on zoom
           near: 0.1,
           far: 100,
+          type: "PerspectiveCamera", // Explicitly specify the camera type
         }}
         gl={{
           alpha: true, // Force alpha to true to ensure transparency
@@ -428,9 +429,22 @@ function Band({
       // If we haven't started animating yet, position everything in their initial state
       // MUCH HIGHER position, outside the frame
       if (fixed.current && !initialPositionSet) {
-        const cameraFovRadians = (state.camera.fov * Math.PI) / 180;
-        const distanceToCamera = state.camera.position.z;
-        const topY = Math.tan(cameraFovRadians / 2) * distanceToCamera;
+        // Safely calculate the top of viewport
+        let topY = 10; // Default fallback
+
+        // Check if camera has fov property (PerspectiveCamera)
+        if ("fov" in state.camera && typeof state.camera.fov === "number") {
+          const cameraFovRadians = (state.camera.fov * Math.PI) / 180;
+          const distanceToCamera = state.camera.position.z;
+          topY = Math.tan(cameraFovRadians / 2) * distanceToCamera;
+        }
+        // Check if camera has top property (OrthographicCamera)
+        else if (
+          "top" in state.camera &&
+          typeof state.camera.top === "number"
+        ) {
+          topY = state.camera.top;
+        }
 
         // Calculate a starting point well above the visible frame (3x topY distance)
         const startY = topY * 3;
@@ -467,10 +481,19 @@ function Band({
 
     // Position fixed point at the top of the viewport
     if (fixed.current) {
-      // Calculate top of viewport in world coordinates
-      const cameraFovRadians = (state.camera.fov * Math.PI) / 180;
-      const distanceToCamera = state.camera.position.z;
-      const topY = Math.tan(cameraFovRadians / 2) * distanceToCamera;
+      // Safely calculate top of viewport
+      let topY = 10; // Default fallback value
+
+      // Check if camera has fov (PerspectiveCamera)
+      if ("fov" in state.camera && typeof state.camera.fov === "number") {
+        const cameraFovRadians = (state.camera.fov * Math.PI) / 180;
+        const distanceToCamera = state.camera.position.z;
+        topY = Math.tan(cameraFovRadians / 2) * distanceToCamera;
+      }
+      // Check if camera has top (OrthographicCamera)
+      else if ("top" in state.camera && typeof state.camera.top === "number") {
+        topY = state.camera.top;
+      }
 
       // Set fixed point at top of viewport
       fixed.current.setTranslation({
@@ -506,13 +529,11 @@ function Band({
           delta * (minSpeed + clampedDistance * (maxSpeed - minSpeed))
         );
       });
-
       // Simplify curve point assignment like the reference
       curve.points[0].copy(j3.current.translation());
       curve.points[1].copy(j2.current.lerped);
       curve.points[2].copy(j1.current.lerped);
       curve.points[3].copy(fixed.current.translation());
-
       // Use fewer points for a smoother curve - 32 like the reference
       band.current.geometry.setPoints(curve.getPoints(32));
 
@@ -606,7 +627,6 @@ function Band({
                 transparent={true}
               />
             </mesh>
-
             <mesh geometry={nodes.card.geometry}>
               <meshPhysicalMaterial
                 map={materials.base.map}
@@ -635,13 +655,13 @@ function Band({
         <meshLineMaterial
           color="white"
           depthTest={false}
-          resolution={[355 * 8, 3444 * 8]}
-          useMap
-          map={texture}
-          repeat={[1, 1]}
           lineWidth={isSmall ? lanyardWidth * 1.2 : lanyardWidth}
-          transparent={false}
           sizeAttenuation={true}
+          transparent={false}
+          map={texture}
+          useMap
+          repeat={[1, 1]}
+          resolution={[355 * 8, 3444 * 8]}
         />
       </mesh>
     </>
