@@ -333,12 +333,7 @@ function Band({
       if (window.devicePixelRatio !== undefined) {
         ratio = window.devicePixelRatio;
       }
-      // Method 2: viewport vs screen width comparison
-      else if (screen.width !== undefined && screen.deviceXDPI !== undefined) {
-        // For older IE
-        ratio = screen.deviceXDPI / screen.logicalXDPI;
-      }
-      // Method 3: basic fallback using window size comparison
+      // Method 2: Basic fallback using window size comparison
       else if (
         window.outerWidth !== undefined &&
         window.innerWidth !== undefined
