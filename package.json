@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "cloudflare-build": "next build && next export"
+    "cloudflare-build": "next build"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",

@@ -11,16 +11,18 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   images: {
-    domains: [],
-    unoptimized: true, // This can help with Cloudflare Pages deployment
-    // Configure domains if needed for image optimization
+    unoptimized: true, // Required for static exports with Cloudflare Pages
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: '**',
+      },
+    ],
   },
-  output: 'standalone', // Creates a standalone build which is better for deployment
+  output: 'export', // Changed from 'standalone' to 'export' for Cloudflare Pages
   // Disable image optimization for Cloudflare Pages
-  experimental: {
-    // Any experimental features you need
-  },
-  // Ensure all exports from pages are proper Next.js page exports
+  distDir: '.next', // Specify the build output directory
+  trailingSlash: true, // Add trailing slashes to all routes
   poweredByHeader: false,
 };
 
