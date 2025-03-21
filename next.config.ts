@@ -12,8 +12,16 @@ const nextConfig: NextConfig = {
   },
   images: {
     domains: [],
+    unoptimized: true, // This can help with Cloudflare Pages deployment
     // Configure domains if needed for image optimization
   },
+  output: 'standalone', // Creates a standalone build which is better for deployment
+  // Disable image optimization for Cloudflare Pages
+  experimental: {
+    // Any experimental features you need
+  },
+  // Ensure all exports from pages are proper Next.js page exports
+  poweredByHeader: false,
 };
 
 export default nextConfig;

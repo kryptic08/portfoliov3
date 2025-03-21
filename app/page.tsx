@@ -5,7 +5,7 @@ import IntroAnimation from "@/components/IntroAnimation";
 import Lanyard from "../components/Lanyard/Lanyard";
 import { NavbarMenu } from "@/components/ui/navbar-menu";
 import { GlowingEffect } from "@/components/ui/glowing-effect";
-import { GlowingButton } from "@/components/ui/glowing-button";
+import { GlowingButton } from "@/components/ui/glowing-button"; // Added the missing import
 import { JetBrains_Mono } from "next/font/google";
 import TechMarquee from "@/components/TechMarquee";
 import {
@@ -37,6 +37,128 @@ const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
   display: "swap",
 });
+
+// Define the component inside the page file but don't export it
+// This will keep it in the page but not cause Next.js export issues
+const GlowingEffectDemoSecond = () => {
+  return (
+    <ul className="grid grid-cols-1 grid-rows-none gap-4 md:grid-cols-12 md:grid-rows-3 lg:gap-4 xl:max-h-[34rem] xl:grid-rows-2">
+      <GridItem
+        area="md:[grid-area:1/1/2/7] xl:[grid-area:1/1/2/5]"
+        icon={<Sparkles className="h-4 w-4 text-white" />}
+        image={{
+          src: "/we.png",
+          alt: "Image",
+          width: 1040,
+          height: 1040,
+        }}
+        title="Curious by nature"
+        description="If I found it cool, I'll figure it how it works."
+      />
+
+      <GridItem
+        area="md:[grid-area:1/7/2/13] xl:[grid-area:2/1/3/5]"
+        icon={<Cpu className="h-4 w-4 text-white" />}
+        image={{
+          src: "/yuy.png",
+          alt: "Tech Setup",
+          width: 1548,
+          height: 1548,
+        }}
+        title="I am a person who is obsessed with technology"
+        description="Always looking, searching, and using new technologies."
+      />
+
+      <GridItem
+        area="md:[grid-area:2/1/3/7] xl:[grid-area:1/5/3/8]"
+        icon={<Pin className="h-4 w-4 text-white" />}
+        image={{
+          src: "/Blue Home Desktop.png",
+          alt: "Image",
+          width: 1040,
+          height: 1040,
+        }}
+        title="Always Learning, Always Growing"
+        description="Never stop learning, always looking for new things to learn. Never let onself be stagnant to a comfort zone"
+      />
+
+      <GridItem
+        area="md:[grid-area:2/7/3/13] xl:[grid-area:1/8/2/13]"
+        icon={<PenTool className="h-4 w-4 text-white" />}
+        image={{
+          src: "/21.png",
+          alt: "Image",
+          width: 1040,
+          height: 1040,
+        }}
+        title="I am also a designer, Graphic Design, Logo, aniamtion and more"
+        description="I feel like I used all of the Adobe Apps"
+      />
+
+      <GridItem
+        area="md:[grid-area:3/1/4/13] xl:[grid-area:2/8/3/13]"
+        icon={<MapPin className="h-4 w-4 text-white" />}
+        image={{
+          src: "/Anime Mayon copy.png",
+          alt: "Image",
+          width: 1040,
+          height: 1040,
+        }}
+        title="Born and raised in the Province of the Most Perfect Coned Volcano"
+        description="Albay, Bicol Philippines."
+      />
+    </ul>
+  );
+};
+
+// Define the GridItem component inside the page file as well
+interface GridItemProps {
+  area: string;
+  icon?: React.ReactNode;
+  title: string;
+  description: React.ReactNode;
+  image?: {
+    src: string;
+    alt: string;
+    width?: number;
+    height?: number;
+  };
+}
+
+const GridItem = ({ area, icon, title, description, image }: GridItemProps) => {
+  return (
+    <li className={`min-h-[14rem] list-none ${area}`}>
+      <div className="relative h-full rounded-2.5xl border p-2 md:rounded-3xl md:p-3">
+        <GlowingEffect
+          blur={0}
+          borderWidth={3}
+          spread={80}
+          glow={true}
+          disabled={false}
+          proximity={64}
+          inactiveZone={0.01}
+          icon={icon}
+          image={image}
+        />
+        <div className="relative flex h-full flex-col justify-between gap-6 overflow-hidden rounded-xl border-0.75 p-6 dark:shadow-[0px_0px_27px_0px_#2D2D2D] md:p-6 z-20">
+          <div className="relative flex flex-1 flex-col justify-between gap-3">
+            <div className="space-y-3">
+              <h3 className="pt-0.5 text-xl/[1.375rem] font-semibold -tracking-4 md:text-2xl/[1.875rem] text-balance text-white">
+                {title}
+              </h3>
+              <h2
+                className="[&_b]:md:font-semibold [&_strong]:md:font-semibold text-sm/[1.125rem] 
+              md:text-base/[1.375rem] text-white"
+              >
+                {description}
+              </h2>
+            </div>
+          </div>
+        </div>
+      </div>
+    </li>
+  );
+};
 
 export default function Home() {
   const [introComplete, setIntroComplete] = useState(false);
@@ -182,8 +304,7 @@ export default function Home() {
               ]}
             />
             <div className="relative w-full py-24">
-              {/* Add glow effect specifically to this section */}
-
+              {/* Use the component but don't export it */}
               <GlowingEffectDemoSecond />
             </div>
             <div id="tech" className="relative w-full py-24">
@@ -251,122 +372,3 @@ export default function Home() {
     </main>
   );
 }
-
-export function GlowingEffectDemoSecond() {
-  return (
-    <ul className="  grid grid-cols-1 grid-rows-none gap-4 md:grid-cols-12 md:grid-rows-3 lg:gap-4 xl:max-h-[34rem] xl:grid-rows-2">
-      <GridItem
-        area="md:[grid-area:1/1/2/7] xl:[grid-area:1/1/2/5]"
-        icon={<Sparkles className="h-4 w-4 text-white" />}
-        image={{
-          src: "/we.png",
-          alt: "Image",
-          width: 1040,
-          height: 1040,
-        }}
-        title="Curious by nature"
-        description="If I found it cool, I'll figure it how it works."
-      />
-
-      <GridItem
-        area="md:[grid-area:1/7/2/13] xl:[grid-area:2/1/3/5]"
-        icon={<Cpu className="h-4 w-4 text-white" />}
-        image={{
-          src: "/yuy.png",
-          alt: "Tech Setup",
-          width: 1548,
-          height: 1548,
-        }}
-        title="I am a person who is obsessed with technology"
-        description="Always looking, searching, and using new technologies."
-      />
-
-      <GridItem
-        area="md:[grid-area:2/1/3/7] xl:[grid-area:1/5/3/8]"
-        icon={<Pin className="h-4 w-4 text-white" />}
-        image={{
-          src: "/Blue Home Desktop.png",
-          alt: "Image",
-          width: 1040,
-          height: 1040,
-        }}
-        title="Always Learning, Always Growing"
-        description="Never stop learning, always looking for new things to learn. Never let onself be stagnant to a comfort zone"
-      />
-
-      <GridItem
-        area="md:[grid-area:2/7/3/13] xl:[grid-area:1/8/2/13]"
-        icon={<PenTool className="h-4 w-4 text-white" />}
-        image={{
-          src: "/21.png",
-          alt: "Image",
-          width: 1040,
-          height: 1040,
-        }}
-        title="I am also a designer, Graphic Design, Logo, aniamtion and more"
-        description="I feel like I used all of the Adobe Apps"
-      />
-
-      <GridItem
-        area="md:[grid-area:3/1/4/13] xl:[grid-area:2/8/3/13]"
-        icon={<MapPin className="h-4 w-4 text-white" />}
-        image={{
-          src: "/Anime Mayon copy.png",
-          alt: "Image",
-          width: 1040,
-          height: 1040,
-        }}
-        title="Born and raised in the Province of the Most Perfect Coned Volcano"
-        description="Albay, Bicol Philippines."
-      />
-    </ul>
-  );
-}
-
-interface GridItemProps {
-  area: string;
-  icon?: React.ReactNode;
-  title: string;
-  description: React.ReactNode;
-  image?: {
-    src: string;
-    alt: string;
-    width?: number;
-    height?: number;
-  };
-}
-
-const GridItem = ({ area, icon, title, description, image }: GridItemProps) => {
-  return (
-    <li className={`min-h-[14rem] list-none ${area}`}>
-      <div className="relative h-full rounded-2.5xl border p-2 md:rounded-3xl md:p-3">
-        <GlowingEffect
-          blur={0}
-          borderWidth={3}
-          spread={80}
-          glow={true}
-          disabled={false}
-          proximity={64}
-          inactiveZone={0.01}
-          icon={icon}
-          image={image}
-        />
-        <div className="relative flex h-full flex-col justify-between gap-6 overflow-hidden rounded-xl border-0.75 p-6 dark:shadow-[0px_0px_27px_0px_#2D2D2D] md:p-6 z-20">
-          <div className="relative flex flex-1 flex-col justify-between gap-3">
-            <div className="space-y-3">
-              <h3 className="pt-0.5 text-xl/[1.375rem] font-semibold -tracking-4 md:text-2xl/[1.875rem] text-balance text-white">
-                {title}
-              </h3>
-              <h2
-                className="[&_b]:md:font-semibold [&_strong]:md:font-semibold text-sm/[1.125rem] 
-              md:text-base/[1.375rem] text-white"
-              >
-                {description}
-              </h2>
-            </div>
-          </div>
-        </div>
-      </div>
-    </li>
-  );
-};
