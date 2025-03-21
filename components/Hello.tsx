@@ -97,15 +97,15 @@ export const CopeText = ({ shouldAnimate = true }) => {
                      /* Preserve desktop sizing */
                      lg:text-[7.5rem] xl:text-[12rem]
                      absolute 
-                     /* Mobile-specific positioning - moved closer to center */
-                     bottom-[30%] xs:bottom-[32%] sm:bottom-[35%] md:bottom-[30%]
+                     /* Improved mobile vertical position - moved to exact center */
+                     bottom-auto top-[55%] xs:top-[55%] sm:top-[55%] md:top-[55%]
                      /* Preserve desktop positioning */
-                     lg:bottom-[25%] top-auto
-                     /* Mobile-specific horizontal alignment - centered on very small screens */
-                     left-1/2 -translate-x-1/2 xs:left-auto xs:right-[10%] 
+                     lg:bottom-[25%] lg:top-auto
+                     /* Improved horizontal alignment - centered on all small screens */
+                     left-1/2 -translate-x-1/2
                      /* Preserve desktop positioning */
                      lg:left-auto lg:right-auto
-                     text-center xs:text-right lg:text-left
+                     text-center lg:text-left
                      /* Preserve desktop positioning exactly */
                      lg:translate-x-[280px] xl:translate-x-[370px]"
         >
@@ -208,10 +208,12 @@ const Text = ({ shouldAnimate = true }) => {
                pointer-events-none
                text-center
                mt-0 sm:mt-5
-               /* Mobile positioning - moved to vertical center */
-               absolute top-[35%] xs:top-[35%] sm:top-[35%] md:top-[32%] 
+               /* Improved mobile vertical position - moved to exact center */
+               absolute top-[45%] -translate-y-1/2
+               /* Ensure perfect horizontal centering on mobile */
+               left-1/2 -translate-x-1/2
                /* Desktop positioning preserved exactly */
-               lg:top-[25%] left-1/2 lg:left-[35%] transform -translate-x-1/2 -translate-y-1/2 whitespace-nowrap"
+               lg:top-[25%] lg:left-[35%] lg:transform lg:-translate-x-1/2 lg:-translate-y-1/2 whitespace-nowrap"
           >
             <motion.div
               className="overflow-hidden"
@@ -270,7 +272,8 @@ const Text = ({ shouldAnimate = true }) => {
       {/* Description text positioned closer to the center */}
       <motion.div
         className={`${jetbrains.className} text-white text-xs sm:text-sm md:text-base 
-           absolute bottom-[15%] xs:bottom-[17%] sm:bottom-[12%] md:bottom-[20%] lg:bottom-[20%] 
+           /* Adjusted position to maintain spacing with Portfolio text */
+           absolute bottom-[15%] xs:bottom-[15%] sm:bottom-[15%] md:bottom-[20%] lg:bottom-[20%] 
            left-0 right-0 text-center z-10 px-4 max-w-[95%] xs:max-w-full mx-auto`}
         initial={{ opacity: 0, y: 40 }}
         animate={shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: 40 }}

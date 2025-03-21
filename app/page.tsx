@@ -1,8 +1,7 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import Hello, { CopeText } from "@/components/Hello";
 import IntroAnimation from "@/components/IntroAnimation";
-import Lanyard from "../components/Lanyard/Lanyard";
 import { NavbarMenu } from "@/components/ui/navbar-menu";
 import { GlowingEffect } from "@/components/ui/glowing-effect";
 import { GlowingButton } from "@/components/ui/glowing-button";
@@ -33,6 +32,10 @@ import { projects } from "@/data/projects";
 import Footer from "@/components/Footer";
 import SkillsCards from "@/components/ui/skills-cards";
 import GlowingEffectDemoSecond from "@/components/GlowingEffectDemoSecond";
+import ImageWithPriority from "@/components/ImageWithPriority";
+
+// Preload Lanyard immediately rather than lazy-loading it
+import Lanyard from "@/components/Lanyard/Lanyard";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -43,22 +46,67 @@ export default function Home() {
   const [introComplete, setIntroComplete] = useState(false);
   const [startMainAnimations, setStartMainAnimations] = useState(false);
   const [startLanyardAnimation, setStartLanyardAnimation] = useState(false);
+  const [contentLoaded, setContentLoaded] = useState(false);
+  const [assetsReady, setAssetsReady] = useState(false);
+  const [startIntro, setStartIntro] = useState(false);
+  const [navbarHeight, setNavbarHeight] = useState(70); // Default height in pixels
 
-  // After intro completes, start main animations with a slight delay
+  // Check if critical assets are loaded before starting intro
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      if (window.criticalAssetsLoaded) {
+        console.log("Assets already loaded - starting intro");
+        setAssetsReady(true);
+        setStartIntro(true);
+      } else {
+        console.log("Waiting for assets to load before starting intro");
+        const handleAssetsLoaded = () => {
+          console.log("Assets now loaded - starting intro");
+          setAssetsReady(true);
+          setStartIntro(true);
+        };
+        window.addEventListener("criticalAssetsLoaded", handleAssetsLoaded);
+        // Failsafe - start intro after 2s max
+        const timer = setTimeout(() => {
+          console.log("Failsafe: Starting intro after timeout");
+          setAssetsReady(true);
+          setStartIntro(true);
+        }, 2000);
+
+        return () => {
+          window.removeEventListener(
+            "criticalAssetsLoaded",
+            handleAssetsLoaded
+          );
+          clearTimeout(timer);
+        };
+      }
+    }
+  }, []);
+
+  // Measure navbar height on component mount
+  useEffect(() => {
+    if (typeof window !== "undefined" && introComplete) {
+      const navbar = document.querySelector(".navbar-container");
+      if (navbar) {
+        const height = navbar.getBoundingClientRect().height;
+        setNavbarHeight(height);
+      }
+    }
+  }, [introComplete]);
+
+  // After intro completes, start main animations immediately
   useEffect(() => {
     if (introComplete) {
-      // Start main UI animations first
-      const mainAnimTimer = setTimeout(() => {
-        setStartMainAnimations(true);
-      }, 100);
+      // Start main UI animations immediately
+      setStartMainAnimations(true);
 
-      // Increased delay for lanyard drop to make it more dramatic
+      // Start Lanyard animation after a short delay
       const lanyardTimer = setTimeout(() => {
         setStartLanyardAnimation(true);
-      }, 800); // Increased from 500ms to 800ms for better timing
+      }, 400); // Reduced from 800ms for faster display
 
       return () => {
-        clearTimeout(mainAnimTimer);
         clearTimeout(lanyardTimer);
       };
     }
@@ -68,11 +116,23 @@ export default function Home() {
     <main
       className={`${jetbrains.className} relative min-h-screen w-full bg-gray-950 flex flex-col scrollbar-hide`}
     >
-      {/* Intro Animation */}
-      <IntroAnimation onComplete={() => setIntroComplete(true)} />
+      {/* Only show intro animation when assets are ready */}
+      {startIntro && (
+        <IntroAnimation onComplete={() => setIntroComplete(true)} />
+      )}
+
+      {/* Show skip intro button if assets are loaded but intro isn't complete */}
+      {assetsReady && !introComplete && (
+        <button
+          onClick={() => setIntroComplete(true)}
+          className="fixed bottom-4 right-4 z-[100] bg-gray-800 text-white px-4 py-2 rounded-md text-sm"
+        >
+          Skip Intro
+        </button>
+      )}
 
       {/* Navbar - this stays fixed */}
-      <div className="fixed top-0 left-0 right-0 w-full py-4 px-5 sm:px-10 z-50 bg-gray-950/60 backdrop-blur-md border-b border-gray-800/20">
+      <div className="fixed top-0 left-0 right-0 w-full py-4 px-5 sm:px-10 z-50 bg-gray-950/60 backdrop-blur-md border-b border-gray-800/20 navbar-container">
         <NavbarMenu />
       </div>
 
@@ -102,16 +162,17 @@ export default function Home() {
               >
                 <Hello shouldAnimate={startMainAnimations} />
               </div>
-              <div
-                id="home"
-                className="absolute inset-0 z-[20] h-full -translate-y-12 sm:-translate-y-16 md:-translate-y-16 lg:-translate-y-20 xl:-translate-y-30"
-                style={{ pointerEvents: "auto" }}
-              >
-                <Lanyard shouldAnimate={startLanyardAnimation} />
-              </div>
+
+              {/* Always load Lanyard component upfront, just control animation */}
+              <Lanyard
+                shouldAnimate={startLanyardAnimation}
+                navbarHeight={navbarHeight}
+              />
+
               <div className="absolute inset-0 z-[30] pointer-events-none">
                 <CopeText shouldAnimate={startMainAnimations} />
               </div>
+
               {/* Add CircularText here - Updated positioning for better mobile experience */}
               <div
                 className={`absolute top-1/2 right-4 z-[40] flex items-end justify-end pointer-events-auto 
@@ -165,13 +226,13 @@ export default function Home() {
               hoverMedia={[
                 {
                   word: "design",
-                  media: "/Overall .png",
+                  media: "/overall-champs.png",
                   type: "image",
                   alt: "Design work",
                 },
                 {
                   word: "animation",
-                  media: "/Wallapaper parie.mp4",
+                  media: "/wallpaper-parie.mp4",
                   type: "video",
                 },
                 {
@@ -183,7 +244,9 @@ export default function Home() {
               ]}
             />
             <div className="relative w-full py-24">
-              {/* Import the component from a separate file */}
+              {/* For images that appear later, mark them as belowFold */}
+
+              {/* GlowingEffectDemoSecond component */}
               <GlowingEffectDemoSecond />
             </div>
             <div id="tech" className="relative w-full py-24">

@@ -265,6 +265,31 @@ export default function DecryptedText({
     };
   }, [hasAnimated]);
 
+  // Optimize hover media loading
+  useEffect(() => {
+    if (hoverMedia.length > 0) {
+      // Preload only the first hover media item in priority
+      const firstMedia = hoverMedia[0];
+      if (firstMedia.type === "image") {
+        // Use the browser's native Image constructor instead of Next.js Image
+        const img = new window.Image();
+        img.src = firstMedia.media;
+      }
+
+      // Load the rest during idle time
+      if (typeof requestIdleCallback !== "undefined") {
+        requestIdleCallback(() => {
+          hoverMedia.slice(1).forEach((media) => {
+            if (media.type === "image") {
+              const img = new window.Image();
+              img.src = media.media;
+            }
+          });
+        });
+      }
+    }
+  }, [hoverMedia]);
+
   return (
     <motion.span
       ref={containerRef}

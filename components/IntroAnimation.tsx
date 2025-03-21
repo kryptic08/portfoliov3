@@ -18,9 +18,58 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
   const [showCurtain, setShowCurtain] = useState(false);
   const [curtainComplete, setCurtainComplete] = useState(false);
   const [exitAnimation, setExitAnimation] = useState(false);
+  const [isReady, setIsReady] = useState(false);
+  const [criticalAssetsReady, setCriticalAssetsReady] = useState(false);
 
-  // FASTER text animations - reduced timing
+  // Wait for critical assets with a much shorter timeout
   useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    // If assets already loaded, start immediately
+    if (window.criticalAssetsLoaded) {
+      setCriticalAssetsReady(true);
+      return;
+    }
+
+    const handleAssetsLoaded = () => {
+      console.log("Critical assets loaded event received in IntroAnimation");
+      setCriticalAssetsReady(true);
+    };
+
+    window.addEventListener("criticalAssetsLoaded", handleAssetsLoaded);
+
+    // Very short fallback - only wait 800ms at most
+    const timeout = setTimeout(() => {
+      console.log("Animation timeout reached, starting anyway");
+      setCriticalAssetsReady(true);
+    }, 800);
+
+    return () => {
+      window.removeEventListener("criticalAssetsLoaded", handleAssetsLoaded);
+      clearTimeout(timeout);
+    };
+  }, []);
+
+  // Ensure immediate start once critical assets are loaded
+  useEffect(() => {
+    if (!criticalAssetsReady) return;
+
+    // Mark component as ready immediately once assets are loaded
+    setIsReady(true);
+
+    // Request animation frame to start as soon as possible
+    requestAnimationFrame(() => {
+      if (currentGreeting === 0) {
+        // Force immediate render of first greeting
+        document.body.classList.add("intro-started");
+      }
+    });
+  }, [criticalAssetsReady, currentGreeting]);
+
+  // FASTER text animations - only start after assets are loaded
+  useEffect(() => {
+    if (!isReady || !criticalAssetsReady) return;
+
     if (currentGreeting < greetings.length) {
       const timer = setTimeout(() => {
         setCurrentGreeting(currentGreeting + 1);
@@ -30,14 +79,14 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
       // Start the curtain animation after all greetings
       setShowCurtain(true);
     }
-  }, [currentGreeting, showCurtain]);
+  }, [currentGreeting, showCurtain, isReady, criticalAssetsReady]);
 
   // FASTER curtain show timing
   useEffect(() => {
     if (showCurtain && !exitAnimation) {
       const timer = setTimeout(() => {
         setExitAnimation(true);
-      }, 600); // Faster show period - reduced from 800ms to 600ms
+      }, 500); // Even faster show period - reduced from 600ms to 500ms
       return () => clearTimeout(timer);
     }
   }, [showCurtain, exitAnimation]);
@@ -48,7 +97,7 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
       const timer = setTimeout(() => {
         setCurtainComplete(true);
         onComplete(); // Notify parent component that intro is complete
-      }, 800); // Faster exit - reduced from 1000ms to 800ms
+      }, 700); // Faster exit - reduced from 800ms to 700ms
       return () => clearTimeout(timer);
     }
   }, [exitAnimation, curtainComplete, onComplete]);
@@ -117,6 +166,11 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
   // REDUCED number of stripes from 12 to exactly 5
   const numberOfStripes = 5;
   const stripes = Array.from({ length: numberOfStripes });
+
+  // If nothing has loaded yet, return an empty div to not flash content
+  if (!criticalAssetsReady && !isReady) {
+    return <div className="fixed inset-0 bg-gray-950 z-[100]"></div>;
+  }
 
   if (curtainComplete) return null;
 

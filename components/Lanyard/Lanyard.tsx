@@ -19,6 +19,7 @@ import {
 } from "@react-three/rapier";
 import { MeshLineGeometry, MeshLineMaterial } from "meshline";
 import * as THREE from "three";
+import { motion } from "framer-motion";
 
 // Remove direct imports and use string paths instead
 const cardGLBPath = "/models/HA.glb";
@@ -33,6 +34,7 @@ interface LanyardProps {
   fov?: number;
   transparent?: boolean;
   shouldAnimate?: boolean; // New prop to control animation start
+  navbarHeight?: number; // New prop for navbar height
 }
 
 export default function Lanyard({
@@ -41,6 +43,7 @@ export default function Lanyard({
   fov = 25, // Reverted to original FOV
   transparent = true,
   shouldAnimate = false, // Default to false so it doesn't animate right away
+  navbarHeight = 70, // Default height if not provided
 }: LanyardProps) {
   // Improved zoom handling
   const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
@@ -133,98 +136,116 @@ export default function Lanyard({
   // Calculate adjusted camera position based on zoom
   const adjustedFov = Math.max(10, Math.min(20, fov / zoomScale)); // Adjusted min/max FOV values
 
+  // Add new early initialization
+  useEffect(() => {
+    // Start fetching lanyard data immediately
+    // ...existing initialization code...
+  }, []); // Empty dependency array means this runs on mount
+
+  // Render component but only animate/show when shouldAnimate is true
   return (
-    <div
-      ref={containerRef}
-      className="absolute inset-0 w-full h-full flex justify-center items-center overflow-hidden pointer-events-none"
-      style={{
-        perspective: "1000px",
-        width: "100vw",
-        maxWidth: "100%",
-        background: "transparent",
-        zIndex: 20, // Increased z-index to ensure it appears above the grainy background
+    <motion.div
+      className="absolute inset-0 z-[20] pointer-events-none"
+      initial={{ opacity: 0 }}
+      animate={{
+        opacity: shouldAnimate ? 1 : 0,
+        y: shouldAnimate ? 0 : -50,
       }}
+      transition={{ duration: 0.5 }}
     >
-      <Canvas
-        camera={{
-          position,
-          fov: adjustedFov, // Dynamically adjust FOV based on zoom
-          near: 0.1,
-          far: 100,
-          type: "PerspectiveCamera", // Explicitly specify the camera type
-        }}
-        gl={{
-          alpha: true, // Force alpha to true to ensure transparency
-          powerPreference: "high-performance",
-          antialias: true,
-          stencil: false, // Disable stencil for better performance
-          depth: true,
-        }}
-        onCreated={({ gl, camera }) => {
-          gl.setClearColor(new THREE.Color(0x000000), 0); // Force transparent background (alpha = 0)
-          gl.pixelRatio = Math.min(window.devicePixelRatio, 2); // Limit pixel ratio for performance
-          camera.updateProjectionMatrix();
-        }}
-        resize={{ scroll: false }} // Prevent resize on scroll
+      <div
+        ref={containerRef}
+        className="absolute inset-0 w-full h-full flex justify-center items-center overflow-hidden pointer-events-none"
         style={{
-          width: "100%",
-          height: "100%",
-          position: "absolute",
-          pointerEvents: "auto",
-          background: "transparent", // Ensure canvas background is transparent
+          perspective: "1000px",
+          width: "100vw",
+          maxWidth: "100%",
+          background: "transparent",
+          zIndex: 20, // Increased z-index to ensure it appears above the grainy background
         }}
       >
-        {/* Adjusted ambient light intensity */}
-        <ambientLight intensity={0.2} />
-        {/* Added a directional light for better shadows */}
-        <directionalLight
-          position={[5, 5, 5]}
-          intensity={0.3}
-          color="#ffffff"
-        />
-        <Physics
-          gravity={shouldAnimate ? gravity : [0, 0, 0]}
-          timeStep={1 / 60}
+        <Canvas
+          camera={{
+            position,
+            fov: adjustedFov, // Dynamically adjust FOV based on zoom
+            near: 0.1,
+            far: 100,
+            type: "PerspectiveCamera", // Explicitly specify the camera type
+          }}
+          gl={{
+            alpha: true, // Force alpha to true to ensure transparency
+            powerPreference: "high-performance",
+            antialias: true,
+            stencil: false, // Disable stencil for better performance
+            depth: true,
+          }}
+          onCreated={({ gl, camera }) => {
+            gl.setClearColor(new THREE.Color(0x000000), 0); // Force transparent background (alpha = 0)
+            gl.pixelRatio = Math.min(window.devicePixelRatio, 2); // Limit pixel ratio for performance
+            camera.updateProjectionMatrix();
+          }}
+          resize={{ scroll: false }} // Prevent resize on scroll
+          style={{
+            width: "100%",
+            height: "100%",
+            position: "absolute",
+            pointerEvents: "auto",
+            background: "transparent", // Ensure canvas background is transparent
+          }}
         >
-          <Band
-            sizeFactor={sizeFactor}
-            zoomScale={zoomScale}
-            shouldAnimate={shouldAnimate}
+          {/* Adjusted ambient light intensity */}
+          <ambientLight intensity={0.2} />
+          {/* Added a directional light for better shadows */}
+          <directionalLight
+            position={[5, 5, 5]}
+            intensity={0.3}
+            color="#ffffff"
           />
-        </Physics>
-        {/* Adjusted environment settings */}
-        <Environment blur={0.5} resolution={256}>
-          <Lightformer
-            intensity={0.8}
-            color="white"
-            position={[0, -1, 5]}
-            rotation={[0, 0, Math.PI / 3]}
-            scale={[50, 0.1, 1]}
-          />
-          <Lightformer
-            intensity={1}
-            color="white"
-            position={[-1, -1, 1]}
-            rotation={[0, 0, Math.PI / 3]}
-            scale={[50, 0.1, 1]}
-          />
-          <Lightformer
-            intensity={1}
-            color="white"
-            position={[1, 1, 1]}
-            rotation={[0, 0, Math.PI / 3]}
-            scale={[50, 0.1, 1]}
-          />
-          <Lightformer
-            intensity={3}
-            color="white"
-            position={[-10, 0, 14]}
-            rotation={[0, Math.PI / 2, Math.PI / 3]}
-            scale={[50, 10, 1]}
-          />
-        </Environment>
-      </Canvas>
-    </div>
+          <Physics
+            gravity={shouldAnimate ? gravity : [0, 0, 0]}
+            timeStep={1 / 60}
+          >
+            <Band
+              sizeFactor={sizeFactor}
+              zoomScale={zoomScale}
+              shouldAnimate={shouldAnimate}
+              navbarHeight={navbarHeight} // Pass navbarHeight to Band
+            />
+          </Physics>
+          {/* Adjusted environment settings */}
+          <Environment blur={0.5} resolution={256}>
+            <Lightformer
+              intensity={0.8}
+              color="white"
+              position={[0, -1, 5]}
+              rotation={[0, 0, Math.PI / 3]}
+              scale={[50, 0.1, 1]}
+            />
+            <Lightformer
+              intensity={1}
+              color="white"
+              position={[-1, -1, 1]}
+              rotation={[0, 0, Math.PI / 3]}
+              scale={[50, 0.1, 1]}
+            />
+            <Lightformer
+              intensity={1}
+              color="white"
+              position={[1, 1, 1]}
+              rotation={[0, 0, Math.PI / 3]}
+              scale={[50, 0.1, 1]}
+            />
+            <Lightformer
+              intensity={3}
+              color="white"
+              position={[-10, 0, 14]}
+              rotation={[0, Math.PI / 2, Math.PI / 3]}
+              scale={[50, 10, 1]}
+            />
+          </Environment>
+        </Canvas>
+      </div>
+    </motion.div>
   );
 }
 
@@ -234,6 +255,7 @@ interface BandProps {
   sizeFactor?: number; // Add size factor prop
   zoomScale?: number; // Add zoom scale prop
   shouldAnimate?: boolean; // New prop to control animation
+  navbarHeight?: number; // Add to BandProps
 }
 
 function Band({
@@ -242,6 +264,7 @@ function Band({
   sizeFactor = 1,
   zoomScale = 1,
   shouldAnimate = false, // Default to false
+  navbarHeight = 70, // Default value
 }: BandProps) {
   // Using "any" for refs since the exact types depend on Rapier's internals
   const band = useRef<any>(null);
@@ -424,6 +447,39 @@ function Band({
     }
   }, [hovered, dragged]);
 
+  // Add touch device detection
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+
+  // Check if device supports touch events
+  useEffect(() => {
+    const isTouchCapable =
+      "ontouchstart" in window ||
+      navigator.maxTouchPoints > 0 ||
+      (navigator as any).msMaxTouchPoints > 0;
+    setIsTouchDevice(isTouchCapable);
+  }, []);
+
+  // Add a function to apply random impulse for flick effect
+  const applyRandomImpulse = () => {
+    if (card.current && shouldAnimate) {
+      // Wake up all physics bodies
+      [card, j1, j2, j3, fixed].forEach((ref) => ref.current?.wakeUp());
+
+      // Apply a random impulse to make it move
+      const randomX = (Math.random() - 0.5) * 15; // Random value between -7.5 and 7.5
+      const randomY = (Math.random() - 0.3) * 15; // Slightly upward bias
+
+      card.current.applyImpulse(
+        {
+          x: randomX,
+          y: randomY,
+          z: 0,
+        },
+        true
+      );
+    }
+  };
+
   useFrame((state, delta) => {
     // Skip animations if not active yet
     if (!shouldAnimate) {
@@ -480,7 +536,7 @@ function Band({
       if (initialPositionSet) return;
     }
 
-    // Position fixed point at the top of the viewport
+    // Position fixed point at the navbar level instead of viewport top
     if (fixed.current) {
       // Safely calculate top of viewport
       let topY = 10; // Default fallback value
@@ -496,10 +552,15 @@ function Band({
         topY = state.camera.top;
       }
 
-      // Set fixed point at top of viewport
+      // Convert navbarHeight from pixels to Three.js world units
+      // We need to scale the navbar height to match the 3D world coordinates
+      const navbarWorldHeight = (navbarHeight / window.innerHeight) * topY * 2;
+
+      // Improved positioning - move anchor point higher to ensure it's at navbar level
+      // Use a smaller offset to ensure it's attached to the navbar
       fixed.current.setTranslation({
         x: 0,
-        y: topY * 0.99, // Position at the very top
+        y: topY - navbarWorldHeight * -0.75, // Raised from 0.35 to 0.1 for higher placement
         z: 0,
       });
     }
@@ -608,11 +669,21 @@ function Band({
             }}
             onPointerDown={(e: any) => {
               e.target.setPointerCapture(e.pointerId);
-              drag(
-                new THREE.Vector3()
-                  .copy(e.point)
-                  .sub(vec.copy(card.current.translation()))
-              );
+              // On desktop - enable dragging
+              if (!isTouchDevice) {
+                drag(
+                  new THREE.Vector3()
+                    .copy(e.point)
+                    .sub(vec.copy(card.current.translation()))
+                );
+              }
+            }}
+            onClick={(e: any) => {
+              // On mobile/touch - apply flick effect on tap/click
+              if (isTouchDevice && shouldAnimate) {
+                applyRandomImpulse();
+                e.stopPropagation();
+              }
             }}
           >
             {/* Move the connection point to precisely match the spherical joint */}

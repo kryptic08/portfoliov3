@@ -12,7 +12,7 @@ export default function SkillsCards() {
         title="Design"
         description="UI/UX, Graphics & Visuals"
         icon={<Layout className="h-10 w-10" />}
-        media="/Overall-Champs.png"
+        media="/overall-champs.png"
         mediaType="image"
         colors={[
           [236, 72, 153],
@@ -109,11 +109,38 @@ const SkillCard = ({
   React.useEffect(() => {
     if (mediaType === "video" && videoRef.current) {
       if (hovered && isVisible) {
-        videoRef.current
-          .play()
-          .catch((err) => console.error("Video play error:", err));
+        // Only attempt to play if the document is visible (tab is active)
+        if (document.visibilityState === "visible") {
+          videoRef.current
+            .play()
+            .catch((err) => console.error("Video play error:", err));
+        }
       } else {
         videoRef.current.pause();
+
+        // If no longer visible, consider removing src to free up memory
+        if (!isVisible && videoRef.current.src) {
+          const currentSrc = videoRef.current.src;
+          const resetSrcAfterInvisible = () => {
+            // Only reset if it's been invisible for a while (scrolled far away)
+            if (!isVisible) {
+              videoRef.current.src = "";
+
+              // Setup to reload when visible again
+              const observer = new IntersectionObserver((entries) => {
+                if (entries[0].isIntersecting) {
+                  videoRef.current.src = currentSrc;
+                  observer.disconnect();
+                }
+              });
+
+              if (cardRef.current) observer.observe(cardRef.current);
+            }
+          };
+
+          // Wait a bit before unloading to avoid flickering during normal scrolling
+          setTimeout(resetSrcAfterInvisible, 5000);
+        }
       }
     }
   }, [hovered, mediaType, isVisible]);
