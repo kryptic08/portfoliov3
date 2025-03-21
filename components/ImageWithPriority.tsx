@@ -1,14 +1,9 @@
-import Image from "next/image";
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
+import Image, { ImageProps } from "next/image";
 
-interface ImageWithPriorityProps {
-  src: string;
-  alt: string;
-  width: number;
-  height: number;
-  className?: string;
-  priority?: boolean;
-  belowFold?: boolean;
+interface ImageWithPriorityProps extends ImageProps {
+  loadPriority?: "eager" | "lazy";
+  threshold?: number;
 }
 
 export default function ImageWithPriority({
@@ -17,45 +12,76 @@ export default function ImageWithPriority({
   width,
   height,
   className,
-  priority = false,
-  belowFold = false,
+  loadPriority = "lazy",
+  threshold = 200,
+  ...props
 }: ImageWithPriorityProps) {
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [shouldLoad, setShouldLoad] = useState(!belowFold);
+  const [priority, setPriority] = useState(loadPriority === "eager");
 
-  // For below fold images, wait until idle time or scroll near them
   useEffect(() => {
-    if (belowFold && !shouldLoad) {
-      // Load when browser is idle or after a short delay
-      const idleCallback = requestIdleCallback
-        ? requestIdleCallback(() => setShouldLoad(true))
-        : setTimeout(() => setShouldLoad(true), 2000);
+    // If already eager loaded, no need for intersection observer
+    if (loadPriority === "eager") return;
 
-      return () => {
-        if (requestIdleCallback) {
-          cancelIdleCallback(idleCallback as any);
-        } else {
-          clearTimeout(idleCallback);
-        }
-      };
+    // Check if requestIdleCallback exists in window
+    const hasRequestIdleCallback =
+      typeof window !== "undefined" && "requestIdleCallback" in window;
+
+    let idleCallback: number | NodeJS.Timeout;
+
+    const onLoad = () => {
+      // Use requestIdleCallback to delay loading until CPU is free
+      if (hasRequestIdleCallback) {
+        idleCallback = (window as any).requestIdleCallback(() => {
+          setPriority(true);
+        });
+      } else {
+        idleCallback = setTimeout(() => {
+          setPriority(true);
+        }, 200);
+      }
+    };
+
+    // Set up intersection observer to detect when image is near viewport
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            onLoad();
+            observer.disconnect();
+          }
+        });
+      },
+      { rootMargin: `${threshold}px` }
+    );
+
+    const currentElement = document.querySelector(`[data-src="${src}"]`);
+    if (currentElement) {
+      observer.observe(currentElement);
     }
-  }, [belowFold, shouldLoad]);
 
-  return shouldLoad ? (
-    <Image
-      src={src}
-      alt={alt}
-      width={width}
-      height={height}
-      className={className}
-      priority={priority}
-      loading={belowFold ? "lazy" : priority ? "eager" : "lazy"}
-      onLoad={() => setIsLoaded(true)}
-    />
-  ) : (
-    <div
-      className={`${className} bg-gray-800 animate-pulse`}
-      style={{ width: `${width}px`, height: `${height}px` }}
-    />
+    return () => {
+      // Fix: Check if the API exists in window before calling it
+      if (typeof window !== "undefined" && "cancelIdleCallback" in window) {
+        (window as any).cancelIdleCallback(idleCallback as number);
+      } else {
+        clearTimeout(idleCallback);
+      }
+
+      observer.disconnect();
+    };
+  }, [src, loadPriority, threshold]);
+
+  return (
+    <div className="relative" data-src={src}>
+      <Image
+        src={src}
+        alt={alt}
+        width={width}
+        height={height}
+        className={className}
+        priority={priority}
+        {...props}
+      />
+    </div>
   );
 }

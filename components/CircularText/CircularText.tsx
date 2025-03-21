@@ -86,7 +86,7 @@ const CircularText: React.FC<CircularTextProps> = ({
         transition: getTransition(spinDuration, currentRotation),
       });
     }
-  }, [isHovering, onHover, spinDuration, currentRotation]); // Add missing dependency
+  }, [isHovering, onHover, spinDuration, currentRotation, controls]); // Added controls as dependency
 
   const handleHoverStart = () => {
     setIsHovering(true);
