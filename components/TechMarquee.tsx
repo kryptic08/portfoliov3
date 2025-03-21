@@ -18,6 +18,13 @@ import {
 } from "react-icons/si";
 import { FaJava } from "react-icons/fa";
 
+// Define the Tech item interface
+interface TechItem {
+  name: string;
+  icon: React.ReactNode;
+  color: string;
+}
+
 const TechMarquee = () => {
   // Add state to track screen size
   const [isMobile, setIsMobile] = useState(false);
@@ -41,7 +48,7 @@ const TechMarquee = () => {
   const mobileSpeed = "5s";
   const currentSpeed = isMobile ? mobileSpeed : desktopSpeed;
 
-  const row1 = [
+  const row1: TechItem[] = [
     {
       name: "JavaScript",
       icon: <SiJavascript className="w-8 h-8" />,
@@ -84,7 +91,7 @@ const TechMarquee = () => {
     },
   ];
 
-  const row2 = [
+  const row2: TechItem[] = [
     {
       name: "Node.js",
       icon: <SiNodedotjs className="w-8 h-8" />,
@@ -123,7 +130,7 @@ const TechMarquee = () => {
   ];
 
   // Make sure we're triple-checking that each icon exists before we try to render it
-  const renderTechItem = (tech, idx) => {
+  const renderTechItem = (tech: TechItem, idx: number) => {
     if (!tech || !tech.icon) return null;
 
     return (
@@ -136,7 +143,7 @@ const TechMarquee = () => {
                      transition-all duration-300 ease-in-out transform group-hover:scale-110 
                      group-hover:border-gray-500 group-hover:shadow-glow ${tech.color}`}
         >
-          {React.cloneElement(tech.icon, {
+          {React.cloneElement(tech.icon as React.ReactElement, {
             className: isMobile ? "w-6 h-6" : "w-8 h-8",
           })}
         </div>
