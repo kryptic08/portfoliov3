@@ -70,17 +70,17 @@ export default function Footer() {
                 </p>
                 <div className="flex items-center gap-4 mt-3">
                   <img
-                    src="/Kirby Icon Logo .svg"
+                    src="/kirby-icon-logo.svg"
                     alt="Logo 1"
                     className="h-8 w-8"
                   />
                   <img
-                    src="/kirby KOC Logo.svg"
+                    src="/kirby-koc-logo.svg"
                     alt="Logo 2"
                     className="h-12 w-12"
                   />
                   <img
-                    src="/kirby cope Logo.svg"
+                    src="/kirby-cope-logo.svg"
                     alt="Logo 3"
                     className="h-10 w-auto"
                   />

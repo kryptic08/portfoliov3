@@ -85,7 +85,7 @@ export default function GlowingEffectDemoSecond() {
         area="md:[grid-area:2/1/3/7] xl:[grid-area:1/5/3/8]"
         icon={<Pin className="h-4 w-4 text-white" />}
         image={{
-          src: "/Blue Home Desktop.png",
+          src: "/blue-home-desktop.png",
           alt: "Image",
           width: 1040,
           height: 1040,
@@ -111,7 +111,7 @@ export default function GlowingEffectDemoSecond() {
         area="md:[grid-area:3/1/4/13] xl:[grid-area:2/8/3/13]"
         icon={<MapPin className="h-4 w-4 text-white" />}
         image={{
-          src: "/Anime Mayon copy.png",
+          src: "/anime-mayon-copy.png",
           alt: "Image",
           width: 1040,
           height: 1040,

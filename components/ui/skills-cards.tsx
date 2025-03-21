@@ -11,7 +11,7 @@ export default function SkillsCards() {
         title="Design"
         description="UI/UX, Graphics & Visuals"
         icon={<Layout className="h-10 w-10" />}
-        media="/Overall Champs.png"
+        media="/Overall-Champs.png"
         mediaType="image"
         colors={[
           [236, 72, 153],
@@ -22,7 +22,7 @@ export default function SkillsCards() {
         title="Animation"
         description="Motion & Interactive Elements"
         icon={<Film className="h-10 w-10" />}
-        media="/Glow KryLogo ANim.mp4"
+        media="/Glow-KryLogo-ANim.mp4"
         mediaType="video"
         colors={[[125, 211, 252]]}
       />

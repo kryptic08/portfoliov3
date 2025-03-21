@@ -88,7 +88,7 @@ export const Menu = ({
       <Link href="/" className="mr-4 flex items-center space-x-3">
         <div className="relative flex items-center justify-center w-[34px] h-[34px] p-2 bg-transparent rounded-md border border-white/50">
           <Image
-            src="/Kirby Icon Logo .svg"
+            src="/kirby-icon-logo.svg"
             alt="Kirby Logo"
             width={22}
             height={22}

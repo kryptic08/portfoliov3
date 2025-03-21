@@ -22,7 +22,7 @@ export const projects: Project[] = [
   {
     title: "CSD Champion Pubmat",
     description: "Showcasing design skills in creating a pubmat.",
-    image: "/Overall Champs.png",
+    image: "/overall-champs.png",
     technologies: ["Photoshop", "Illustrator"], 
     github: "https://github.com/kryptic08",
   },

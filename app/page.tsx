@@ -165,7 +165,7 @@ export default function Home() {
               hoverMedia={[
                 {
                   word: "design",
-                  media: "/Overall Champs.png",
+                  media: "/Overall .png",
                   type: "image",
                   alt: "Design work",
                 },

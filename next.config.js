@@ -1,7 +1,24 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  webpack: (config) => {
+  images: {
+    domains: ['cloudflare-pages.com'], // Add your Cloudflare Pages domain if needed
+    formats: ['image/avif', 'image/webp'],
+  },
+  webpack(config) {
+    // Add support for video files
+    config.module.rules.push({
+      test: /\.(mp4|webm)$/,
+      use: {
+        loader: 'file-loader',
+        options: {
+          publicPath: '/_next/static/videos/',
+          outputPath: 'static/videos/',
+          name: '[name].[hash].[ext]',
+        },
+      },
+    });
+    // Add support for glb and gltf files
     config.module.rules.push({
       test: /\.(glb|gltf)$/,
       type: 'asset/resource',
