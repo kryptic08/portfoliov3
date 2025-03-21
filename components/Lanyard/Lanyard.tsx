@@ -24,6 +24,7 @@ import * as THREE from "three";
 const cardGLBPath = "/models/HA.glb";
 const lanyardPath = "/models/right.png";
 
+// Make sure meshline components are properly extended
 extend({ MeshLineGeometry, MeshLineMaterial });
 
 interface LanyardProps {
@@ -651,17 +652,18 @@ function Band({
         </RigidBody>
       </group>
       <mesh ref={band}>
-        <meshLineGeometry />
+        <meshLineGeometry attach="geometry" />
         <meshLineMaterial
+          attach="material"
           color="white"
           depthTest={false}
-          lineWidth={isSmall ? lanyardWidth * 1.2 : lanyardWidth}
-          sizeAttenuation={true}
-          transparent={false}
-          map={texture}
-          useMap
-          repeat={[1, 1]}
           resolution={[355 * 8, 3444 * 8]}
+          useMap={true}
+          map={texture}
+          repeat={[1, 1]}
+          lineWidth={isSmall ? lanyardWidth * 1.2 : lanyardWidth}
+          transparent={false}
+          sizeAttenuation={true}
         />
       </mesh>
     </>
