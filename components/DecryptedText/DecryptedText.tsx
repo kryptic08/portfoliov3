@@ -105,7 +105,7 @@ export default function DecryptedText({
   };
 
   useEffect(() => {
-    let interval: number;
+    let intervalId: NodeJS.Timeout | null = null;
     let currentIteration = 0;
 
     const getNextIndex = (revealedSet: Set<number>): number => {
@@ -189,7 +189,7 @@ export default function DecryptedText({
     };
 
     if (isScrambling) {
-      interval = setInterval(() => {
+      intervalId = setInterval(() => {
         setRevealedIndices((prevRevealed) => {
           if (sequential) {
             if (prevRevealed.size < text.length) {
@@ -199,7 +199,7 @@ export default function DecryptedText({
               setDisplayText(shuffleText(text, newRevealed));
               return newRevealed;
             } else {
-              clearInterval(interval);
+              if (intervalId) clearInterval(intervalId);
               setIsScrambling(false);
               return prevRevealed;
             }
@@ -207,7 +207,7 @@ export default function DecryptedText({
             setDisplayText(shuffleText(text, prevRevealed));
             currentIteration++;
             if (currentIteration >= maxIterations) {
-              clearInterval(interval);
+              if (intervalId) clearInterval(intervalId);
               setIsScrambling(false);
               setDisplayText(text);
             }
@@ -222,7 +222,7 @@ export default function DecryptedText({
     }
 
     return () => {
-      if (interval) clearInterval(interval);
+      if (intervalId) clearInterval(intervalId);
     };
   }, [
     isScrambling,
