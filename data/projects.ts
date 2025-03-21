@@ -48,9 +48,9 @@ export const projects: Project[] = [
     featured: true,
   },
   {
-    title: "Valorant Animation ESPORTS",
-    description: "Got cancelled agai, meh jsut love animation glad I still did it.",
-    video: "/VALO TORUNA.mp4", // Fixed path with leading slash
+    title: "Mayon Animation 2",
+    description: "I love this volano and anime, no explanation.",
+    video: "/Anime Mayon.mp4", // Fixed path with leading slash
     technologies: ["Illustrator", "After Effects"],
   },
   {
