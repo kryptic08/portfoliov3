@@ -142,7 +142,7 @@ const ProjectCard = React.memo(
       if (isVisible && project.video && videoRef.current) {
         const playVideo = () => {
           // Only set the video source when it's visible
-          if (!videoRef.current.src && isVisible) {
+          if (videoRef.current && !videoRef.current.src && isVisible) {
             videoRef.current.src = project.video as string;
             videoRef.current.load();
 
@@ -160,6 +160,30 @@ const ProjectCard = React.memo(
         playVideo();
       }
     }, [isVisible, project.video]);
+
+    // If no longer visible, consider removing src to free up memory
+    if (!isVisible && videoRef.current && videoRef.current.src) {
+      const currentSrc = videoRef.current.src;
+      const resetSrcAfterInvisible = () => {
+        // Only reset if it's been invisible for a while (scrolled far away)
+        if (!isVisible && videoRef.current) {
+          videoRef.current.src = "";
+
+          // Setup to reload when visible again
+          const observer = new IntersectionObserver((entries) => {
+            if (entries[0].isIntersecting && videoRef.current) {
+              videoRef.current.src = currentSrc;
+              observer.disconnect();
+            }
+          });
+
+          if (cardRef.current) observer.observe(cardRef.current);
+        }
+      };
+
+      // Wait a bit before unloading to avoid flickering during normal scrolling
+      setTimeout(resetSrcAfterInvisible, 5000);
+    }
 
     const handleVideoLoaded = () => {
       setIsLoading(false);
