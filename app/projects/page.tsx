@@ -6,6 +6,8 @@ import PageTransition from "@/components/page-transition";
 import { NavbarMenu } from "@/components/ui/navbar-menu";
 import { JetBrains_Mono } from "next/font/google";
 import { motion } from "framer-motion";
+import { GlowingButton } from "@/components/ui/glowing-button";
+import { ArrowUpCircleIcon, Code, Home } from "lucide-react";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -50,13 +52,22 @@ export default function ProjectsPage() {
       </motion.div>
 
       {/* Content with padding to prevent overlapping with navbar */}
-      <div className="pt-[70px] flex flex-col w-full">
+      <div id="projects" className="pt-[70px] flex flex-col w-full">
         <div
           className={`transition-opacity duration-500 ${
             contentVisible ? "opacity-100" : "opacity-0"
           }`}
         >
-          <h1 className="text-3xl font-bold mb-6 text-center pt-8">
+          <div className="mt-6 flex justify-center pb-10">
+            <GlowingButton
+              title="Go Home"
+              icon={<Home className="h-5 w-5" />}
+              href="/"
+              variant="default"
+              className="w-auto inline-flex"
+            />
+          </div>
+          <h1 className="text-3xl font-bold mb-6 text-center pt-8 text-white">
             My Projects
           </h1>
           <p className="text-white dark:text-neutral-300 mb-10 text-center max-w-2xl mx-auto">
@@ -66,6 +77,15 @@ export default function ProjectsPage() {
 
           <div className="max-w-7xl mx-auto px-5 sm:px-10">
             <ProjectsGrid projects={projects} />
+          </div>
+          <div className="mt-6 flex justify-center pb-10">
+            <GlowingButton
+              title="Go to top"
+              icon={<ArrowUpCircleIcon className="h-5 w-5" />}
+              href="#projects"
+              variant="default"
+              className="w-auto inline-flex"
+            />
           </div>
         </div>
       </div>

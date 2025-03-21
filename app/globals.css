@@ -2,6 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Hide scrollbar for the entire page - more aggressive approach */
+html, body {
+  overflow-y: auto;
+  overflow-x: hidden;
+  -ms-overflow-style: none !important;  /* IE and Edge */
+  scrollbar-width: none !important;  /* Firefox */
+}
+
+html::-webkit-scrollbar, 
+body::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;  /* Chrome, Safari and Opera */
+  background: transparent !important;
+}
+
 @layer base {
   :root {
     --background: 0 0% 100%;
@@ -83,11 +99,23 @@
 
 @layer base {
   * {
-    @apply border-border !scroll-smooth;
+    @apply border-neutral-800 !scroll-smooth;
+    /* Also apply scrollbar hiding to all elements */
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
   }
+  
+  *::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    background: transparent !important;
+  }
+  
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground scrollbar-hide;
   }
+  
   button {
     @apply active:outline-none;
   }
@@ -117,16 +145,5 @@
       background-size: 200% auto !important;
       transform: translateY(-5%); /* Changed from -15% to -5% to move image lower */
     }
-  }
-}
-
-
-
-@layer base {
-  * {
-    @apply border-border;
-  }
-  body {
-    @apply bg-background text-foreground;
   }
 }

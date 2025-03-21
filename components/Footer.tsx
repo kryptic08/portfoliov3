@@ -51,38 +51,43 @@ export default function Footer() {
 
         <div className="flex flex-col md:flex-row justify-between items-start gap-8">
           {/* Logo/Name */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-            <img
-              src="/b1.png"
-              alt="Kirby Cope"
-              className="h-24 w-24 sm:h-28 sm:w-28 rounded-full border border-gray-800 object-cover"
-            />
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-white">
-                Kirby Cope
-              </h2>
-              <p className="text-gray-400 mt-1 max-w-md">
-                Computer Science Student, Graphic Designer & Future Developer
-              </p>
-              <div className="flex items-center gap-4 mt-3">
-                <img
-                  src="/Kirby Icon Logo .svg"
-                  alt="Logo 1"
-                  className="h-8 w-8"
-                />
-                <img
-                  src="/kirby KOC Logo.svg"
-                  alt="Logo 2"
-                  className="h-12 w-12"
-                />
-                <img
-                  src="/kirby cope Logo.svg"
-                  alt="Logo 3"
-                  className="h-10 w-auto"
-                />
+          <Link
+            href="https://www.facebook.com/kirby.cope.37"
+            className="mr-4 flex items-center space-x-3"
+          >
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+              <img
+                src="/b1.png"
+                alt="Kirby Cope"
+                className="h-24 w-24 sm:h-28 sm:w-28 rounded-full border border-gray-800 object-cover"
+              />
+              <div>
+                <h2 className="text-2xl sm:text-3xl font-bold text-white">
+                  Kirby Cope
+                </h2>
+                <p className="text-gray-400 mt-1 max-w-md">
+                  Computer Science Student, Graphic Designer & Future Developer
+                </p>
+                <div className="flex items-center gap-4 mt-3">
+                  <img
+                    src="/Kirby Icon Logo .svg"
+                    alt="Logo 1"
+                    className="h-8 w-8"
+                  />
+                  <img
+                    src="/kirby KOC Logo.svg"
+                    alt="Logo 2"
+                    className="h-12 w-12"
+                  />
+                  <img
+                    src="/kirby cope Logo.svg"
+                    alt="Logo 3"
+                    className="h-10 w-auto"
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          </Link>
 
           {/* Social Icons */}
           <div className="flex items-center gap-4">

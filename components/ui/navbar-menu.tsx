@@ -166,7 +166,7 @@ export const NavbarMenu = () => {
       >
         <div className="flex flex-col space-y-4 p-2">
           <HoveredLink href="/#about">My Background</HoveredLink>
-          <HoveredLink href="/#skills">Skills</HoveredLink>
+          <HoveredLink href="/#tech">Skills</HoveredLink>
           <HoveredLink href="/#skills">Experience</HoveredLink>
         </div>
       </MenuItem>

@@ -5,7 +5,9 @@ import IntroAnimation from "@/components/IntroAnimation";
 import Lanyard from "../components/Lanyard/Lanyard";
 import { NavbarMenu } from "@/components/ui/navbar-menu";
 import { GlowingEffect } from "@/components/ui/glowing-effect";
+import { GlowingButton } from "@/components/ui/glowing-button";
 import { JetBrains_Mono } from "next/font/google";
+import TechMarquee from "@/components/TechMarquee";
 import {
   Box,
   Lock,
@@ -17,6 +19,12 @@ import {
   Pin,
   PenTool,
   InfoIcon,
+  Github,
+  Linkedin,
+  Mail,
+  ExternalLink,
+  FileCode,
+  Code,
 } from "lucide-react";
 import CircularText from "@/components/CircularText/CircularText";
 import DecryptedText from "@/components/DecryptedText/DecryptedText";
@@ -57,7 +65,7 @@ export default function Home() {
 
   return (
     <main
-      className={`${jetbrains.className} relative min-h-screen w-full bg-gray-950 flex flex-col`}
+      className={`${jetbrains.className} relative min-h-screen w-full bg-gray-950 flex flex-col scrollbar-hide`}
     >
       {/* Intro Animation */}
       <IntroAnimation onComplete={() => setIntroComplete(true)} />
@@ -68,11 +76,11 @@ export default function Home() {
       </div>
 
       {/* Add padding to prevent content from going under navbar */}
-      <div className="pt-[70px] flex flex-col w-full overflow-hidden">
+      <div className="pt-[70px] flex flex-col w-full overflow-hidden scrollbar-hide">
         {/* Header section with Lanyard - this scrolls out */}
-        <div className="relative h-[100vh] w-full overflow-hidden">
+        <div className="relative h-[100vh] w-full overflow-hidden scrollbar-hide">
           {" "}
-          <div className="relative h-full w-full">
+          <div className="relative h-full w-full scrollbar-hide">
             {/* Background Image Layer */}
             <div
               className="absolute inset-0 pointer-events-none select-none z-0 background-image-layer"
@@ -125,14 +133,14 @@ export default function Home() {
         <div className="h-48 bg-gradient-to-b from-gray-950 to-gray-950/50 relative w-full">
           {" "}
           {/* Increased from h-36 to h-48 */}
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gray-400/20 to-transparent"></div>
+          <div
+            id="about"
+            className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gray-400/20 to-transparent"
+          ></div>
         </div>
 
         {/* About Me section - now properly structured with ID */}
-        <section
-          id="about"
-          className="w-full bg-gray-950/30 backdrop-blur-sm min-h-screen"
-        >
+        <section className="w-full bg-gray-950/30 backdrop-blur-sm min-h-screen">
           <div className="w-full text-center mb-16 pt-8">
             <h1 className="text-4xl font-bold text-white flex items-center justify-center gap-2">
               About Me
@@ -156,18 +164,18 @@ export default function Home() {
               hoverMedia={[
                 {
                   word: "design",
-                  media: "/Overall Champs.png",
+                  media: "/Overall Champs.png", // #file:Overall Champs.png
                   type: "image",
                   alt: "Design work",
                 },
                 {
                   word: "animation",
-                  media: "/Wallapaper parie.mp4",
+                  media: "/Wallapaper parie.mp4", // #file:Wallapaper parie.mp4
                   type: "video",
                 },
                 {
-                  word: "code",
-                  media: "/TIT.png",
+                  word: "coding",
+                  media: "/TIT.png", // #file:TIT.png
                   type: "image",
                   alt: "Code example",
                 },
@@ -178,7 +186,7 @@ export default function Home() {
 
               <GlowingEffectDemoSecond />
             </div>
-            <div id="skills" className="relative w-full py-24">
+            <div id="tech" className="relative w-full py-24">
               {/* Skills section with heading */}
               <div className="w-full text-center mb-12">
                 <h1 className="text-4xl font-bold text-white flex items-center justify-center gap-2">
@@ -187,8 +195,13 @@ export default function Home() {
                 </h1>
               </div>
 
+              {/* Tech Marquee - Insert before SkillsCards */}
+              <TechMarquee />
+
               {/* Add skills cards with hover effect */}
-              <SkillsCards />
+              <div id="skills" className="mt-16">
+                <SkillsCards />
+              </div>
             </div>
           </div>
         </section>
@@ -205,6 +218,15 @@ export default function Home() {
               Here are some of the projects I've worked on. Each represents a
               journey of learning and problem-solving.
             </p>
+            <div className="mt-6 flex justify-center">
+              <GlowingButton
+                title="More Work"
+                icon={<Code className="h-5 w-5" />}
+                href="/projects"
+                variant="default"
+                className="w-auto inline-flex"
+              />
+            </div>
           </div>
 
           {/* Projects grid with glow effect */}

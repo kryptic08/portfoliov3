@@ -74,17 +74,35 @@ export default function DecryptedText({
     setActiveMedia(null);
   };
 
-  // More robust name detection for word-based highlighting
-  const normalizedText = text.toLowerCase();
-  const namesToDetect = ["kirby", "cope"];
-  const hasKirbyCope =
-    normalizedText.includes("kirby") && normalizedText.includes("cope");
+  // Improved words detection for better highlighting - more comprehensive list
+  const namesToDetect = ["kirby", "cope", "design", "animation", "coding"];
 
-  // Add all hover media words to detection
-  const allSpecialWords = [
-    ...namesToDetect,
-    ...hoverMedia.map((item) => item.word.toLowerCase()),
-  ];
+  // Function to check if a word should be highlighted
+  const shouldHighlight = (
+    word: string
+  ): { highlight: boolean; media?: HoverMedia } => {
+    // Remove any punctuation and convert to lowercase for comparison
+    const cleanWord = word
+      .toLowerCase()
+      .replace(/[.,;!?]$/g, "")
+      .trim();
+
+    // First check if it matches a hover media word (this takes precedence)
+    const matchedMedia = hoverMedia.find(
+      (item) => cleanWord === item.word.toLowerCase()
+    );
+
+    if (matchedMedia) {
+      return { highlight: true, media: matchedMedia };
+    }
+
+    // Then check if it's one of the name parts (Kirby, Cope)
+    if (namesToDetect.includes(cleanWord)) {
+      return { highlight: true };
+    }
+
+    return { highlight: false };
+  };
 
   useEffect(() => {
     let interval: number;
@@ -251,54 +269,32 @@ export default function DecryptedText({
     <motion.span
       ref={containerRef}
       className={`inline-block whitespace-pre-wrap font-jetbrains ${parentClassName}`}
-      onMouseMove={
-        hasKirbyCope || hoverMedia.length > 0 ? handleMouseMove : undefined
-      }
+      onMouseMove={handleMouseMove}
       {...props}
     >
       <span className="sr-only">{displayText}</span>
 
       <span aria-hidden="true">
-        {/* Split by words instead of characters for better highlighting */}
+        {/* Improved text splitting for better word detection */}
         {displayText.split(/(\s+)/).map((word, wordIndex) => {
-          const normalizedWord = word.toLowerCase().replace(/[.,;!?]$/, ""); // Remove trailing punctuation
           const isRevealedOrDone = !isScrambling;
+          const { highlight, media } = shouldHighlight(word);
 
-          // Check if word is a special word (name or custom hover media)
-          const isPartOfName = namesToDetect.includes(normalizedWord.trim());
-          const matchedMedia = hoverMedia.find(
-            (item) => normalizedWord.trim() === item.word.toLowerCase()
-          );
-          const isSpecialWord = isPartOfName || !!matchedMedia;
-
-          // Base styles - always use full opacity white text during decryption
+          // Modified styling - solid underline instead of dotted
           const wordStyles = `${className} ${
-            isSpecialWord ? "cursor-pointer relative font-bold " : ""
-          } ${
-            isPartOfName ? "text-red-500" : matchedMedia ? "text-red-500" : ""
+            highlight
+              ? "cursor-pointer relative font-bold text-blue-500 transition-all duration-300 transform hover:scale-110 underline hover:text-blue-400"
+              : ""
           }`;
 
-          // If it's not a special word, render it as a whole unit
-          if (!isSpecialWord) {
-            return (
-              <span
-                key={`word-${wordIndex}`}
-                style={{ fontSize: textSize, lineHeight: "inherit" }}
-                className={wordStyles}
-              >
-                {word}
-              </span>
-            );
-          }
-
-          // For special words, add hover functionality
           return (
             <span
               key={`word-${wordIndex}`}
               style={{ fontSize: textSize, lineHeight: "inherit" }}
               className={wordStyles}
-              onMouseEnter={() => handleMouseEnter(matchedMedia || undefined)}
-              onMouseLeave={handleMouseLeave}
+              onMouseEnter={() => highlight && handleMouseEnter(media)}
+              onMouseLeave={highlight ? handleMouseLeave : undefined}
+              title={highlight ? "Hover to see more" : undefined}
             >
               {word}
             </span>
@@ -306,24 +302,22 @@ export default function DecryptedText({
         })}
       </span>
 
-      {/* Position image directly above the cursor for profile image (circular) */}
+      {/* Only show default image when hovering on names WITHOUT specific media */}
       {showImageOnHover && isHovering && !activeMedia && (
         <div
           className="fixed pointer-events-none z-[9999] rounded-full overflow-hidden shadow-lg"
           style={{
             left: `${mousePosition.x}px`,
-            // Position directly above cursor by subtracting height + margin from Y position
             top: `${mousePosition.y - 570}px`,
-            transform: "translateX(-50%)", // Only center horizontally
             width: "250px",
             height: "250px",
             opacity: 1,
             visibility: "visible",
             backgroundColor: "white",
             boxShadow: "0 10px 25px rgba(0,0,0,0.3)",
-            animation: "fadeIn 0.5s ease-out",
-            transform: "translateX(-50%) scale(1.1)", // Add zoom effect
-            transition: "transform 0.5s ease-out", // Smooth zoom transition
+            animation: "bounceIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55)",
+            transform: "translateX(-50%)",
+            transition: "transform 0.3s ease-out",
           }}
         >
           <Image
@@ -338,7 +332,7 @@ export default function DecryptedText({
         </div>
       )}
 
-      {/* Position custom media (rectangular) */}
+      {/* Show specific media for design, animation, coding */}
       {isHovering && activeMedia && (
         <div
           className="fixed pointer-events-none z-[9999] overflow-hidden"
@@ -348,9 +342,9 @@ export default function DecryptedText({
             transform: "translateX(-50%)",
             opacity: 1,
             visibility: "visible",
-            animation: "fadeIn 0.5s ease-out",
-            width: "200px", // Reduced width
-            height: "200px", // Reduced height
+            animation: "bounceIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55)", // Changed animation
+            width: "200px",
+            height: "200px",
           }}
         >
           {activeMedia.type === "image" ? (
@@ -384,6 +378,24 @@ export default function DecryptedText({
           to {
             opacity: 1;
             transform: translateX(-50%) translateY(0);
+          }
+        }
+
+        @keyframes bounceIn {
+          0% {
+            opacity: 0;
+            transform: translateX(-50%) scale(0.3);
+          }
+          50% {
+            opacity: 0.9;
+            transform: translateX(-50%) scale(1.1);
+          }
+          70% {
+            transform: translateX(-50%) scale(0.9);
+          }
+          100% {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
           }
         }
       `}</style>
