@@ -31,7 +31,7 @@ export default function LoadingScreen() {
 
   useEffect(() => {
     // Initial fast progress to show something is happening
-    let timer = setTimeout(() => {
+    const timer = setTimeout(() => {
       setProgress(30); // Jump to 30% quickly
     }, 300);
 

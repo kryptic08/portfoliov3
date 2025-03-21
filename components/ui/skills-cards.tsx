@@ -83,25 +83,29 @@ const SkillCard = ({
 
   // Use Intersection Observer to detect when the card is visible
   React.useEffect(() => {
+    const currentCard = cardRef.current; // Store ref in variable
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             setIsVisible(true);
             // Once we've seen it, no need to keep observing
-            if (cardRef.current) observer.unobserve(cardRef.current);
+            if (currentCard) observer.unobserve(currentCard);
           }
         });
       },
       { threshold: 0.1 } // Trigger when at least 10% visible
     );
 
-    if (cardRef.current) {
-      observer.observe(cardRef.current);
+    if (currentCard) {
+      observer.observe(currentCard);
     }
 
     return () => {
-      if (cardRef.current) observer.unobserve(cardRef.current);
+      if (currentCard) {
+        observer.unobserve(currentCard); // Use stored variable
+      }
     };
   }, []);
 

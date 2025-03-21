@@ -90,7 +90,7 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
 }
 
 // Component for each project card
-const ProjectCard = memo(
+const ProjectCard = React.memo(
   ({
     project,
     isRectangle = false,
@@ -110,6 +110,7 @@ const ProjectCard = memo(
 
     // Use Intersection Observer to detect when the card is visible
     React.useEffect(() => {
+      const currentCard = cardRef.current; // Store ref in variable
       // Create observer with larger rootMargin to preload earlier
       const observer = new IntersectionObserver(
         (entries) => {
@@ -117,7 +118,7 @@ const ProjectCard = memo(
             if (entry.isIntersecting) {
               setIsVisible(true);
               // Once we've seen it, no need to keep observing
-              if (cardRef.current) observer.unobserve(cardRef.current);
+              if (currentCard) observer.unobserve(currentCard);
             }
           });
         },
@@ -127,12 +128,12 @@ const ProjectCard = memo(
         }
       );
 
-      if (cardRef.current) {
-        observer.observe(cardRef.current);
+      if (currentCard) {
+        observer.observe(currentCard);
       }
 
       return () => {
-        if (cardRef.current) observer.unobserve(cardRef.current);
+        if (currentCard) observer.unobserve(currentCard); // Use stored variable
       };
     }, []);
 
@@ -311,6 +312,9 @@ const ProjectCard = memo(
     );
   }
 );
+
+// Add display name
+ProjectCard.displayName = "ProjectCard";
 
 const getProjectIcon = (project: Project) => {
   // Choose icon based on technologies or other properties
