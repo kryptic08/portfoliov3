@@ -2,31 +2,33 @@
 const nextConfig = {
   reactStrictMode: true,
   eslint: {
-    // This setting will ignore ESLint errors during build
     ignoreDuringBuilds: true,
   },
   typescript: {
-    // This setting will ignore TypeScript errors during build
     ignoreBuildErrors: true,
   },
   images: {
+    // Always set unoptimized to true for static exports
+    unoptimized: true,
     domains: ['*'],
-    formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       {
         protocol: 'https',
         hostname: '**',
       },
     ],
-    // Don't force unoptimized images unless needed for static export
-    unoptimized: process.env.NODE_ENV === 'production',
   },
-  // Only use export for production builds
-  output: process.env.NODE_ENV === 'production' ? 'export' : undefined,
-  // Keep original image quality
+  // Always use export for Cloudflare Pages
+  output: 'export',
+  // Disable trailing slashes for better compatibility
+  trailingSlash: false,
+  basePath: '',
+  // Ensure assetPrefix is empty for relative paths
+  assetPrefix: '',
+  // Improve static file handling
   webpack: (config) => {
     config.module.rules.push({
-      test: /\.(png|jpg|jpeg|gif|webp|avif|ico|svg)$/i,
+      test: /\.(png|jpg|jpeg|gif|webp|avif|ico|svg|mp4)$/i,
       type: 'asset/resource',
     });
     return config;

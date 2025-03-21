@@ -4,12 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/optimize-static.js",
     "start": "next start",
     "lint": "next lint",
-    "cloudflare-build": "next build"
+    "cloudflare-build": "next build && node scripts/optimize-static.js"
   },
   "dependencies": {
+    "@cloudflare/next-on-pages": "^1.13.10",
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.18.0",
     "@react-three/rapier": "^1.5.0",

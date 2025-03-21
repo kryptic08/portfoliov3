@@ -140,13 +140,11 @@ const GlowingEffect = memo(
         {/* Background image container */}
         {image && (
           <div className="absolute inset-0 rounded-[inherit] overflow-hidden z-0">
-            <Image
+            <img
               src={image.src}
-              alt={image.alt}
-              width={image.width || 300}
-              height={image.height || 300}
-              className="object-cover w-full h-full opacity-20"
-              priority
+              alt={image.alt || "Background"}
+              className="w-full h-full object-cover opacity-20"
+              loading="lazy"
             />
           </div>
         )}

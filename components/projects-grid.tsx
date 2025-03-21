@@ -122,7 +122,7 @@ const ProjectCard = ({
               Your browser does not support the video tag.
             </video>
           ) : project.image ? (
-            // Use standard img for best compatibility
+            // Use standard img tag for static exports
             <img
               src={project.image}
               alt={project.title}
