@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import React from "react";
+import Image from "next/image"; // Make sure we import Next.js Image
 import {
   Github,
   ExternalLink,
@@ -9,12 +10,12 @@ import {
   Smartphone,
 } from "lucide-react";
 
-// Define the Project interface
+// Ensure the Project interface includes the video property
 export interface Project {
   title: string;
   description: string;
   image?: string;
-  video?: string;
+  video?: string; // Make sure this is included
   technologies?: string[];
   github?: string;
   liveDemo?: string;
@@ -115,11 +116,13 @@ const ProjectCard = ({
               muted
               playsInline
               className="w-full h-full object-cover"
+              poster={project.image} // Add poster image for videos
               preload="metadata"
             >
               Your browser does not support the video tag.
             </video>
           ) : project.image ? (
+            // Use standard img for best compatibility
             <img
               src={project.image}
               alt={project.title}

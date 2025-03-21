@@ -1,12 +1,4 @@
-export interface Project {
-  title: string;
-  description: string;
-  image?: string;
-  technologies: string[];
-  github?: string;
-  liveDemo?: string;
-  featured?: boolean;
-}
+import { Project } from "@/components/projects-grid";
 
 export const projects: Project[] = [
   {
@@ -45,7 +37,7 @@ export const projects: Project[] = [
   {
     title: "Mt. Mayon Animation ",
     description: "Is it obvoius that I love Mayon?",
-    video: "Wallapaper parie.mp4",
+    video: "/Wallapaper parie.mp4", // Fixed path with leading slash
     technologies: ["Illustrator", "After Effects"],
   },
   {
@@ -58,7 +50,7 @@ export const projects: Project[] = [
   {
     title: "Valorant Animation ESPORTS",
     description: "Got cancelled agai, meh jsut love animation glad I still did it.",
-    video: "VALO TORUNA.mp4",
+    video: "/VALO TORUNA.mp4", // Fixed path with leading slash
     technologies: ["Illustrator", "After Effects"],
   },
   {
