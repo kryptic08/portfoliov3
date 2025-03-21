@@ -23,7 +23,7 @@ export default function SkillsCards() {
         title="Animation"
         description="Motion & Interactive Elements"
         icon={<Film className="h-10 w-10" />}
-        media="/Glow-KryLogo-ANim.mp4"
+        media="/glow-krylogo-anim.mp4"
         mediaType="video"
         colors={[[125, 211, 252]]}
       />
@@ -119,7 +119,7 @@ const SkillCard = ({
             .play()
             .catch((err) => console.error("Video play error:", err));
         }
-      } else {
+      } else if (videoRef.current) {
         videoRef.current.pause();
 
         // If no longer visible, consider removing src to free up memory
@@ -127,12 +127,12 @@ const SkillCard = ({
           const currentSrc = videoRef.current.src;
           const resetSrcAfterInvisible = () => {
             // Only reset if it's been invisible for a while (scrolled far away)
-            if (!isVisible) {
+            if (!isVisible && videoRef.current) {
               videoRef.current.src = "";
 
               // Setup to reload when visible again
               const observer = new IntersectionObserver((entries) => {
-                if (entries[0].isIntersecting) {
+                if (entries[0].isIntersecting && videoRef.current) {
                   videoRef.current.src = currentSrc;
                   observer.disconnect();
                 }
