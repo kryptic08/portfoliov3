@@ -19,27 +19,27 @@ interface GridItemProps {
 
 const GridItem = ({ area, icon, title, description, image }: GridItemProps) => {
   return (
-    <li className={`min-h-[14rem] list-none ${area}`}>
-      <div className="relative h-full rounded-2.5xl border p-2 md:rounded-3xl md:p-3">
+    <li className={`min-h-[12rem] sm:min-h-[14rem] list-none ${area}`}>
+      <div className="relative h-full rounded-xl border p-1.5 sm:rounded-2.5xl sm:p-2 md:rounded-3xl md:p-3">
         <GlowingEffect
           blur={0}
           borderWidth={3}
-          spread={80}
+          spread={60}
           glow={true}
           disabled={false}
-          proximity={64}
+          proximity={80}
           inactiveZone={0.01}
           icon={icon}
           image={image}
         />
-        <div className="relative flex h-full flex-col justify-between gap-6 overflow-hidden rounded-xl border-0.75 p-6 dark:shadow-[0px_0px_27px_0px_#2D2D2D] md:p-6 z-20">
-          <div className="relative flex flex-1 flex-col justify-between gap-3">
-            <div className="space-y-3">
-              <h3 className="pt-0.5 text-xl/[1.375rem] font-semibold -tracking-4 md:text-2xl/[1.875rem] text-balance text-white">
+        <div className="relative flex h-full flex-col justify-between gap-3 sm:gap-6 overflow-hidden rounded-lg sm:rounded-xl border-0.75 p-4 sm:p-6 dark:shadow-[0px_0px_27px_0px_#2D2D2D] md:p-6 z-20">
+          <div className="relative flex flex-1 flex-col justify-between gap-2 sm:gap-3">
+            <div className="space-y-2 sm:space-y-3">
+              <h3 className="pt-0.5 text-lg/[1.2rem] sm:text-xl/[1.375rem] font-semibold -tracking-4 md:text-2xl/[1.875rem] text-balance text-white">
                 {title}
               </h3>
               <h2
-                className="[&_b]:md:font-semibold [&_strong]:md:font-semibold text-sm/[1.125rem] 
+                className="[&_b]:md:font-semibold [&_strong]:md:font-semibold text-xs/[1rem] sm:text-sm/[1.125rem] 
               md:text-base/[1.375rem] text-white"
               >
                 {description}
@@ -54,7 +54,7 @@ const GridItem = ({ area, icon, title, description, image }: GridItemProps) => {
 
 export default function GlowingEffectDemoSecond() {
   return (
-    <ul className="grid grid-cols-1 grid-rows-none gap-4 md:grid-cols-12 md:grid-rows-3 lg:gap-4 xl:max-h-[34rem] xl:grid-rows-2">
+    <ul className="grid grid-cols-1 grid-rows-none gap-3 sm:gap-4 md:grid-cols-12 md:grid-rows-3 lg:gap-4 xl:max-h-[34rem] xl:grid-rows-2">
       <GridItem
         area="md:[grid-area:1/1/2/7] xl:[grid-area:1/1/2/5]"
         icon={<Sparkles className="h-4 w-4 text-white" />}

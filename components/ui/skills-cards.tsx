@@ -3,6 +3,7 @@ import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CanvasRevealEffect } from "@/components/ui/canvas-reveal-effect";
 import { Cpu, Layout, Film } from "lucide-react";
+import { KirbyLoader } from "@/components/ui/kirby-loader";
 
 export default function SkillsCards() {
   return (
@@ -76,11 +77,38 @@ const SkillCard = ({
 }: SkillCardProps) => {
   const [hovered, setHovered] = React.useState(false);
   const videoRef = React.useRef<HTMLVideoElement>(null);
+  const [isVisible, setIsVisible] = React.useState(false);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const cardRef = React.useRef<HTMLDivElement>(null);
 
-  // Play video when hovered
+  // Use Intersection Observer to detect when the card is visible
+  React.useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setIsVisible(true);
+            // Once we've seen it, no need to keep observing
+            if (cardRef.current) observer.unobserve(cardRef.current);
+          }
+        });
+      },
+      { threshold: 0.1 } // Trigger when at least 10% visible
+    );
+
+    if (cardRef.current) {
+      observer.observe(cardRef.current);
+    }
+
+    return () => {
+      if (cardRef.current) observer.unobserve(cardRef.current);
+    };
+  }, []);
+
+  // Play video when hovered and visible
   React.useEffect(() => {
     if (mediaType === "video" && videoRef.current) {
-      if (hovered) {
+      if (hovered && isVisible) {
         videoRef.current
           .play()
           .catch((err) => console.error("Video play error:", err));
@@ -88,10 +116,16 @@ const SkillCard = ({
         videoRef.current.pause();
       }
     }
-  }, [hovered, mediaType]);
+  }, [hovered, mediaType, isVisible]);
+
+  // Handle video loaded
+  const handleVideoLoaded = () => {
+    setIsLoading(false);
+  };
 
   return (
     <div
+      ref={cardRef}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className="border border-gray-700/30 group/skill-card flex flex-col items-center justify-center dark:border-white/[0.2] max-w-sm w-full p-6 relative h-[24rem] rounded-2xl overflow-hidden bg-gray-950/60 backdrop-blur-sm"
@@ -115,18 +149,29 @@ const SkillCard = ({
                   src={media}
                   alt={title}
                   className="object-cover h-full w-full"
-                  style={{ mixBlendMode: "normal" }} // Changed from screen to normal
+                  style={{ mixBlendMode: "normal" }}
+                  loading="lazy"
                 />
               ) : (
-                <video
-                  ref={videoRef}
-                  src={media}
-                  muted
-                  loop
-                  playsInline
-                  className="object-cover h-full w-full"
-                  style={{ mixBlendMode: "normal" }} // Changed from screen to normal
-                />
+                <>
+                  {isLoading && isVisible && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-sm">
+                      <KirbyLoader size="80px" color="#ffffff" />
+                    </div>
+                  )}
+                  <video
+                    ref={videoRef}
+                    src={isVisible ? media : undefined}
+                    data-src={media}
+                    muted
+                    loop
+                    playsInline
+                    className="object-cover h-full w-full"
+                    style={{ mixBlendMode: "normal" }}
+                    preload="none"
+                    onLoadedData={handleVideoLoaded}
+                  />
+                </>
               )}
             </div>
             <CanvasRevealEffect

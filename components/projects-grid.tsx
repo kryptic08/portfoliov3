@@ -9,6 +9,7 @@ import {
   Database,
   Smartphone,
 } from "lucide-react";
+import { KirbyLoader } from "@/components/ui/kirby-loader";
 
 // Ensure the Project interface includes the video property
 export interface Project {
@@ -48,34 +49,34 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
     <div className="max-w-6xl mx-auto mb-16">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* First row: Rectangle + Square */}
-        <div className="md:col-span-2 aspect-[2/1] md:aspect-[2/1] aspect-[16/9] rounded-xl overflow-hidden">
+        <div className="md:col-span-2 aspect-[16/10] md:aspect-[2/1] rounded-xl overflow-hidden">
           <ProjectCard project={firstEightProjects[0]} isRectangle={true} />
         </div>
-        <div className="aspect-square rounded-xl overflow-hidden">
+        <div className="aspect-[1/1.2] md:aspect-square rounded-xl overflow-hidden">
           <ProjectCard project={firstEightProjects[1]} />
         </div>
 
         {/* Second row: Square + Rectangle */}
-        <div className="aspect-square rounded-xl overflow-hidden">
+        <div className="aspect-[1/1.2] md:aspect-square rounded-xl overflow-hidden">
           <ProjectCard project={firstEightProjects[2]} />
         </div>
-        <div className="md:col-span-2 aspect-[2/1] md:aspect-[2/1] aspect-[16/9] rounded-xl overflow-hidden">
+        <div className="md:col-span-2 aspect-[16/10] md:aspect-[2/1] rounded-xl overflow-hidden">
           <ProjectCard project={firstEightProjects[3]} isRectangle={true} />
         </div>
 
         {/* Third row: 3 Squares */}
-        <div className="aspect-square rounded-xl overflow-hidden">
+        <div className="aspect-[1/1.2] md:aspect-square rounded-xl overflow-hidden">
           <ProjectCard project={firstEightProjects[4]} />
         </div>
-        <div className="aspect-square rounded-xl overflow-hidden">
+        <div className="aspect-[1/1.2] md:aspect-square rounded-xl overflow-hidden">
           <ProjectCard project={firstEightProjects[5]} />
         </div>
-        <div className="aspect-square rounded-xl overflow-hidden">
+        <div className="aspect-[1/1.2] md:aspect-square rounded-xl overflow-hidden">
           <ProjectCard project={firstEightProjects[6]} />
         </div>
 
         {/* Fourth row: Rectangle spanning full width */}
-        <div className="md:col-span-3 aspect-[3/1] md:aspect-[3/1] aspect-[16/7] rounded-xl overflow-hidden">
+        <div className="md:col-span-3 aspect-[16/8] md:aspect-[3/1] rounded-xl overflow-hidden">
           <ProjectCard
             project={firstEightProjects[7]}
             isRectangle={true}
@@ -97,43 +98,136 @@ const ProjectCard = ({
   isRectangle?: boolean;
   isWide?: boolean;
 }) => {
+  const videoRef = React.useRef<HTMLVideoElement>(null);
+  const cardRef = React.useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = React.useState(false);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [imageError, setImageError] = React.useState(false);
+
+  // Use Intersection Observer to detect when the card is visible
+  React.useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setIsVisible(true);
+            // Start video when visible
+            if (videoRef.current && project.video) {
+              videoRef.current.load();
+              videoRef.current
+                .play()
+                .catch((err) => console.log("Video autoplay prevented:", err));
+            }
+            // Once we've seen it, no need to keep observing
+            if (cardRef.current) observer.unobserve(cardRef.current);
+          }
+        });
+      },
+      {
+        rootMargin: "100px", // Start loading when within 100px of viewport
+        threshold: 0.1, // Trigger when at least 10% visible
+      }
+    );
+
+    if (cardRef.current) {
+      observer.observe(cardRef.current);
+    }
+
+    return () => {
+      if (cardRef.current) observer.unobserve(cardRef.current);
+    };
+  }, [project.video]);
+
+  const handleVideoLoaded = () => {
+    setIsLoading(false);
+  };
+
+  const handleImageError = () => {
+    setImageError(true);
+    setIsLoading(false);
+  };
+
+  // Get poster image path - either from the project data or generate from video name
+  const getPosterImage = () => {
+    if (project.image) return project.image;
+    if (project.video) {
+      // Generate poster name from video path (replacing extension with -poster.jpg)
+      return project.video.replace(/\.[^/.]+$/, "-poster.jpg");
+    }
+    return "";
+  };
+
   return (
-    <div className="h-full w-full bg-gray-950 border border-gray-800 hover:border-gray-700 transition-all shadow-md hover:shadow-lg">
+    <div
+      ref={cardRef}
+      className="h-full w-full bg-gray-950 border border-gray-800 hover:border-gray-700 transition-all shadow-md hover:shadow-lg"
+    >
       <div className="h-full flex flex-col">
         <div
           className="relative w-full overflow-hidden"
           style={{
-            height: isRectangle ? (isWide ? "40%" : "45%") : "60%",
-            minHeight: "55px",
-            maxHeight: isWide ? "220px" : "260px",
+            height: isRectangle
+              ? isWide
+                ? "30%"
+                : "35%" // Even smaller for rectangles
+              : "40%", // Smaller for squares
+            minHeight: "60px",
+            maxHeight: isWide ? "180px" : "220px",
           }}
         >
           {project.video ? (
-            <video
-              src={project.video}
-              autoPlay
-              loop
-              muted
-              playsInline
-              className="w-full h-full object-cover"
-              poster={project.image} // Add poster image for videos
-              preload="metadata"
-            >
-              Your browser does not support the video tag.
-            </video>
+            <>
+              {isLoading && isVisible && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-sm z-10">
+                  <KirbyLoader size="50px" color="#ffffff" />
+                </div>
+              )}
+              <video
+                ref={videoRef}
+                src={isVisible ? project.video : undefined}
+                data-src={project.video}
+                autoPlay={isVisible}
+                loop
+                muted
+                playsInline
+                className="w-full h-full object-cover pointer-events-none"
+                poster={getPosterImage()}
+                preload="metadata"
+                onLoadedData={handleVideoLoaded}
+                onError={() => setIsLoading(false)}
+                draggable={false}
+              />
+            </>
           ) : project.image ? (
-            // Use standard img tag for static exports
-            <img
-              src={project.image}
-              alt={project.title}
-              className="w-full h-full object-cover"
-              loading="lazy"
-            />
+            <>
+              {isLoading && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-sm z-10">
+                  <KirbyLoader size="40px" color="#ffffff" />
+                </div>
+              )}
+              <Image
+                src={project.image}
+                alt={project.title}
+                className="w-full h-full object-cover pointer-events-none"
+                loading={isRectangle || project.featured ? "eager" : "lazy"}
+                priority={isRectangle || project.featured}
+                quality={100}
+                sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                draggable={false}
+                width={2000}
+                height={2000}
+                unoptimized={project.featured}
+                placeholder="blur"
+                blurDataURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+P+/HgAFdQImwCbb1AAAAABJRU5ErkJggg=="
+                onLoadingComplete={() => setIsLoading(false)}
+                onError={handleImageError}
+              />
+            </>
           ) : (
             <div className="flex flex-1 w-full h-full bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900"></div>
           )}
 
-          <div className="absolute top-2 right-2 flex gap-2">
+          <div className="absolute top-2 right-2 flex gap-2 z-20">
             {project.github && (
               <a
                 href={project.github}
@@ -157,16 +251,16 @@ const ProjectCard = ({
           </div>
         </div>
 
-        <div className="p-3 sm:p-4 flex flex-col flex-grow justify-between min-h-[140px]">
-          <div>
-            <h3 className="font-semibold text-base sm:text-lg mb-1.5 text-white line-clamp-1">
+        <div className="p-4 flex flex-col flex-grow justify-between min-h-[250px] sm:min-h-[150px]">
+          <div className="mb-auto">
+            <h3 className="font-semibold text-base sm:text-lg mb-2 text-white line-clamp-1">
               {project.title}
             </h3>
             <p
               className={cn(
-                "text-sm text-gray-200 leading-snug",
+                "text-sm text-gray-200 leading-tight", // tighter leading
                 isRectangle && isWide
-                  ? "line-clamp-1"
+                  ? "line-clamp-2 sm:line-clamp-1"
                   : "line-clamp-2 sm:line-clamp-3"
               )}
             >
@@ -174,28 +268,26 @@ const ProjectCard = ({
             </p>
           </div>
 
-          <div className="mt-2 flex flex-wrap gap-1">
-            {project.technologies &&
-              project.technologies.length > 0 &&
-              project.technologies
-                .slice(0, isRectangle ? (isWide ? 4 : 3) : 3)
-                .map((tech, index) => (
-                  <span
-                    key={index}
-                    className="px-1.5 py-0.5 bg-gray-800 rounded text-gray-200 text-xs"
-                  >
-                    {tech}
+          <div className="mt-3 flex flex-wrap gap-1">
+            {project.technologies && project.technologies.length > 0 && (
+              <div className="w-full flex flex-wrap gap-1">
+                {project.technologies
+                  .slice(0, isWide ? 2 : 2)
+                  .map((tech, index) => (
+                    <span
+                      key={index}
+                      className="px-1 py-0.5 bg-gray-800 rounded text-gray-200 text-[10px] sm:text-xs whitespace-nowrap"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                {project.technologies.length > 2 && (
+                  <span className="px-1 py-0.5 bg-gray-800 rounded text-gray-200 text-[10px] sm:text-xs">
+                    +{project.technologies.length - 2}
                   </span>
-                ))}
-            {project.technologies &&
-              project.technologies.length >
-                (isRectangle ? (isWide ? 4 : 3) : 3) && (
-                <span className="px-1.5 py-0.5 bg-gray-800 rounded text-gray-200 text-xs">
-                  +
-                  {project.technologies.length -
-                    (isRectangle ? (isWide ? 4 : 3) : 3)}
-                </span>
-              )}
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

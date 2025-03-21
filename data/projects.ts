@@ -11,8 +11,8 @@ export const projects: Project[] = [
     featured: true,
   },
   {
-    title: "F1 Lap Time Manager (fist project)",
-    description: "This is our first projject, got very overconfient and made a webapp the css is very bad and need for improvement.",
+    title: "F1 Lap Time Manager (first project)",
+    description: "This is our first project, got very overconfident and made a webapp. The CSS is very basic and needs improvement.",
     image: "/F1.png",
     technologies: ["CSS", "HTML", "Javascript", "GithubPages"], 
     github: "https://github.com/kryptic08/F1LapTimeManger",
@@ -37,20 +37,20 @@ export const projects: Project[] = [
   {
     title: "Mt. Mayon Animation ",
     description: "Is it obvoius that I love Mayon?",
-    video: "/Wallapaper parie.mp4", // Fixed path with leading slash
+    video: "/Wallpaper-parie.mp4",
     technologies: ["Illustrator", "After Effects"],
   },
   {
     title: "Animation for Mayoralty Debate",
     description: "Unrealeased project, got cancelled.",
-    video: "/Intro Debate 3.mp4",
+    video: "/Intro-Debate.mp4",
     technologies: ["Illustrator", "After Effects", "Blender"],
     featured: true,
   },
   {
     title: "Mayon Animation 2",
     description: "I love this volano and anime, no explanation.",
-    video: "/Anime Mayon.mp4", // Fixed path with leading slash
+    video: "/Anime Mayon.mp4",
     technologies: ["Illustrator", "After Effects"],
   },
   {
@@ -59,6 +59,6 @@ export const projects: Project[] = [
     image: "/TIT.png",
     technologies: ["Next.js", "Tailwind CSS", "Supabase"],
     github: "https://github.com/kryptic08",
-    liveDemo: "https://template-demo.yourdomain.com",
+    liveDemo: "https://theinditerstracker.vercel.app",
   }
 ];
