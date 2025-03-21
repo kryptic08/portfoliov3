@@ -30,7 +30,7 @@ export default function ProjectsPage() {
 
   return (
     <main
-      className={`${jetbrains.className} relative min-h-screen w-full bg-gray-950 flex flex-col`}
+      className={`${jetbrains.className} relative min-h-screen w-full bg-gray-950 flex flex-col scrollbar-hide`}
     >
       {/* Page Transition Animation */}
       <PageTransition onComplete={handleTransitionComplete} />

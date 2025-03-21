@@ -8,9 +8,9 @@ import {
   Database,
   Smartphone,
 } from "lucide-react";
-import { projects } from "@/data/projects"; // Import projects directly
 
-interface Project {
+// Define the Project interface
+export interface Project {
   title: string;
   description: string;
   image?: string;
@@ -21,45 +21,62 @@ interface Project {
   featured?: boolean;
 }
 
-export default function ProjectsGrid() {
-  // We're now using imported projects directly
-  // Ensure we have exactly 8 items to display
-  const displayProjects = projects.slice(0, 8);
+// Update the component to accept projects as a prop
+interface ProjectsGridProps {
+  projects: Project[];
+}
+
+export default function ProjectsGrid({ projects }: ProjectsGridProps) {
+  // Ensure we have exactly 8 items to display and handle empty projects array
+  const projectsWithDefaults = projects || [];
+  const displayProjects = [...projectsWithDefaults];
+
+  // If we have fewer than 8 projects, fill with placeholders to avoid errors
+  while (displayProjects.length < 8) {
+    displayProjects.push({
+      title: "Coming Soon",
+      description: "A new project is in development",
+      technologies: ["Development"],
+    });
+  }
+
+  // Take first 8 projects
+  const firstEightProjects = displayProjects.slice(0, 8);
 
   return (
     <div className="max-w-6xl mx-auto mb-16">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* First row: Rectangle + Square */}
         <div className="md:col-span-2 aspect-[2/1] md:aspect-[2/1] aspect-[16/9] rounded-xl overflow-hidden">
-          <ProjectCard project={displayProjects[0]} isRectangle={true} />
+          <ProjectCard project={firstEightProjects[0]} isRectangle={true} />
         </div>
         <div className="aspect-square rounded-xl overflow-hidden">
-          <ProjectCard project={displayProjects[1]} />
+          <ProjectCard project={firstEightProjects[1]} />
         </div>
 
         {/* Second row: Square + Rectangle */}
         <div className="aspect-square rounded-xl overflow-hidden">
-          <ProjectCard project={displayProjects[2]} />
+          <ProjectCard project={firstEightProjects[2]} />
         </div>
         <div className="md:col-span-2 aspect-[2/1] md:aspect-[2/1] aspect-[16/9] rounded-xl overflow-hidden">
-          <ProjectCard project={displayProjects[3]} isRectangle={true} />
+          <ProjectCard project={firstEightProjects[3]} isRectangle={true} />
         </div>
 
         {/* Third row: 3 Squares */}
         <div className="aspect-square rounded-xl overflow-hidden">
-          <ProjectCard project={displayProjects[4]} />
+          <ProjectCard project={firstEightProjects[4]} />
         </div>
         <div className="aspect-square rounded-xl overflow-hidden">
-          <ProjectCard project={displayProjects[5]} />
+          <ProjectCard project={firstEightProjects[5]} />
         </div>
         <div className="aspect-square rounded-xl overflow-hidden">
-          <ProjectCard project={displayProjects[6]} />
+          <ProjectCard project={firstEightProjects[6]} />
         </div>
 
         {/* Fourth row: Rectangle spanning full width */}
         <div className="md:col-span-3 aspect-[3/1] md:aspect-[3/1] aspect-[16/7] rounded-xl overflow-hidden">
           <ProjectCard
-            project={displayProjects[7]}
+            project={firstEightProjects[7]}
             isRectangle={true}
             isWide={true}
           />
