@@ -83,7 +83,7 @@ export const Menu = ({
   return (
     <nav
       onMouseLeave={() => setActive(null)}
-      className="flex items-center justify-between px-4 bg-gray-950"
+      className="flex items-center justify-between px-4"
     >
       <Link href="/" className="mr-4 flex items-center space-x-3">
         <div className="relative flex items-center justify-center w-[34px] h-[34px] p-2 bg-transparent rounded-md border border-white/50">
