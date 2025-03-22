@@ -1,13 +1,13 @@
 "use client";
 import { useState } from "react";
-import ProjectsGrid from "@/components/projects-grid";
+import FilteredProjectsGrid from "@/components/filtered-projects-grid";
 import { projects } from "@/data/projects";
 import PageTransition from "@/components/page-transition";
 import { NavbarMenu } from "@/components/ui/navbar-menu";
 import { JetBrains_Mono } from "next/font/google";
 import { motion } from "framer-motion";
 import { GlowingButton } from "@/components/ui/glowing-button";
-import { ArrowUpCircleIcon, Code, Home } from "lucide-react";
+import { ArrowUpCircleIcon, Home } from "lucide-react";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -76,7 +76,7 @@ export default function ProjectsPage() {
           </p>
 
           <div className="max-w-7xl mx-auto px-5 sm:px-10">
-            <ProjectsGrid projects={projects} />
+            <FilteredProjectsGrid projects={projects} />
           </div>
           <div className="mt-6 flex justify-center pb-10">
             <GlowingButton

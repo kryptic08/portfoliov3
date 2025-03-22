@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
-import React, { memo } from "react";
-import Image from "next/image"; // Make sure we import Next.js Image
+import React, { memo, useEffect } from "react";
+import Image from "next/image";
 import {
   Github,
   ExternalLink,
@@ -10,6 +10,11 @@ import {
   Smartphone,
   Play,
   Pause,
+  Wifi,
+  WifiOff,
+  Video,
+  Maximize,
+  Minimize,
 } from "lucide-react";
 import { KirbyLoader } from "@/components/ui/kirby-loader";
 
@@ -25,6 +30,50 @@ export interface Project {
   featured?: boolean;
   videoAutoplay?: boolean;
   showPlayButton?: boolean;
+}
+
+// Network connection status hook
+function useNetworkStatus() {
+  const [isSlowConnection, setIsSlowConnection] = React.useState(false);
+
+  React.useEffect(() => {
+    // Check if we're in a browser environment
+    if (typeof navigator !== "undefined") {
+      // Use the Network Information API if available
+      const connection =
+        (navigator as any).connection ||
+        (navigator as any).mozConnection ||
+        (navigator as any).webkitConnection;
+
+      if (connection) {
+        // Initial check
+        const checkConnectionSpeed = () => {
+          // Consider slow if downlink is less than 1.5 Mbps or effectiveType is not 4g
+          const isSlow =
+            connection.downlink < 1.5 ||
+            (connection.effectiveType && connection.effectiveType !== "4g");
+          setIsSlowConnection(isSlow);
+        };
+
+        checkConnectionSpeed();
+
+        // Listen for connection changes
+        connection.addEventListener("change", checkConnectionSpeed);
+        return () =>
+          connection.removeEventListener("change", checkConnectionSpeed);
+      } else {
+        // Fallback: check if the user agent indicates a mobile device
+        const userAgent = navigator.userAgent;
+        const isMobile =
+          /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+            userAgent
+          );
+        setIsSlowConnection(isMobile); // Assume mobile connections might be slower
+      }
+    }
+  }, []);
+
+  return isSlowConnection;
 }
 
 // Update the component to accept projects as a prop
@@ -92,6 +141,21 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
   );
 }
 
+// Generate a placeholder color based on the video filename for consistent colors
+function generateColorFromString(str: string): string {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = str.charCodeAt(i) + ((hash << 5) - hash);
+  }
+
+  // Generate a vibrant, but not too light color
+  const h = hash % 360;
+  const s = 65 + (hash % 20); // 65-85% saturation
+  const l = 40 + (hash % 10); // 40-50% lightness for darker colors that work well with text
+
+  return `hsl(${h}, ${s}%, ${l}%)`;
+}
+
 // Component for each project card
 const ProjectCard = React.memo(
   ({
@@ -106,6 +170,7 @@ const ProjectCard = React.memo(
   }) => {
     const videoRef = React.useRef<HTMLVideoElement>(null);
     const cardRef = React.useRef<HTMLDivElement>(null);
+    const containerRef = React.useRef<HTMLDivElement>(null);
     const [isVisible, setIsVisible] = React.useState(false);
     const [isLoading, setIsLoading] = React.useState(true);
     const [imageError, setImageError] = React.useState(false);
@@ -113,11 +178,27 @@ const ProjectCard = React.memo(
     const [isPlaying, setIsPlaying] = React.useState(false);
     const [isBuffering, setIsBuffering] = React.useState(false);
     const [userClickedPlay, setUserClickedPlay] = React.useState(false);
+    const [videoError, setVideoError] = React.useState(false);
+    const [retryCount, setRetryCount] = React.useState(0);
+    const [loadingProgress, setLoadingProgress] = React.useState(0);
+    const [isFullscreen, setIsFullscreen] = React.useState(false);
+    const MAX_RETRIES = 3;
 
-    // Use Intersection Observer to detect when the card is visible
+    // Generate a consistent background color based on the video URL
+    const placeholderBgColor = React.useMemo(() => {
+      if (project.video) {
+        return generateColorFromString(project.video);
+      }
+      return "#1f2937"; // Default gray background
+    }, [project.video]);
+
+    // Check if we're on a slow connection
+    const isSlowConnection = useNetworkStatus();
+
+    // Set up video preloading when card is in viewport
     React.useEffect(() => {
-      const currentCard = cardRef.current; // Store ref in variable
-      // Create observer with larger rootMargin to preload earlier
+      const currentCard = cardRef.current;
+      // Create observer with even larger rootMargin to preload much earlier
       const observer = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
@@ -129,8 +210,8 @@ const ProjectCard = React.memo(
           });
         },
         {
-          rootMargin: "200px", // Increased from 100px to start loading earlier
-          threshold: 0.1,
+          rootMargin: "400px", // Increased from 300px for earlier loading
+          threshold: 0.01, // Lowered threshold to detect earlier
         }
       );
 
@@ -140,114 +221,401 @@ const ProjectCard = React.memo(
 
       return () => {
         if (currentCard) {
-          // Ensure we properly clean up the observer
           observer.unobserve(currentCard);
         }
-        // Explicitly disconnect the observer to prevent memory leaks
         observer.disconnect();
       };
     }, []);
 
-    // Optimize video loading
+    // Setup DNS prefetch for video domain - FIX for removeChild error
     React.useEffect(() => {
-      if (isVisible && project.video && videoRef.current) {
-        const playVideo = () => {
-          // Only set the video source when it's visible
-          if (videoRef.current && !videoRef.current.src && isVisible) {
-            videoRef.current.src = project.video as string;
-            videoRef.current.load();
+      if (project.video && typeof document !== "undefined") {
+        // Use unique IDs for the elements so we can find them later
+        const prefetchId = `dns-prefetch-video-${Math.random()
+          .toString(36)
+          .substring(2, 9)}`;
+        const preconnectId = `preconnect-video-${Math.random()
+          .toString(36)
+          .substring(2, 9)}`;
 
-            // Listen for the canplaythrough event to know when the video can play without buffering
-            videoRef.current.addEventListener(
-              "canplaythrough",
-              () => {
-                if (videoRef.current) {
-                  if (project.videoAutoplay || userClickedPlay) {
-                    videoRef.current.play().catch(() => {});
-                    setIsPlaying(true);
-                  }
-                  setIsBuffering(false);
-                }
-              },
-              { once: true }
-            );
+        // Add DNS prefetch link with ID
+        const linkEl = document.createElement("link");
+        linkEl.rel = "dns-prefetch";
+        linkEl.href = "https://video.kirbycope.com";
+        linkEl.id = prefetchId;
+        document.head.appendChild(linkEl);
 
-            // Listen for waiting events to show buffering state
-            videoRef.current.addEventListener("waiting", () => {
-              setIsBuffering(true);
-            });
+        // Add preconnect with ID
+        const preconnectEl = document.createElement("link");
+        preconnectEl.rel = "preconnect";
+        preconnectEl.href = "https://video.kirbycope.com";
+        preconnectEl.id = preconnectId;
+        document.head.appendChild(preconnectEl);
 
-            // Listen for playing events to hide buffering state
-            videoRef.current.addEventListener("playing", () => {
-              setIsBuffering(false);
-            });
+        return () => {
+          // Safely remove elements by ID if they exist
+          const prefetchElement = document.getElementById(prefetchId);
+          if (prefetchElement && prefetchElement.parentNode) {
+            prefetchElement.parentNode.removeChild(prefetchElement);
+          }
+
+          const preconnectElement = document.getElementById(preconnectId);
+          if (preconnectElement && preconnectElement.parentNode) {
+            preconnectElement.parentNode.removeChild(preconnectElement);
           }
         };
-
-        playVideo();
       }
-    }, [isVisible, project.video, project.videoAutoplay, userClickedPlay]);
+    }, [project.video]);
 
-    // If no longer visible, consider removing src to free up memory
-    if (!isVisible && videoRef.current && videoRef.current.src) {
-      const currentSrc = videoRef.current.src;
-      const resetSrcAfterInvisible = () => {
-        // Only reset if it's been invisible for a while (scrolled far away)
-        if (!isVisible && videoRef.current) {
-          videoRef.current.src = "";
+    // Improved video loading logic with progress tracking
+    React.useEffect(() => {
+      if (!isVisible || !project.video || !videoRef.current) return;
 
-          // Setup to reload when visible again
-          const observer = new IntersectionObserver((entries) => {
-            if (entries[0].isIntersecting && videoRef.current) {
-              videoRef.current.src = currentSrc;
-              observer.disconnect();
+      // Reset error state when retrying
+      setVideoError(false);
+
+      // Don't autoload video on slow connections unless user clicks play
+      if (isSlowConnection && !userClickedPlay) {
+        setIsLoading(false);
+        return;
+      }
+
+      const loadVideo = () => {
+        if (!videoRef.current || videoRef.current.src) return;
+
+        try {
+          // Set loading state
+          setIsLoading(true);
+          setVideoLoaded(false);
+          setLoadingProgress(0);
+
+          // Clear any previous source and events before setting a new one
+          videoRef.current.removeAttribute("src");
+          videoRef.current.load();
+
+          // Add event listeners for loading progress tracking
+          const handleProgress = () => {
+            if (
+              !videoRef.current ||
+              !videoRef.current.buffered ||
+              videoRef.current.buffered.length === 0
+            )
+              return;
+
+            const bufferedEnd = videoRef.current.buffered.end(0);
+            const duration = videoRef.current.duration;
+            if (duration > 0) {
+              const progress = Math.round((bufferedEnd / duration) * 100);
+              setLoadingProgress(progress);
             }
-          });
+          };
 
-          if (cardRef.current) observer.observe(cardRef.current);
+          // Add event listeners
+          const handleCanPlayThrough = () => {
+            setIsLoading(false);
+            setVideoLoaded(true);
+            setVideoError(false);
+            setLoadingProgress(100);
+
+            if (
+              (project.videoAutoplay || userClickedPlay) &&
+              videoRef.current
+            ) {
+              videoRef.current.play().catch((err) => {
+                console.warn("Video play failed:", err);
+                setIsPlaying(false);
+              });
+              setIsPlaying(project.videoAutoplay || userClickedPlay);
+            }
+
+            setIsBuffering(false);
+          };
+
+          const handleError = (e: Event) => {
+            console.error("Video loading error:", e);
+            setVideoError(true);
+            setIsLoading(false);
+
+            // Retry logic - only retry a limited number of times
+            if (retryCount < MAX_RETRIES) {
+              setTimeout(() => {
+                setRetryCount((prev) => prev + 1);
+                loadVideo(); // Try loading again
+              }, 2000); // Wait 2 seconds before retrying
+            }
+          };
+
+          const handleWaiting = () => {
+            setIsBuffering(true);
+          };
+
+          const handlePlaying = () => {
+            setIsBuffering(false);
+            setIsPlaying(true);
+          };
+
+          // Set quality based on connection
+          let videoUrl = project.video as string;
+
+          // Add all event listeners
+          videoRef.current.addEventListener(
+            "canplaythrough",
+            handleCanPlayThrough,
+            { once: true }
+          );
+          videoRef.current.addEventListener("error", handleError);
+          videoRef.current.addEventListener("waiting", handleWaiting);
+          videoRef.current.addEventListener("playing", handlePlaying);
+          videoRef.current.addEventListener("progress", handleProgress);
+
+          // Set the video source - use preload="metadata" for slow connections
+          videoRef.current.preload = isSlowConnection ? "metadata" : "auto";
+          videoRef.current.src = videoUrl;
+
+          // Set a lower resolution for slow connections
+          if (isSlowConnection) {
+            videoRef.current.setAttribute("playsinline", "");
+
+            // Set a lower resolution if possible by playing with quality
+            if (typeof videoRef.current.querySelector === "function") {
+              const videoQuality = (
+                videoRef.current as any
+              ).getVideoPlaybackQuality?.();
+              if (videoQuality) {
+                // This is a hint to use a lower quality if available
+                (videoRef.current as any).quality = "low";
+              }
+            }
+          }
+
+          // Start loading the video
+          videoRef.current.load();
+
+          // Cleanup function to remove event listeners
+          return () => {
+            if (videoRef.current) {
+              videoRef.current.removeEventListener(
+                "canplaythrough",
+                handleCanPlayThrough
+              );
+              videoRef.current.removeEventListener("error", handleError);
+              videoRef.current.removeEventListener("waiting", handleWaiting);
+              videoRef.current.removeEventListener("playing", handlePlaying);
+              videoRef.current.removeEventListener("progress", handleProgress);
+            }
+          };
+        } catch (err) {
+          console.error("Video init error:", err);
+          setVideoError(true);
+          setIsLoading(false);
         }
       };
 
-      // Wait a bit before unloading to avoid flickering during normal scrolling
-      setTimeout(resetSrcAfterInvisible, 5000);
-    }
+      // Call the load function
+      const cleanupFn = loadVideo();
 
+      // Return cleanup function
+      return () => {
+        cleanupFn && cleanupFn();
+      };
+    }, [
+      isVisible,
+      project.video,
+      project.videoAutoplay,
+      userClickedPlay,
+      retryCount,
+      isSlowConnection,
+    ]);
+
+    // Memory management - unload videos when scrolled far away
+    React.useEffect(() => {
+      if (!isVisible && videoRef.current && videoRef.current.src) {
+        // Create a timer to unload the video after some time
+        const unloadTimer = setTimeout(() => {
+          // Only unload if still not visible
+          if (!isVisible && videoRef.current) {
+            const currentSrc = videoRef.current.src;
+
+            // Pause and remove source
+            videoRef.current.pause();
+            videoRef.current.removeAttribute("src");
+            videoRef.current.load(); // Important to release resources
+
+            // Setup intersection observer to reload when coming back into view
+            const reloadObserver = new IntersectionObserver(
+              (entries) => {
+                if (entries[0].isIntersecting && videoRef.current) {
+                  // Only reload if user already clicked play or autoplay is enabled
+                  if (userClickedPlay || project.videoAutoplay) {
+                    videoRef.current.src = currentSrc;
+                    videoRef.current.load();
+                  }
+                  reloadObserver.disconnect();
+                }
+              },
+              { rootMargin: "200px", threshold: 0.1 }
+            );
+
+            if (cardRef.current) {
+              reloadObserver.observe(cardRef.current);
+            }
+
+            // Cleanup the observer after 60 seconds if not triggered
+            const observerCleanup = setTimeout(() => {
+              reloadObserver.disconnect();
+            }, 60000);
+
+            return () => {
+              clearTimeout(observerCleanup);
+              reloadObserver.disconnect();
+            };
+          }
+        }, 5000); // 5 seconds after going out of view
+
+        return () => {
+          clearTimeout(unloadTimer);
+        };
+      }
+    }, [isVisible, userClickedPlay, project.videoAutoplay]);
+
+    // Handle fullscreen change events
+    React.useEffect(() => {
+      const handleFullscreenChange = () => {
+        setIsFullscreen(!!document.fullscreenElement);
+      };
+
+      document.addEventListener("fullscreenchange", handleFullscreenChange);
+      document.addEventListener(
+        "webkitfullscreenchange",
+        handleFullscreenChange
+      );
+      document.addEventListener("mozfullscreenchange", handleFullscreenChange);
+      document.addEventListener("MSFullscreenChange", handleFullscreenChange);
+
+      return () => {
+        document.removeEventListener(
+          "fullscreenchange",
+          handleFullscreenChange
+        );
+        document.removeEventListener(
+          "webkitfullscreenchange",
+          handleFullscreenChange
+        );
+        document.removeEventListener(
+          "mozfullscreenchange",
+          handleFullscreenChange
+        );
+        document.removeEventListener(
+          "MSFullscreenChange",
+          handleFullscreenChange
+        );
+      };
+    }, []);
+
+    // Improved play/pause handler with connection awareness
     const handlePlayPause = (e: React.MouseEvent) => {
       e.preventDefault();
       e.stopPropagation();
 
-      if (videoRef.current) {
-        if (isPlaying) {
-          videoRef.current.pause();
-          setIsPlaying(false);
+      if (!videoRef.current) return;
+
+      if (isPlaying) {
+        videoRef.current.pause();
+        setIsPlaying(false);
+      } else {
+        setUserClickedPlay(true);
+
+        // Show buffering state immediately for better UI feedback
+        setIsBuffering(true);
+
+        // If on slow connection and video hasn't been loaded yet, start loading now
+        if (isSlowConnection && !videoRef.current.src && project.video) {
+          videoRef.current.src = project.video as string;
+          videoRef.current.load();
+        }
+
+        if (videoRef.current.readyState >= 3) {
+          // Video is ready to play
+          videoRef.current
+            .play()
+            .then(() => {
+              setIsPlaying(true);
+              setIsBuffering(false);
+            })
+            .catch((err) => {
+              console.warn("Video play error:", err);
+              setIsBuffering(false);
+            });
         } else {
-          setUserClickedPlay(true);
+          // Reset the video to make sure it loads from the beginning
+          const currentTime = videoRef.current.currentTime;
 
-          // Check if video is ready to play
-          if (videoRef.current.readyState >= 3) {
-            // Video is ready to play
-            videoRef.current.play().catch(() => {});
-            setIsPlaying(true);
-            setIsBuffering(false);
-          } else {
-            // Video needs to load more data
-            setIsBuffering(true);
+          // Only reset if at the beginning to avoid disrupting partial loading
+          if (currentTime === 0) {
             videoRef.current.load();
+          }
 
-            // Try to play the video when it has enough data
-            videoRef.current.addEventListener(
-              "canplay",
-              () => {
-                if (videoRef.current) {
-                  videoRef.current.play().catch(() => {});
-                  setIsPlaying(true);
-                  setIsBuffering(false);
-                }
-              },
-              { once: true }
-            );
+          // Listen for the canplay event
+          videoRef.current.addEventListener(
+            "canplay",
+            () => {
+              if (videoRef.current) {
+                videoRef.current
+                  .play()
+                  .then(() => {
+                    setIsPlaying(true);
+                    setIsBuffering(false);
+                  })
+                  .catch(() => {
+                    setIsBuffering(false);
+                  });
+              }
+            },
+            { once: true }
+          );
+        }
+      }
+    };
+
+    // Toggle fullscreen handler
+    const toggleFullscreen = (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const videoElement = videoRef.current;
+      const containerElement = containerRef.current;
+      if (!videoElement || !containerElement) return;
+
+      try {
+        if (!isFullscreen) {
+          // Enter fullscreen
+          if (containerElement.requestFullscreen) {
+            containerElement.requestFullscreen();
+          } else if ((containerElement as any).webkitRequestFullscreen) {
+            (containerElement as any).webkitRequestFullscreen();
+          } else if ((containerElement as any).msRequestFullscreen) {
+            (containerElement as any).msRequestFullscreen();
+          }
+
+          // If video is not playing, start it
+          if (!isPlaying && videoElement.paused) {
+            videoElement.play().catch((err) => {
+              console.warn("Failed to auto-play in fullscreen:", err);
+            });
+            setIsPlaying(true);
+          }
+        } else {
+          // Exit fullscreen
+          if (document.exitFullscreen) {
+            document.exitFullscreen();
+          } else if ((document as any).webkitExitFullscreen) {
+            (document as any).webkitExitFullscreen();
+          } else if ((document as any).msExitFullscreen) {
+            (document as any).msExitFullscreen();
           }
         }
+      } catch (err) {
+        console.error("Fullscreen error:", err);
       }
     };
 
@@ -261,12 +629,6 @@ const ProjectCard = React.memo(
       setIsLoading(false);
     };
 
-    // Simplified without poster fallbacks
-    const getPosterImage = () => {
-      if (project.image) return project.image;
-      return "";
-    };
-
     return (
       <div
         ref={cardRef}
@@ -274,6 +636,7 @@ const ProjectCard = React.memo(
       >
         <div className="h-full flex flex-col">
           <div
+            ref={containerRef}
             className="relative w-full overflow-hidden"
             style={{
               height: isRectangle
@@ -287,47 +650,130 @@ const ProjectCard = React.memo(
           >
             {project.video ? (
               <>
-                {(isLoading || isBuffering) && isVisible && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-sm z-10">
-                    <KirbyLoader size="50px" color="#ffffff" />
+                {/* Animated placeholder for video before loading */}
+                {!videoLoaded && !isPlaying && (
+                  <div
+                    className="absolute inset-0 flex flex-col items-center justify-center z-5"
+                    style={{ backgroundColor: placeholderBgColor }}
+                  >
+                    <Video className="h-10 w-10 text-white/40 mb-2" />
+                    <div className="text-white text-xs opacity-60 px-4 text-center">
+                      {project.title}
+                    </div>
                   </div>
                 )}
+
+                {/* Slow connection indicator */}
+                {isSlowConnection && !userClickedPlay && (
+                  <div className="absolute top-2 left-2 z-20 bg-black/70 text-white text-xs px-2 py-1 rounded-full flex items-center">
+                    <WifiOff className="h-3 w-3 mr-1" />
+                    <span>Click to load</span>
+                  </div>
+                )}
+
+                {/* New centralized loading indicator with progress */}
+                {(isLoading || isBuffering) && isVisible && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm z-30">
+                    <KirbyLoader size="40px" color="#ffffff" />
+                    {loadingProgress > 0 && loadingProgress < 100 && (
+                      <div className="mt-3 w-24 bg-gray-700 rounded-full h-1.5">
+                        <div
+                          className="bg-white h-1.5 rounded-full transition-all duration-300"
+                          style={{ width: `${loadingProgress}%` }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {videoError && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-30">
+                    <div className="text-white text-sm text-center p-2">
+                      {retryCount < MAX_RETRIES
+                        ? "Loading video..."
+                        : "Try again later"}
+                    </div>
+                  </div>
+                )}
+
+                {/* Video element */}
                 <video
                   ref={videoRef}
-                  // Preload metadata to speed up initial loading
-                  preload="metadata"
+                  preload={isSlowConnection ? "metadata" : "auto"}
+                  playsInline
                   autoPlay={false}
                   loop
                   muted
-                  playsInline
                   className={`w-full h-full object-cover ${
                     project.showPlayButton ? "" : "pointer-events-none"
-                  }`}
+                  } ${isFullscreen ? "max-h-screen" : ""}`}
                   onLoadedData={handleVideoLoaded}
-                  onError={() => setIsLoading(false)}
                   draggable={false}
                 />
-                {project.showPlayButton && !isLoading && (
-                  <button
-                    onClick={handlePlayPause}
-                    className="absolute inset-0 w-full h-full flex items-center justify-center bg-black/30 hover:bg-black/40 transition-colors z-20"
-                    disabled={isBuffering}
-                  >
+
+                {/* Controls container */}
+                {(project.showPlayButton || isSlowConnection) &&
+                  !isLoading &&
+                  !videoError && (
                     <div
-                      className={`p-3 rounded-full ${
-                        isBuffering ? "bg-gray-700/50" : "bg-white/20"
-                      } backdrop-blur-md transition-colors`}
+                      className={cn(
+                        "absolute inset-0 w-full h-full flex items-center justify-center transition-opacity duration-300",
+                        isPlaying
+                          ? "opacity-0 hover:opacity-100"
+                          : "bg-black/30 hover:bg-black/40",
+                        "z-20 group"
+                      )}
                     >
-                      {isBuffering ? (
-                        <KirbyLoader size="24px" color="#ffffff" />
-                      ) : isPlaying ? (
-                        <Pause className="h-6 w-6 text-white" />
-                      ) : (
-                        <Play className="h-6 w-6 text-white" />
+                      {/* Play/pause button */}
+                      <button
+                        onClick={handlePlayPause}
+                        className={cn(
+                          "p-4 rounded-full transition-all duration-200 shadow-lg",
+                          "hover:scale-105 backdrop-blur",
+                          isBuffering
+                            ? "bg-gray-800/60 scale-90"
+                            : "bg-black/60 hover:bg-black/80"
+                        )}
+                        disabled={isBuffering}
+                        aria-label={isPlaying ? "Pause video" : "Play video"}
+                      >
+                        <div className="flex items-center justify-center w-7 h-7">
+                          {isBuffering ? (
+                            <KirbyLoader size="28px" color="#ffffff" />
+                          ) : isPlaying ? (
+                            <Pause className="w-full h-full text-white" />
+                          ) : (
+                            <Play className="w-full h-full text-white translate-x-0.5" />
+                          )}
+                        </div>
+                      </button>
+
+                      {/* Fullscreen toggle button - only show when playing and hovered */}
+                      {(isPlaying || !videoLoaded) && (
+                        <button
+                          onClick={toggleFullscreen}
+                          className={cn(
+                            "absolute bottom-3 right-3 p-2 rounded-full",
+                            "transition-all duration-200",
+                            "bg-black/60 hover:bg-black/80 backdrop-blur",
+                            "opacity-0 group-hover:opacity-100",
+                            isBuffering && "pointer-events-none"
+                          )}
+                          aria-label={
+                            isFullscreen
+                              ? "Exit fullscreen"
+                              : "Enter fullscreen"
+                          }
+                        >
+                          {isFullscreen ? (
+                            <Minimize className="h-5 w-5 text-white" />
+                          ) : (
+                            <Maximize className="h-5 w-5 text-white" />
+                          )}
+                        </button>
                       )}
                     </div>
-                  </button>
-                )}
+                  )}
               </>
             ) : project.image ? (
               <>

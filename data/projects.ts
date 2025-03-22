@@ -37,7 +37,7 @@ export const projects: Project[] = [
   {
     title: "Mt. Mayon Animation ",
     description: "Is it obvoius that I love Mayon?",
-    video: "/Wallpaper-parie.mp4",
+    video: "https://video.kirbycope.com/wallpaper-parie.mp4",
     technologies: ["Illustrator", "After Effects"],
     videoAutoplay: false,
     showPlayButton: true,
@@ -45,7 +45,7 @@ export const projects: Project[] = [
   {
     title: "Animation for Mayoralty Debate",
     description: "Unrealeased project, got cancelled.",
-    video: "/Intro-Debate.mp4",
+    video: "https://video.kirbycope.com/intro-debate.mp4",
     technologies: ["Illustrator", "After Effects", "Blender"],
     featured: true,
     videoAutoplay: false,
@@ -54,7 +54,7 @@ export const projects: Project[] = [
   {
     title: "Mayon Animation 2",
     description: "I love this volano and anime, no explanation.",
-    video: "/Anime Mayon.mp4",
+    video: "https://video.kirbycope.com/Anime%20Mayon.mp4",
     technologies: ["Illustrator", "After Effects"],
     videoAutoplay: false,
     showPlayButton: true,
