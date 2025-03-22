@@ -39,6 +39,8 @@ export const projects: Project[] = [
     description: "Is it obvoius that I love Mayon?",
     video: "/Wallpaper-parie.mp4",
     technologies: ["Illustrator", "After Effects"],
+    videoAutoplay: false,
+    showPlayButton: true,
   },
   {
     title: "Animation for Mayoralty Debate",
@@ -46,12 +48,16 @@ export const projects: Project[] = [
     video: "/Intro-Debate.mp4",
     technologies: ["Illustrator", "After Effects", "Blender"],
     featured: true,
+    videoAutoplay: false,
+    showPlayButton: true,
   },
   {
     title: "Mayon Animation 2",
     description: "I love this volano and anime, no explanation.",
     video: "/Anime Mayon.mp4",
     technologies: ["Illustrator", "After Effects"],
+    videoAutoplay: false,
+    showPlayButton: true,
   },
   {
     title: "The Inditers Yearbook Tracker",

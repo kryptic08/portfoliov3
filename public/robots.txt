@@ -1,0 +1,6 @@
+# Allow all web crawlers to access all content
+User-agent: *
+Allow: /
+Allow: /projects/
+# Sitemap location
+Sitemap: https://kirbycope.com/sitemap.xml

@@ -83,7 +83,7 @@ export const Menu = ({
   return (
     <nav
       onMouseLeave={() => setActive(null)}
-      className="flex items-center justify-between px-4"
+      className="flex items-center justify-between px-4 bg-gray-950"
     >
       <Link href="/" className="mr-4 flex items-center space-x-3">
         <div className="relative flex items-center justify-center w-[34px] h-[34px] p-2 bg-transparent rounded-md border border-white/50">
@@ -174,12 +174,12 @@ export const NavbarMenu = () => {
       <MenuItem
         setActive={setActive}
         active={active}
-        item="Projects"
-        href="/#projects"
+        item="Projects Page"
+        href="/projects"
         icon={<Code size={18} />}
       >
         <div className="flex flex-col space-y-4 p-2 min-w-[200px]">
-          <HoveredLink href="/projects">All Projects</HoveredLink>
+          <HoveredLink href="/#projects">Projects</HoveredLink>
         </div>
       </MenuItem>
 
@@ -208,7 +208,7 @@ export const NavbarMenu = () => {
         setActive={setActive}
         active={active}
         item="Blog (Soon)"
-        href="#"
+        href="/blog"
         icon={<BookOpen size={18} />}
       >
         <div className="flex flex-col space-y-4 p-2">

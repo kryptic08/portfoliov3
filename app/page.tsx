@@ -212,7 +212,7 @@ export default function Home() {
 
           <div className="max-w-7xl mx-auto px-5 sm:px-10">
             <DecryptedText
-              text="Hello My Name is Kirby Cope I am currently a 2nd Year Computer Science Student, I am proficient both in design, animation, and has a deep undertading about coding, eagerly learning more every day and always updated to latest tech news"
+              text="Hello My Name is Kirby Cope I am currently a 2nd Year Computer Science Student, I am proficient both in design, animation, and has a deep/intermidiate understanding about coding, eagerly learning more every day and always updated to latest tech news"
               speed={10}
               maxIterations={45}
               sequential={true}

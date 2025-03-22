@@ -27,13 +27,24 @@ export const metadata: Metadata = {
     template: "%s | Kirby Cope",
     default: "Kirby Cope",
   },
-  description: "Kirby Cope's portfolio",
+  description: "A computer science student's small corner of the internet",
   metadataBase: new URL("https://kirbycope.com"),
+  keywords:
+    "computer science, albay, bicol, web development, coding, portfolio, animation, design, graphic design, programmer, software engineer, frontend, UI/UX, NextJS, React",
+  authors: [{ name: "Kirby Cope" }],
+  creator: "Kirby Cope",
+  publisher: "Kirby Cope",
+  robots: {
+    index: true,
+    follow: true,
+  },
   openGraph: {
     title: "Kirby Cope's Portfolio",
-    description: "A Computer Science Student's small corner of the internet. ",
+    description: "A computer science student's small corner of the internet",
     type: "website",
     url: "https://kirbycope.com",
+    siteName: "Kirby Cope Portfolio",
+    locale: "en_US",
     images: [
       {
         url: "/og-image.png",
@@ -46,9 +57,15 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Kirby Cope's Portfolio",
-    description: "A Computer Science Student's small corner of the internet. ",
+    description: "A computer science student's small corner of the internet",
     images: ["/og-image.png"],
-    creator: "https://www.facebook.com/kirby.cope.37",
+    creator: "@kirbycope",
+  },
+  alternates: {
+    canonical: "https://kirbycope.com",
+  },
+  verification: {
+    google: "verification-code", // Replace with your actual Google verification code if available
   },
 };
 
@@ -65,28 +82,6 @@ export default function RootLayout({
 
         {/* Critical preloads with high fetch priority - prioritize first visible assets */}
         <link rel="preload" as="image" href="/BG.png" fetchPriority="high" />
-        <link
-          rel="preload"
-          as="font"
-          href="/fonts/jetbrains-mono.woff2"
-          type="font/woff2"
-          crossOrigin="anonymous"
-          fetchPriority="high"
-        />
-
-        {/* Directly preload Hello and Lanyard components first */}
-        <link
-          rel="preload"
-          href="/_next/static/chunks/components_Hello.js"
-          as="script"
-          fetchPriority="high"
-        />
-        <link
-          rel="preload"
-          href="/_next/static/chunks/components_Lanyard_Lanyard.js"
-          as="script"
-          fetchPriority="high"
-        />
 
         {/* Preconnect for faster DNS resolution */}
         <link
@@ -130,7 +125,7 @@ export default function RootLayout({
           }}
         />
 
-        {/* Favicon and manifest */}
+        {/* Favicon and manifest - completely removed apple-touch-icon */}
         <link rel="icon" href="/favicon.ico" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link
@@ -139,7 +134,6 @@ export default function RootLayout({
           sizes="96x96"
           href="/favicon-96x96.png"
         />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="manifest" href="/manifest.json" />
       </head>

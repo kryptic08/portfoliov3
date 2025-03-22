@@ -8,20 +8,23 @@ import {
   LayoutDashboard,
   Database,
   Smartphone,
+  Play,
+  Pause,
 } from "lucide-react";
 import { KirbyLoader } from "@/components/ui/kirby-loader";
 
-// Ensure the Project interface includes the video property
+// Update the Project interface to include video control properties
 export interface Project {
   title: string;
   description: string;
   image?: string;
-  video?: string; // Make sure this is included
-  // Removed poster property
+  video?: string;
   technologies?: string[];
   github?: string;
   liveDemo?: string;
   featured?: boolean;
+  videoAutoplay?: boolean;
+  showPlayButton?: boolean;
 }
 
 // Update the component to accept projects as a prop
@@ -107,6 +110,9 @@ const ProjectCard = React.memo(
     const [isLoading, setIsLoading] = React.useState(true);
     const [imageError, setImageError] = React.useState(false);
     const [videoLoaded, setVideoLoaded] = React.useState(false);
+    const [isPlaying, setIsPlaying] = React.useState(false);
+    const [isBuffering, setIsBuffering] = React.useState(false);
+    const [userClickedPlay, setUserClickedPlay] = React.useState(false);
 
     // Use Intersection Observer to detect when the card is visible
     React.useEffect(() => {
@@ -133,7 +139,12 @@ const ProjectCard = React.memo(
       }
 
       return () => {
-        if (currentCard) observer.unobserve(currentCard); // Use stored variable
+        if (currentCard) {
+          // Ensure we properly clean up the observer
+          observer.unobserve(currentCard);
+        }
+        // Explicitly disconnect the observer to prevent memory leaks
+        observer.disconnect();
       };
     }, []);
 
@@ -150,16 +161,32 @@ const ProjectCard = React.memo(
             videoRef.current.addEventListener(
               "canplaythrough",
               () => {
-                videoRef.current?.play().catch(() => {});
+                if (videoRef.current) {
+                  if (project.videoAutoplay || userClickedPlay) {
+                    videoRef.current.play().catch(() => {});
+                    setIsPlaying(true);
+                  }
+                  setIsBuffering(false);
+                }
               },
               { once: true }
             );
+
+            // Listen for waiting events to show buffering state
+            videoRef.current.addEventListener("waiting", () => {
+              setIsBuffering(true);
+            });
+
+            // Listen for playing events to hide buffering state
+            videoRef.current.addEventListener("playing", () => {
+              setIsBuffering(false);
+            });
           }
         };
 
         playVideo();
       }
-    }, [isVisible, project.video]);
+    }, [isVisible, project.video, project.videoAutoplay, userClickedPlay]);
 
     // If no longer visible, consider removing src to free up memory
     if (!isVisible && videoRef.current && videoRef.current.src) {
@@ -184,6 +211,45 @@ const ProjectCard = React.memo(
       // Wait a bit before unloading to avoid flickering during normal scrolling
       setTimeout(resetSrcAfterInvisible, 5000);
     }
+
+    const handlePlayPause = (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (videoRef.current) {
+        if (isPlaying) {
+          videoRef.current.pause();
+          setIsPlaying(false);
+        } else {
+          setUserClickedPlay(true);
+
+          // Check if video is ready to play
+          if (videoRef.current.readyState >= 3) {
+            // Video is ready to play
+            videoRef.current.play().catch(() => {});
+            setIsPlaying(true);
+            setIsBuffering(false);
+          } else {
+            // Video needs to load more data
+            setIsBuffering(true);
+            videoRef.current.load();
+
+            // Try to play the video when it has enough data
+            videoRef.current.addEventListener(
+              "canplay",
+              () => {
+                if (videoRef.current) {
+                  videoRef.current.play().catch(() => {});
+                  setIsPlaying(true);
+                  setIsBuffering(false);
+                }
+              },
+              { once: true }
+            );
+          }
+        }
+      }
+    };
 
     const handleVideoLoaded = () => {
       setIsLoading(false);
@@ -221,23 +287,47 @@ const ProjectCard = React.memo(
           >
             {project.video ? (
               <>
-                {isLoading && isVisible && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-sm z-10">
+                {(isLoading || isBuffering) && isVisible && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-sm z-10">
                     <KirbyLoader size="50px" color="#ffffff" />
                   </div>
                 )}
                 <video
                   ref={videoRef}
-                  // Don't set src directly here - set it in the useEffect for better control
-                  autoPlay={false} // We'll handle play in the useEffect
+                  // Preload metadata to speed up initial loading
+                  preload="metadata"
+                  autoPlay={false}
                   loop
                   muted
                   playsInline
-                  className={`w-full h-full object-cover pointer-events-none`}
+                  className={`w-full h-full object-cover ${
+                    project.showPlayButton ? "" : "pointer-events-none"
+                  }`}
                   onLoadedData={handleVideoLoaded}
                   onError={() => setIsLoading(false)}
                   draggable={false}
                 />
+                {project.showPlayButton && !isLoading && (
+                  <button
+                    onClick={handlePlayPause}
+                    className="absolute inset-0 w-full h-full flex items-center justify-center bg-black/30 hover:bg-black/40 transition-colors z-20"
+                    disabled={isBuffering}
+                  >
+                    <div
+                      className={`p-3 rounded-full ${
+                        isBuffering ? "bg-gray-700/50" : "bg-white/20"
+                      } backdrop-blur-md transition-colors`}
+                    >
+                      {isBuffering ? (
+                        <KirbyLoader size="24px" color="#ffffff" />
+                      ) : isPlaying ? (
+                        <Pause className="h-6 w-6 text-white" />
+                      ) : (
+                        <Play className="h-6 w-6 text-white" />
+                      )}
+                    </div>
+                  </button>
+                )}
               </>
             ) : project.image ? (
               <>
