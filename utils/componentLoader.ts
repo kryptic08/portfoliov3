@@ -3,13 +3,13 @@
 export const preloadComponent = async (componentName: string) => {
   try {
     if (componentName === 'Lanyard') {
-      // Include the .tsx extension in the import path
-      await import('@/components/Lanyard/Lanyard.tsx');
+      // Import without the .tsx extension
+      await import('@/components/Lanyard/Lanyard');
       console.log(`${componentName} component preloaded successfully`);
       return true;
     } else if (componentName === 'Hello') {
-      // Include the .tsx extension in the import path
-      await import('@/components/Hello.tsx');
+      // Import without the .tsx extension
+      await import('@/components/Hello');
       console.log(`${componentName} component preloaded successfully`);
       return true;
     }
