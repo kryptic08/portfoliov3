@@ -34,6 +34,7 @@ export const MenuItem = ({
   children?: React.ReactNode;
   icon?: React.ReactNode;
   href: string;
+  target?: string;
 }) => {
   return (
     <div onMouseEnter={() => setActive(item)} className="relative ">
@@ -204,17 +205,14 @@ export const NavbarMenu = () => {
         </div>
       </MenuItem>
 
-      <MenuItem
-        setActive={setActive}
-        active={active}
-        item="Blog (Soon)"
-        href="/blog"
-        icon={<BookOpen size={18} />}
-      >
-        <div className="flex flex-col space-y-4 p-2">
-          <p className="text-sm text-neutral-500">Coming soon!</p>
-        </div>
-      </MenuItem>
+      <div className="flex flex-row p-2">
+        <HoveredLink href="https://blog.kirbycope.com/" target="_blank">
+          <div className="flex items-center gap-2">
+            <BookOpen size={18} />
+            <span>Visit Blog</span>
+          </div>
+        </HoveredLink>
+      </div>
     </Menu>
   );
 };

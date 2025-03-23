@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import React, { memo, useEffect } from "react";
+import React, { memo, useEffect, useState } from "react";
 import Image from "next/image";
 import {
   Github,
@@ -15,6 +15,9 @@ import {
   Video,
   Maximize,
   Minimize,
+  MoreHorizontal,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { KirbyLoader } from "@/components/ui/kirby-loader";
 
@@ -76,6 +79,47 @@ function useNetworkStatus() {
   return isSlowConnection;
 }
 
+// This is a video optimization hook to handle memory more efficiently
+function useVideoOptimization() {
+  const [activeVideos] = React.useState(new Set());
+
+  // Add video to active videos set
+  const registerVideo = (video: HTMLVideoElement) => {
+    if (video && !activeVideos.has(video)) {
+      activeVideos.add(video);
+    }
+  };
+
+  // Remove video from active videos set
+  const unregisterVideo = (video: HTMLVideoElement) => {
+    if (video && activeVideos.has(video)) {
+      activeVideos.delete(video);
+    }
+  };
+
+  // Pause all videos except the current one
+  const pauseOthers = (current: HTMLVideoElement) => {
+    activeVideos.forEach((video) => {
+      if (video !== current && !(video as HTMLVideoElement).paused) {
+        (video as HTMLVideoElement).pause();
+      }
+    });
+  };
+
+  React.useEffect(() => {
+    // Cleanup on unmount - pause all videos
+    return () => {
+      activeVideos.forEach((video) => {
+        if (!(video as HTMLVideoElement).paused) {
+          (video as HTMLVideoElement).pause();
+        }
+      });
+    };
+  }, []);
+
+  return { registerVideo, unregisterVideo, pauseOthers };
+}
+
 // Update the component to accept projects as a prop
 interface ProjectsGridProps {
   projects: Project[];
@@ -99,8 +143,8 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
   const firstEightProjects = displayProjects.slice(0, 8);
 
   return (
-    <div className="max-w-6xl mx-auto mb-16 px-4 sm:px-6">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+    <div className="max-w-6xl mx-auto mb-16 px-2 sm:px-4 md:px-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 md:gap-5">
         {/* First row: Rectangle + Square */}
         <div className="md:col-span-2 aspect-[16/9] md:aspect-[2/1] rounded-xl overflow-hidden">
           <ProjectCard project={firstEightProjects[0]} isRectangle={true} />
@@ -181,7 +225,10 @@ const ProjectCard = React.memo(
     const [videoError, setVideoError] = React.useState(false);
     const [retryCount, setRetryCount] = React.useState(0);
     const [loadingProgress, setLoadingProgress] = React.useState(0);
-    const [isFullscreen, setIsFullscreen] = React.useState(false);
+    const [touchTimestamp, setTouchTimestamp] = React.useState<number>(0);
+    const [showControls, setShowControls] = React.useState(true);
+    const [isMouseMoving, setIsMouseMoving] = React.useState(false);
+    const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
     const MAX_RETRIES = 3;
 
     // Generate a consistent background color based on the video URL
@@ -194,6 +241,23 @@ const ProjectCard = React.memo(
 
     // Check if we're on a slow connection
     const isSlowConnection = useNetworkStatus();
+
+    // Video optimization
+    const { registerVideo, unregisterVideo, pauseOthers } =
+      useVideoOptimization();
+
+    // User interaction throttling to prevent excessive updates
+    const throttleTimeout = React.useRef<NodeJS.Timeout | null>(null);
+
+    // More aggressive throttling for mobile
+    const isMobile = React.useMemo(() => {
+      if (typeof window !== "undefined") {
+        return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+          navigator.userAgent
+        );
+      }
+      return false;
+    }, []);
 
     // Set up video preloading when card is in viewport
     React.useEffect(() => {
@@ -210,8 +274,8 @@ const ProjectCard = React.memo(
           });
         },
         {
-          rootMargin: "400px", // Increased from 300px for earlier loading
-          threshold: 0.01, // Lowered threshold to detect earlier
+          rootMargin: "200px", // Reduced for better performance
+          threshold: 0.1, // Lowered threshold to detect earlier
         }
       );
 
@@ -274,11 +338,14 @@ const ProjectCard = React.memo(
       // Reset error state when retrying
       setVideoError(false);
 
-      // Don't autoload video on slow connections unless user clicks play
-      if (isSlowConnection && !userClickedPlay) {
+      // Prevent loading on mobile until explicitly requested
+      if ((isSlowConnection || isMobile) && !userClickedPlay) {
         setIsLoading(false);
         return;
       }
+
+      // Register this video for global management
+      registerVideo(videoRef.current);
 
       const loadVideo = () => {
         if (!videoRef.current || videoRef.current.src) return;
@@ -293,42 +360,41 @@ const ProjectCard = React.memo(
           videoRef.current.removeAttribute("src");
           videoRef.current.load();
 
-          // Add event listeners for loading progress tracking
+          // More efficient event handling
           const handleProgress = () => {
-            if (
-              !videoRef.current ||
-              !videoRef.current.buffered ||
-              videoRef.current.buffered.length === 0
-            )
-              return;
+            // Skip progress updates on mobile to reduce UI updates
+            if (isMobile) return;
 
-            const bufferedEnd = videoRef.current.buffered.end(0);
-            const duration = videoRef.current.duration;
-            if (duration > 0) {
-              const progress = Math.round((bufferedEnd / duration) * 100);
-              setLoadingProgress(progress);
-            }
+            // Consider slow if downlink is less than 1.5 Mbps or effectiveType is not 4g
+            const isSlow =
+              connection.downlink < 1.5 ||
+              (connection.effectiveType && connection.effectiveType !== "4g");
+            setIsSlowConnection(isSlow);
           };
 
           // Add event listeners
           const handleCanPlayThrough = () => {
-            setIsLoading(false);
-            setVideoLoaded(true);
-            setVideoError(false);
-            setLoadingProgress(100);
+            // Batch state updates to reduce render cycles
+            const updates = () => {
+              setIsLoading(false);
+              setVideoLoaded(true);
+              setVideoError(false);
+              setLoadingProgress(100);
+              setIsBuffering(false);
+            };
+
+            // Batch updates in a single tick to prevent multiple renders
+            requestAnimationFrame(updates);
 
             if (
               (project.videoAutoplay || userClickedPlay) &&
               videoRef.current
             ) {
-              videoRef.current.play().catch((err) => {
-                console.warn("Video play failed:", err);
+              videoRef.current.play().catch(() => {
                 setIsPlaying(false);
               });
               setIsPlaying(project.videoAutoplay || userClickedPlay);
             }
-
-            setIsBuffering(false);
           };
 
           const handleError = (e: Event) => {
@@ -354,42 +420,47 @@ const ProjectCard = React.memo(
             setIsPlaying(true);
           };
 
-          // Set quality based on connection
-          let videoUrl = project.video as string;
+          // Special mobile optimizations
+          if (isMobile) {
+            // Reduce video load impact on mobile
+            videoRef.current.preload = "metadata";
+            videoRef.current.playsInline = true;
+            videoRef.current.muted = true;
 
-          // Add all event listeners
-          videoRef.current.addEventListener(
-            "canplaythrough",
-            handleCanPlayThrough,
-            { once: true }
-          );
-          videoRef.current.addEventListener("error", handleError);
-          videoRef.current.addEventListener("waiting", handleWaiting);
-          videoRef.current.addEventListener("playing", handlePlaying);
-          videoRef.current.addEventListener("progress", handleProgress);
+            // Disable smooth animations that might cause jank
+            if (videoRef.current.style) {
+              videoRef.current.style.transition = "none";
+            }
+          }
 
-          // Set the video source - use preload="metadata" for slow connections
-          videoRef.current.preload = isSlowConnection ? "metadata" : "auto";
-          videoRef.current.src = videoUrl;
+          // Set the video source with optimized settings
+          videoRef.current.src = project.video as string;
 
-          // Set a lower resolution for slow connections
-          if (isSlowConnection) {
+          // Use reduced resolution for mobile
+          if (isMobile || isSlowConnection) {
             videoRef.current.setAttribute("playsinline", "");
 
-            // Set a lower resolution if possible by playing with quality
-            if (typeof videoRef.current.querySelector === "function") {
-              const videoQuality = (
-                videoRef.current as any
-              ).getVideoPlaybackQuality?.();
-              if (videoQuality) {
-                // This is a hint to use a lower quality if available
-                (videoRef.current as any).quality = "low";
+            // Add mobile playback optimizations
+            if (videoRef.current.canPlayType("video/webm")) {
+              // Use lower resolution WEBM on supported devices
+              if (project.video.endsWith(".mp4")) {
+                videoRef.current.src = project.video.replace(
+                  ".mp4",
+                  "-mobile.webm"
+                );
               }
             }
           }
 
-          // Start loading the video
-          videoRef.current.load();
+          // Start loading the video with optimized settings
+          if (isMobile) {
+            // Delay load slightly to prevent UI jank during initial render
+            setTimeout(() => {
+              if (videoRef.current) videoRef.current.load();
+            }, 50);
+          } else {
+            videoRef.current.load();
+          }
 
           // Cleanup function to remove event listeners
           return () => {
@@ -416,7 +487,11 @@ const ProjectCard = React.memo(
 
       // Return cleanup function
       return () => {
-        cleanupFn && cleanupFn();
+        // Unregister and cleanup when component unmounts
+        if (videoRef.current) {
+          unregisterVideo(videoRef.current);
+          cleanupFn && cleanupFn();
+        }
       };
     }, [
       isVisible,
@@ -425,6 +500,9 @@ const ProjectCard = React.memo(
       userClickedPlay,
       retryCount,
       isSlowConnection,
+      registerVideo,
+      unregisterVideo,
+      isMobile,
     ]);
 
     // Memory management - unload videos when scrolled far away
@@ -478,152 +556,126 @@ const ProjectCard = React.memo(
       }
     }, [isVisible, userClickedPlay, project.videoAutoplay]);
 
-    // Handle fullscreen change events
+    // Unified user interaction handler for both mobile and desktop
+    const handleUserInteraction = React.useCallback(() => {
+      if (throttleTimeout.current) return;
+
+      // Update states with requestAnimationFrame on mobile to reduce jank
+      if (isMobile) {
+        requestAnimationFrame(() => {
+          setShowControls(true);
+          setIsMouseMoving(true);
+          setTouchTimestamp(Date.now());
+        });
+      } else {
+        // Direct updates for desktop for better responsiveness
+        setShowControls(true);
+        setIsMouseMoving(true);
+        setTouchTimestamp(Date.now());
+      }
+
+      // More aggressive throttling on mobile
+      const throttleTime = isMobile ? 100 : 50;
+
+      throttleTimeout.current = setTimeout(() => {
+        throttleTimeout.current = null;
+      }, throttleTime);
+    }, [isMobile]);
+
+    // Clean up throttle timeout
     React.useEffect(() => {
-      const handleFullscreenChange = () => {
-        setIsFullscreen(!!document.fullscreenElement);
-      };
-
-      document.addEventListener("fullscreenchange", handleFullscreenChange);
-      document.addEventListener(
-        "webkitfullscreenchange",
-        handleFullscreenChange
-      );
-      document.addEventListener("mozfullscreenchange", handleFullscreenChange);
-      document.addEventListener("MSFullscreenChange", handleFullscreenChange);
-
       return () => {
-        document.removeEventListener(
-          "fullscreenchange",
-          handleFullscreenChange
-        );
-        document.removeEventListener(
-          "webkitfullscreenchange",
-          handleFullscreenChange
-        );
-        document.removeEventListener(
-          "mozfullscreenchange",
-          handleFullscreenChange
-        );
-        document.removeEventListener(
-          "MSFullscreenChange",
-          handleFullscreenChange
-        );
+        if (throttleTimeout.current) {
+          clearTimeout(throttleTimeout.current);
+        }
       };
     }, []);
 
-    // Improved play/pause handler with connection awareness
-    const handlePlayPause = (e: React.MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
+    // Unified play/pause handler with mobile optimizations
+    const handlePlayPause = React.useCallback(
+      (e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
 
-      if (!videoRef.current) return;
+        if (!videoRef.current) return;
 
-      if (isPlaying) {
-        videoRef.current.pause();
-        setIsPlaying(false);
-      } else {
-        setUserClickedPlay(true);
-
-        // Show buffering state immediately for better UI feedback
-        setIsBuffering(true);
-
-        // If on slow connection and video hasn't been loaded yet, start loading now
-        if (isSlowConnection && !videoRef.current.src && project.video) {
-          videoRef.current.src = project.video as string;
-          videoRef.current.load();
-        }
-
-        if (videoRef.current.readyState >= 3) {
-          // Video is ready to play
-          videoRef.current
-            .play()
-            .then(() => {
-              setIsPlaying(true);
-              setIsBuffering(false);
-            })
-            .catch((err) => {
-              console.warn("Video play error:", err);
-              setIsBuffering(false);
-            });
+        if (isPlaying) {
+          videoRef.current.pause();
+          setIsPlaying(false);
         } else {
-          // Reset the video to make sure it loads from the beginning
-          const currentTime = videoRef.current.currentTime;
+          setUserClickedPlay(true);
+          setIsBuffering(true);
 
-          // Only reset if at the beginning to avoid disrupting partial loading
-          if (currentTime === 0) {
-            videoRef.current.load();
-          }
+          // Pause other videos to prevent performance issues
+          pauseOthers(videoRef.current);
 
-          // Listen for the canplay event
-          videoRef.current.addEventListener(
-            "canplay",
-            () => {
-              if (videoRef.current) {
-                videoRef.current
-                  .play()
-                  .then(() => {
-                    setIsPlaying(true);
-                    setIsBuffering(false);
-                  })
-                  .catch(() => {
-                    setIsBuffering(false);
-                  });
+          // Handle differently for mobile devices to optimize performance
+          if (isMobile) {
+            if (!videoRef.current.src && project.video) {
+              videoRef.current.src = project.video;
+              videoRef.current.setAttribute("playsinline", "");
+              videoRef.current.load();
+            }
+
+            // Simple play with minimal animations for mobile
+            videoRef.current
+              .play()
+              .then(() => {
+                requestAnimationFrame(() => {
+                  setIsPlaying(true);
+                  setIsBuffering(false);
+                });
+              })
+              .catch(() => {
+                setIsBuffering(false);
+              });
+          } else {
+            // More sophisticated desktop approach
+            if (isSlowConnection && !videoRef.current.src && project.video) {
+              videoRef.current.src = project.video as string;
+              videoRef.current.load();
+            }
+
+            if (videoRef.current.readyState >= 3) {
+              videoRef.current
+                .play()
+                .then(() => {
+                  setIsPlaying(true);
+                  setIsBuffering(false);
+                })
+                .catch((err) => {
+                  console.warn("Video play error:", err);
+                  setIsBuffering(false);
+                });
+            } else {
+              const currentTime = videoRef.current.currentTime;
+              if (currentTime === 0) {
+                videoRef.current.load();
               }
-            },
-            { once: true }
-          );
+
+              videoRef.current.addEventListener(
+                "canplay",
+                () => {
+                  if (videoRef.current) {
+                    videoRef.current
+                      .play()
+                      .then(() => {
+                        setIsPlaying(true);
+                        setIsBuffering(false);
+                      })
+                      .catch(() => {
+                        setIsBuffering(false);
+                      });
+                  }
+                },
+                { once: true }
+              );
+            }
+          }
         }
-      }
-    };
-
-    // Toggle fullscreen handler
-    const toggleFullscreen = (e: React.MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-
-      const videoElement = videoRef.current;
-      const containerElement = containerRef.current;
-      if (!videoElement || !containerElement) return;
-
-      try {
-        if (!isFullscreen) {
-          // Enter fullscreen
-          if (containerElement.requestFullscreen) {
-            containerElement.requestFullscreen();
-          } else if ((containerElement as any).webkitRequestFullscreen) {
-            (containerElement as any).webkitRequestFullscreen();
-          } else if ((containerElement as any).msRequestFullscreen) {
-            (containerElement as any).msRequestFullscreen();
-          }
-
-          // Add class for styling in fullscreen
-          containerElement.classList.add("video-fullscreen-container");
-
-          // If video is not playing, start it
-          if (!isPlaying && videoElement.paused) {
-            videoElement.play().catch((err) => {
-              console.warn("Failed to auto-play in fullscreen:", err);
-            });
-            setIsPlaying(true);
-          }
-        } else {
-          // Exit fullscreen
-          if (document.exitFullscreen) {
-            document.exitFullscreen();
-          } else if ((document as any).webkitExitFullscreen) {
-            (document as any).webkitExitFullscreen();
-          } else if ((document as any).msExitFullscreen) {
-            (document as any).msExitFullscreen();
-          }
-
-          // Remove fullscreen class
-          containerElement.classList.remove("video-fullscreen-container");
-        }
-      } catch (err) {
-        console.error("Fullscreen error:", err);
-      }
-    };
+      },
+      [isPlaying, project.video, pauseOthers, isMobile, isSlowConnection]
+    );
 
     const handleVideoLoaded = () => {
       setIsLoading(false);
@@ -635,38 +687,22 @@ const ProjectCard = React.memo(
       setIsLoading(false);
     };
 
-    // Add fullscreen styles to handle aspect ratio correctly in fullscreen mode
-    React.useEffect(() => {
-      // Add CSS for fullscreen container to the document
-      if (typeof document !== "undefined") {
-        const styleId = "video-fullscreen-styles";
-        if (!document.getElementById(styleId)) {
-          const styleEl = document.createElement("style");
-          styleEl.id = styleId;
-          styleEl.innerHTML = `
-            .video-fullscreen-container {
-              display: flex !important;
-              align-items: center !important;
-              justify-content: center !important;
-              background-color: black !important;
-            }
-            .video-fullscreen-container video {
-              max-width: 90% !important;
-              max-height: 90vh !important;
-              width: auto !important;
-              height: auto !important;
-              object-fit: contain !important;
-            }
-          `;
-          document.head.appendChild(styleEl);
+    // Optimize video appearance for mobile
+    const videoClassNames = React.useMemo(() => {
+      return cn(
+        "w-full h-full z-10",
+        isMobile ? "object-contain" : "object-cover",
+        project.showPlayButton ? "" : "pointer-events-none",
+        isMobile ? "" : "will-change-transform"
+      );
+    }, [isMobile, project.showPlayButton]);
 
-          return () => {
-            const element = document.getElementById(styleId);
-            if (element) element.remove();
-          };
-        }
-      }
-    }, []);
+    // Toggle description expansion
+    const toggleDescription = (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setIsDescriptionExpanded(!isDescriptionExpanded);
+    };
 
     return (
       <div
@@ -676,16 +712,23 @@ const ProjectCard = React.memo(
         <div className="h-full flex flex-col">
           <div
             ref={containerRef}
-            className="relative w-full overflow-hidden bg-black"
+            className={cn(
+              "relative w-full overflow-hidden bg-black",
+              !isMobile && "will-change-transform" // Only use on desktop
+            )}
             style={{
               height: isRectangle
                 ? isWide
                   ? "40%" // Increased height for wide rectangles
                   : "45%" // Increased height for regular rectangles
                 : "50%", // Increased height for squares
-              minHeight: isRectangle ? "120px" : "140px", // Increased min-height for better mobile view
+              minHeight: isRectangle ? "100px" : "120px", // Reduced for smaller screens
               maxHeight: isWide ? "220px" : "260px", // Increased max-height
+              // Only use transform on desktop
+              transform: isMobile ? "none" : "translateZ(0)",
             }}
+            onTouchStart={handleUserInteraction}
+            onMouseMove={isMobile ? undefined : handleUserInteraction} // Skip on mobile
           >
             {project.video ? (
               <>
@@ -735,22 +778,21 @@ const ProjectCard = React.memo(
                   </div>
                 )}
 
-                {/* Video element - REMOVED dark background div and improved z-index */}
+                {/* Optimized video element for mobile */}
                 <video
                   ref={videoRef}
-                  preload={isSlowConnection ? "metadata" : "auto"}
+                  preload="none" // Don't preload until we need to
                   playsInline
                   autoPlay={false}
                   loop
                   muted
-                  className={`w-full h-full object-cover z-10 ${
-                    project.showPlayButton ? "" : "pointer-events-none"
-                  } ${isFullscreen ? "max-h-screen" : ""}`}
+                  className={videoClassNames}
                   onLoadedData={handleVideoLoaded}
+                  style={{ transform: isMobile ? "none" : "translateZ(0)" }}
                   draggable={false}
                 />
 
-                {/* Controls container */}
+                {/* Controls container with mouse movement and touch detection */}
                 {(project.showPlayButton || isSlowConnection) &&
                   !isLoading &&
                   !videoError && (
@@ -760,8 +802,23 @@ const ProjectCard = React.memo(
                         isPlaying
                           ? "opacity-0 hover:opacity-100"
                           : "bg-black/30 hover:bg-black/40",
-                        "z-20 group"
+                        "z-20 group will-change-opacity"
                       )}
+                      onClick={(e) => {
+                        // Prevent multiple handlers firing
+                        e.stopPropagation();
+                      }}
+                      onTouchStart={(e) => {
+                        e.stopPropagation();
+                      }}
+                      onMouseMove={
+                        isMobile
+                          ? undefined
+                          : (e) => {
+                              e.stopPropagation();
+                              handleUserInteraction();
+                            }
+                      }
                     >
                       {/* Play/pause button */}
                       <button
@@ -786,31 +843,6 @@ const ProjectCard = React.memo(
                           )}
                         </div>
                       </button>
-
-                      {/* Fullscreen toggle button - only show when playing and hovered */}
-                      {(isPlaying || !videoLoaded) && (
-                        <button
-                          onClick={toggleFullscreen}
-                          className={cn(
-                            "absolute bottom-3 right-3 p-2 rounded-full",
-                            "transition-all duration-200",
-                            "bg-black/60 hover:bg-black/80 backdrop-blur",
-                            "opacity-0 group-hover:opacity-100",
-                            isBuffering && "pointer-events-none"
-                          )}
-                          aria-label={
-                            isFullscreen
-                              ? "Exit fullscreen"
-                              : "Enter fullscreen"
-                          }
-                        >
-                          {isFullscreen ? (
-                            <Minimize className="h-5 w-5 text-white" />
-                          ) : (
-                            <Maximize className="h-5 w-5 text-white" />
-                          )}
-                        </button>
-                      )}
                     </div>
                   )}
               </>
@@ -868,52 +900,88 @@ const ProjectCard = React.memo(
             </div>
           </div>
 
-          {/* Content container - Further reduced text size for mobile */}
-          <div className="px-2 py-2 sm:px-3 sm:py-2.5 md:p-4 flex flex-col flex-grow justify-between">
-            <div className="mb-auto">
-              <h3 className="font-semibold text-xs sm:text-sm md:text-base mb-0.5 sm:mb-1 md:mb-2 text-white line-clamp-1">
+          {/* Improved Content container with expandable description */}
+          <div className="px-2 py-2 sm:px-3 sm:py-2.5 md:p-4 flex flex-col flex-grow justify-between overflow-hidden">
+            <div className="mb-1.5 sm:mb-auto">
+              <h3 className="font-semibold text-xs sm:text-sm md:text-base mb-0.5 sm:mb-1 md:mb-2 text-white break-words">
                 {project.title}
               </h3>
-              <p
-                className={cn(
-                  "text-[10px] sm:text-xs md:text-sm text-gray-200 leading-tight", // Even smaller text
-                  isRectangle && isWide
-                    ? "line-clamp-1 sm:line-clamp-2"
-                    : "line-clamp-2 sm:line-clamp-3"
+
+              {/* Mobile Optimized Description with Expand/Collapse */}
+              <div className="relative">
+                <p
+                  className={cn(
+                    "text-[10px] sm:text-xs md:text-sm text-gray-200 leading-snug sm:leading-tight break-words",
+                    isDescriptionExpanded
+                      ? ""
+                      : isRectangle && isWide
+                      ? "line-clamp-1 sm:line-clamp-2"
+                      : "line-clamp-2 sm:line-clamp-3",
+                    isDescriptionExpanded && "pb-6" // Add padding when expanded for toggle button
+                  )}
+                >
+                  {project.description}
+                </p>
+
+                {/* Show expand/collapse button for longer descriptions */}
+                {project.description && project.description.length > 50 && (
+                  <button
+                    onClick={toggleDescription}
+                    className="absolute bottom-0 right-0 text-gray-400 hover:text-white p-1 text-[8px] sm:text-[10px] bg-gray-900/70 rounded flex items-center"
+                    aria-label={
+                      isDescriptionExpanded ? "Show less" : "Show more"
+                    }
+                  >
+                    {isDescriptionExpanded ? (
+                      <>
+                        <span className="mr-0.5">Less</span>
+                        <ChevronUp className="h-2.5 w-2.5" />
+                      </>
+                    ) : (
+                      <>
+                        <span className="mr-0.5">More</span>
+                        <ChevronDown className="h-2.5 w-2.5" />
+                      </>
+                    )}
+                  </button>
                 )}
-              >
-                {project.description}
-              </p>
+              </div>
             </div>
 
-            {/* Tech stack - Even more compact for mobile */}
-            <div className="mt-1 sm:mt-1.5 md:mt-2 w-full overflow-hidden">
+            {/* Tech stack - with improved visibility */}
+            <div className="w-full overflow-visible mt-1.5">
               {project.technologies && project.technologies.length > 0 && (
-                <div className="flex flex-wrap gap-0.5 sm:gap-0.5 md:gap-1 max-w-full">
-                  {project.technologies
-                    .slice(0, isWide ? 1 : isRectangle ? 2 : 1) // Show fewer on smallest screens
-                    .map((tech, index) => (
-                      <span
-                        key={index}
-                        className="inline-block px-0.5 py-0 sm:px-1 sm:py-0.5 bg-gray-800 rounded text-gray-200 text-[7px] sm:text-[8px] md:text-xs whitespace-nowrap"
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                  {project.technologies.length >
-                    (isWide ? 1 : isRectangle ? 2 : 1) && (
-                    <span className="inline-block px-0.5 py-0 sm:px-1 sm:py-0.5 bg-gray-800 rounded text-gray-200 text-[7px] sm:text-[8px] md:text-xs">
-                      +
-                      {project.technologies.length -
-                        (isWide ? 1 : isRectangle ? 2 : 1)}
+                <div className="flex flex-wrap gap-[3px] sm:gap-0.5 md:gap-1">
+                  {/* Display all technologies with improved visibility */}
+                  {project.technologies.map((tech, index) => (
+                    <span
+                      key={index}
+                      className={`inline-block px-1.5 py-0.5 bg-gray-800 rounded text-gray-200 text-[7px] sm:text-[8px] md:text-xs whitespace-nowrap mb-[3px] ${
+                        index >= (isWide ? 3 : 4) &&
+                        !isDescriptionExpanded &&
+                        "opacity-80"
+                      }`}
+                    >
+                      {tech}
                     </span>
-                  )}
+                  ))}
                 </div>
               )}
             </div>
           </div>
         </div>
       </div>
+    );
+  },
+  // Add more specific props comparison to prevent unnecessary re-renders
+  (prevProps, nextProps) => {
+    return (
+      prevProps.project.title === nextProps.project.title &&
+      prevProps.project.description === nextProps.project.description &&
+      prevProps.project.video === nextProps.project.video &&
+      prevProps.project.image === nextProps.project.image &&
+      prevProps.isRectangle === nextProps.isRectangle &&
+      prevProps.isWide === nextProps.isWide
     );
   }
 );

@@ -14,7 +14,7 @@ import Link from "next/link";
 
 export default function Footer() {
   const [copySuccess, setCopySuccess] = useState(false);
-  const email = "kirby@example.com"; // Replace with your actual email
+  const email = "copeduturtle30@gmail.com"; // Replace with your actual email
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(email);
