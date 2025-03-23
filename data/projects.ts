@@ -3,7 +3,7 @@ import { Project } from "@/components/projects-grid";
 export const projects: Project[] = [
   {
     title: "Portfolio Website",
-    description: "First Portfolio website, made with HTML, CSS, and Javascript. Hosted on Github Pages.",
+    description: "My first portfolio website, created with HTML, CSS, and Javascript. Features responsive design and showcases early development skills. Hosted on Github Pages.",
     image: "/PV1.png",
     technologies: ["CSS", "HTML", "Javascript", "GithubPages"], 
     github: "https://github.com/kryptic08",
@@ -11,8 +11,8 @@ export const projects: Project[] = [
     featured: true,
   },
   {
-    title: "F1 Lap Time Manager (first project)",
-    description: "This is our first project, got very overconfident and made a webapp. The CSS is very basic and needs improvement.",
+    title: "F1 Lap Time Manager",
+    description: "My first full web application project. Tracks and manages Formula 1 lap times with user input. Features data visualization and basic statistics. The interface uses simple CSS but demonstrates fundamental web development concepts.",
     image: "/F1.png",
     technologies: ["CSS", "HTML", "Javascript", "GithubPages"], 
     github: "https://github.com/kryptic08/F1LapTimeManger",
@@ -21,22 +21,22 @@ export const projects: Project[] = [
   },
   {
     title: "CSD Champion Pubmat",
-    description: "Showcasing design skills in creating a pubmat.",
+    description: "Digital media design showcasing graphic design skills in creating a publication material for champions. Demonstrates proficiency in visual communication and digital illustration tools.",
     image: "/overall-champs.png",
     technologies: ["Photoshop", "Illustrator"], 
     github: "https://github.com/kryptic08",
   },
   {
     title: "Portfolio V2",
-    description: "Time to use a framework, Next Js got my attention and made my portfolio revamp (the bot doesnt work anymore).",
+    description: "Redesigned portfolio using Next.js framework. Features improved UI/UX, responsive design, and integration with Google's Gemini API for an interactive chatbot (currently inactive).",
     image: "/Web2.png",
     technologies: ["React", "Nextjs", "Tailwind CSS","Google Gemini Api"],
     github: "https://github.com/kryptic08",
     liveDemo: "https://kirbycope.vercel.app",
   },
   {
-    title: "Mt. Mayon Animation ",
-    description: "Is it obvoius that I love Mayon?",
+    title: "Mt. Mayon Animation",
+    description: "Digital animation project featuring Mt. Mayon, showcasing vector illustration skills and animation techniques. Created with professional design software.",
     video: "https://video.kirbycope.com/wallpaper-parie.mp4",
     technologies: ["Illustrator", "After Effects"],
     videoAutoplay: false,
@@ -44,7 +44,7 @@ export const projects: Project[] = [
   },
   {
     title: "Animation for Mayoralty Debate",
-    description: "Unrealeased project, got cancelled.",
+    description: "Unreleased animation project developed for a mayoralty debate. Features motion graphics and 3D elements with a professional aesthetic. Project was ultimately canceled but demonstrates advanced animation skills.",
     video: "https://video.kirbycope.com/intro-debate.mp4",
     technologies: ["Illustrator", "After Effects", "Blender"],
     featured: true,
@@ -53,7 +53,7 @@ export const projects: Project[] = [
   },
   {
     title: "Mayon Animation 2",
-    description: "I love this volano and anime, no explanation.",
+    description: "Anime-inspired animation of Mt. Mayon volcano. Combines traditional Japanese animation style with digital techniques to create a unique visual representation of this iconic landmark.",
     video: "https://video.kirbycope.com/Anime%20Mayon.mp4",
     technologies: ["Illustrator", "After Effects"],
     videoAutoplay: false,
@@ -61,7 +61,7 @@ export const projects: Project[] = [
   },
   {
     title: "The Inditers Yearbook Tracker",
-    description: "A system that list the yearbook and picture available for grabs, just put your name or receipt number.",
+    description: "A tracking system for yearbook distribution that allows users to check availability by name or receipt number. Built with modern web technologies and features a clean, intuitive interface with database integration.",
     image: "/TIT.png",
     technologies: ["Next.js", "Tailwind CSS", "Supabase"],
     github: "https://github.com/kryptic08",

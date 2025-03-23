@@ -442,21 +442,26 @@ const ProjectCard = React.memo(
             }
           }
 
-          // Set the video source with optimized settings
-          videoRef.current.src = project.video as string;
+          // Set the video source with optimized settings - fixed type safety
+          if (project.video) {
+            videoRef.current.src = project.video;
 
-          // Use reduced resolution for mobile
-          if (isMobile || isSlowConnection) {
-            videoRef.current.setAttribute("playsinline", "");
+            // Use reduced resolution for mobile
+            if (isMobile || isSlowConnection) {
+              videoRef.current.setAttribute("playsinline", "");
 
-            // Add mobile playback optimizations
-            if (videoRef.current.canPlayType("video/webm")) {
-              // Use lower resolution WEBM on supported devices
-              if (project.video.endsWith(".mp4")) {
-                videoRef.current.src = project.video.replace(
-                  ".mp4",
-                  "-mobile.webm"
-                );
+              // Add mobile playback optimizations with proper type checks
+              if (videoRef.current.canPlayType("video/webm")) {
+                // Use lower resolution WEBM on supported devices
+                if (
+                  typeof project.video === "string" &&
+                  project.video.endsWith(".mp4")
+                ) {
+                  videoRef.current.src = project.video.replace(
+                    ".mp4",
+                    "-mobile.webm"
+                  );
+                }
               }
             }
           }
@@ -724,24 +729,19 @@ const ProjectCard = React.memo(
       <div
         ref={cardRef}
         className={cn(
-          "h-full w-full bg-gray-950 border border-gray-800 hover:border-gray-700 transition-all shadow-md hover:shadow-lg",
-          isCardExpanded && isMobile && "absolute inset-x-0 z-50 h-auto"
+          "h-full w-full bg-gray-950 border border-gray-800 hover:border-gray-700 transition-all shadow-md hover:shadow-lg relative",
+          isCardExpanded &&
+            isMobile &&
+            "fixed inset-0 z-50 min-h-screen overflow-auto"
         )}
-        style={{
-          ...(isCardExpanded && isMobile
-            ? {
-                minHeight: "200px",
-                top: `${window.scrollY}px`,
-              }
-            : {}),
-        }}
       >
         <div className="h-full flex flex-col">
           <div
             ref={containerRef}
             className={cn(
               "relative w-full overflow-hidden bg-black",
-              !isMobile && "will-change-transform" // Only use on desktop
+              !isMobile && "will-change-transform",
+              isCardExpanded && isMobile && "h-48"
             )}
             style={{
               height: isRectangle
@@ -930,24 +930,27 @@ const ProjectCard = React.memo(
           {/* Improved Content container with expandable description */}
           <div
             className={cn(
-              "px-2 py-2 sm:px-3 sm:py-2.5 md:p-4 flex flex-col flex-grow justify-between overflow-hidden",
-              isCardExpanded && "bg-gray-950 min-h-[120px]"
+              "px-2 py-2 sm:px-3 sm:py-2.5 md:p-4 flex flex-col flex-grow justify-between",
+              isCardExpanded && "p-4 overflow-auto"
             )}
           >
             <div className="mb-1.5 sm:mb-auto">
-              <div className="flex justify-between items-start">
-                <h3 className="font-semibold text-xs sm:text-sm md:text-base mb-0.5 sm:mb-1 md:mb-2 text-white break-words pr-2">
+              {/* Improved title bar with better mobile controls */}
+              <div className="flex justify-between items-start mb-2">
+                <h3 className="font-semibold text-xs sm:text-sm md:text-base text-white break-words pr-3">
                   {project.title}
                 </h3>
 
-                {/* Mobile expand/collapse button */}
-                {isMobile && (
+                {/* Better expand button for mobile */}
+                {project.description && project.description.length > 50 && (
                   <button
-                    onClick={toggleCardExpansion}
-                    className="text-gray-400 hover:text-white p-1 rounded bg-gray-800/50"
-                    aria-label={
-                      isCardExpanded ? "Collapse card" : "Expand card"
-                    }
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setIsCardExpanded(!isCardExpanded);
+                    }}
+                    className="text-gray-400 hover:text-white p-1.5 rounded-full bg-gray-800/50 flex-shrink-0 hover:bg-gray-700/50 transition-colors"
+                    aria-label={isCardExpanded ? "Collapse" : "Expand"}
                   >
                     {isCardExpanded ? (
                       <ChevronUp className="h-3 w-3" />
@@ -958,32 +961,35 @@ const ProjectCard = React.memo(
                 )}
               </div>
 
-              {/* Description with better mobile readability */}
+              {/* Improved description display with better typography */}
               <p
                 className={cn(
-                  "text-[10px] sm:text-xs md:text-sm text-gray-200 leading-snug sm:leading-tight break-words",
+                  "text-[10px] sm:text-xs md:text-sm text-gray-200 leading-relaxed break-words mb-3",
                   !isCardExpanded &&
                     (isRectangle && isWide
                       ? "line-clamp-1 sm:line-clamp-2"
-                      : "line-clamp-2 sm:line-clamp-3")
+                      : "line-clamp-2 sm:line-clamp-3"),
+                  isCardExpanded && "text-[11px] sm:text-xs"
                 )}
               >
                 {project.description}
               </p>
             </div>
 
-            {/* Tech stack with better visibility */}
-            <div className="w-full overflow-visible mt-1.5">
+            {/* Technology tags with better visibility and spacing */}
+            <div className="w-full mt-auto">
               {project.technologies && project.technologies.length > 0 && (
-                <div className="flex flex-wrap gap-[3px] sm:gap-0.5 md:gap-1">
+                <div className="flex flex-wrap gap-1.5">
                   {project.technologies.map((tech, index) => (
                     <span
                       key={index}
                       className={cn(
-                        "inline-block px-1.5 py-0.5 bg-gray-800 rounded text-gray-200 text-[7px] sm:text-[8px] md:text-xs whitespace-nowrap mb-[3px]",
+                        "inline-block px-2 py-0.5 bg-gray-800 rounded-md text-gray-200 text-[8px] sm:text-[9px] whitespace-nowrap",
                         !isCardExpanded &&
+                          !isMobile &&
                           index >= (isWide ? 3 : 4) &&
-                          "opacity-80"
+                          "opacity-80",
+                        isCardExpanded && "bg-gray-800/80"
                       )}
                     >
                       {tech}
@@ -993,13 +999,17 @@ const ProjectCard = React.memo(
               )}
             </div>
 
-            {/* Back button for expanded cards on mobile */}
-            {isCardExpanded && isMobile && (
+            {/* Close button for expanded cards */}
+            {isCardExpanded && (
               <button
-                onClick={toggleCardExpansion}
-                className="mt-3 text-[10px] bg-gray-800 text-white py-1 px-2 rounded-sm self-end flex items-center"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsCardExpanded(false);
+                }}
+                className="mt-4 py-1.5 px-3 bg-gray-800 text-white text-xs rounded flex items-center justify-center hover:bg-gray-700 transition-colors mx-auto"
               >
-                <span>Back</span>
+                Close
               </button>
             )}
           </div>
