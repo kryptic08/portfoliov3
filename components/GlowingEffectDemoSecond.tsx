@@ -103,8 +103,8 @@ export default function GlowingEffectDemoSecond() {
           width: 1040,
           height: 1040,
         }}
-        title="I am also a designer, Graphic Design, Logo, aniamtion and more"
-        description="I feel like I used all of the Adobe Apps"
+        title="I am also a designer, Graphic Design, Logo, animation and more"
+        description="I feel like I have used all of the Adobe Apps"
       />
 
       <GridItem

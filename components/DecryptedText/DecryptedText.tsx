@@ -330,30 +330,31 @@ export default function DecryptedText({
       {/* Only show default image when hovering on names WITHOUT specific media */}
       {showImageOnHover && isHovering && !activeMedia && (
         <div
-          className="fixed pointer-events-none z-[9999] rounded-full overflow-hidden shadow-lg"
+          className="fixed pointer-events-none z-[9999] rounded-full overflow-hidden shadow-lg bg-white p-2"
           style={{
             left: `${mousePosition.x}px`,
             top: `${mousePosition.y - 570}px`,
-            width: "250px",
-            height: "250px",
+            width: "280px", // Increased to account for padding
+            height: "280px", // Increased to account for padding
             opacity: 1,
             visibility: "visible",
-            backgroundColor: "white",
             boxShadow: "0 10px 25px rgba(0,0,0,0.3)",
             animation: "bounceIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55)",
             transform: "translateX(-50%)",
             transition: "transform 0.3s ease-out",
           }}
         >
-          <Image
-            src={imageUrl}
-            alt="Kirby Cope"
-            width={250}
-            height={250}
-            className="object-cover scale-125" // Further zoom in the image
-            priority
-            unoptimized
-          />
+          <div className="w-full h-full rounded-full overflow-hidden">
+            <Image
+              src={imageUrl}
+              alt="Kirby Cope"
+              width={250}
+              height={250}
+              className="object-cover w-full h-full scale-125"
+              priority
+              unoptimized
+            />
+          </div>
         </div>
       )}
 

@@ -3,7 +3,17 @@ import React from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
-import { User, Mail, Code, BookOpen } from "lucide-react";
+import {
+  User,
+  Mail,
+  Code,
+  BookOpen,
+  HardHatIcon,
+  Construction,
+  CircleArrowOutUpRight,
+  CircleArrowDown,
+  ThumbsUp,
+} from "lucide-react";
 import { JetBrains_Mono } from "next/font/google";
 
 const jetbrains = JetBrains_Mono({
@@ -27,6 +37,9 @@ export const MenuItem = ({
   children,
   icon,
   href,
+  target,
+  badge,
+  badgeColor = "bg-yellow-500", // default color
 }: {
   setActive: (item: string) => void;
   active: string | null;
@@ -35,20 +48,40 @@ export const MenuItem = ({
   icon?: React.ReactNode;
   href: string;
   target?: string;
+  badge?: React.ReactNode;
+  badgeColor?: string;
 }) => {
   return (
-    <div onMouseEnter={() => setActive(item)} className="relative ">
-      <Link href={href}>
+    <div onMouseEnter={() => children && setActive(item)} className="relative">
+      <Link href={href} target={target}>
         <motion.div
           transition={{ duration: 0.3 }}
           className={`${jetbrains.className} cursor-pointer text-white hover:opacity-[0.9] flex items-center gap-2`}
         >
           {icon && <span className="hidden sm:inline-block">{icon}</span>}
-          <span className="hidden sm:inline-block">{item}</span>
-          <span className="sm:hidden">{icon}</span>
+          <span className="hidden sm:inline-block relative">
+            {item}
+            {badge && (
+              <span
+                className={`absolute -top-2 -right-3 ${badgeColor} text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold`}
+              >
+                {badge}
+              </span>
+            )}
+          </span>
+          <span className="sm:hidden relative p-1">
+            {icon}
+            {badge && (
+              <span
+                className={`absolute -top-1 -right-1 ${badgeColor} text-white text-[0px] px-1 py-0.5 rounded-full font-bold`}
+              >
+                {badge}
+              </span>
+            )}
+          </span>
         </motion.div>
       </Link>
-      {active !== null && (
+      {active !== null && children && (
         <motion.div
           initial={{ opacity: 0, scale: 0.85, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -190,6 +223,8 @@ export const NavbarMenu = () => {
         item="Contact"
         href="/#contact"
         icon={<Mail size={18} />}
+        badge={<ThumbsUp size={13} />}
+        badgeColor="bg-green-500"
       >
         <div className="flex flex-col space-y-4 p-2">
           <HoveredLink href="#contact">Get in Touch</HoveredLink>
@@ -205,14 +240,16 @@ export const NavbarMenu = () => {
         </div>
       </MenuItem>
 
-      <div className="flex flex-row p-2">
-        <HoveredLink href="https://blog.kirbycope.com/" target="_blank">
-          <div className="flex items-center gap-2">
-            <BookOpen size={18} />
-            <span>Visit Blog</span>
-          </div>
-        </HoveredLink>
-      </div>
+      <MenuItem
+        setActive={setActive}
+        active={active}
+        item="Blog"
+        href="https://blog.kirbycope.com/"
+        icon={<BookOpen size={18} />}
+        target="_blank"
+        badge={<Construction size={13} />}
+        badgeColor="bg-yellow-500"
+      />
     </Menu>
   );
 };
