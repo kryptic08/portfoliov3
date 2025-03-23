@@ -99,37 +99,37 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
   const firstEightProjects = displayProjects.slice(0, 8);
 
   return (
-    <div className="max-w-6xl mx-auto mb-16">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div className="max-w-6xl mx-auto mb-16 px-4 sm:px-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
         {/* First row: Rectangle + Square */}
-        <div className="md:col-span-2 aspect-[16/10] md:aspect-[2/1] rounded-xl overflow-hidden">
+        <div className="md:col-span-2 aspect-[16/9] md:aspect-[2/1] rounded-xl overflow-hidden">
           <ProjectCard project={firstEightProjects[0]} isRectangle={true} />
         </div>
-        <div className="aspect-[1/1.2] md:aspect-square rounded-xl overflow-hidden">
+        <div className="aspect-square rounded-xl overflow-hidden">
           <ProjectCard project={firstEightProjects[1]} />
         </div>
 
         {/* Second row: Square + Rectangle */}
-        <div className="aspect-[1/1.2] md:aspect-square rounded-xl overflow-hidden">
+        <div className="aspect-square rounded-xl overflow-hidden">
           <ProjectCard project={firstEightProjects[2]} />
         </div>
-        <div className="md:col-span-2 aspect-[16/10] md:aspect-[2/1] rounded-xl overflow-hidden">
+        <div className="md:col-span-2 aspect-[16/9] md:aspect-[2/1] rounded-xl overflow-hidden">
           <ProjectCard project={firstEightProjects[3]} isRectangle={true} />
         </div>
 
         {/* Third row: 3 Squares */}
-        <div className="aspect-[1/1.2] md:aspect-square rounded-xl overflow-hidden">
+        <div className="aspect-square rounded-xl overflow-hidden">
           <ProjectCard project={firstEightProjects[4]} />
         </div>
-        <div className="aspect-[1/1.2] md:aspect-square rounded-xl overflow-hidden">
+        <div className="aspect-square rounded-xl overflow-hidden">
           <ProjectCard project={firstEightProjects[5]} />
         </div>
-        <div className="aspect-[1/1.2] md:aspect-square rounded-xl overflow-hidden">
+        <div className="aspect-square rounded-xl overflow-hidden">
           <ProjectCard project={firstEightProjects[6]} />
         </div>
 
         {/* Fourth row: Rectangle spanning full width */}
-        <div className="md:col-span-3 aspect-[16/8] md:aspect-[3/1] rounded-xl overflow-hidden">
+        <div className="md:col-span-3 aspect-[16/9] md:aspect-[3/1] rounded-xl overflow-hidden">
           <ProjectCard
             project={firstEightProjects[7]}
             isRectangle={true}
@@ -597,6 +597,9 @@ const ProjectCard = React.memo(
             (containerElement as any).msRequestFullscreen();
           }
 
+          // Add class for styling in fullscreen
+          containerElement.classList.add("video-fullscreen-container");
+
           // If video is not playing, start it
           if (!isPlaying && videoElement.paused) {
             videoElement.play().catch((err) => {
@@ -613,6 +616,9 @@ const ProjectCard = React.memo(
           } else if ((document as any).msExitFullscreen) {
             (document as any).msExitFullscreen();
           }
+
+          // Remove fullscreen class
+          containerElement.classList.remove("video-fullscreen-container");
         }
       } catch (err) {
         console.error("Fullscreen error:", err);
@@ -629,6 +635,39 @@ const ProjectCard = React.memo(
       setIsLoading(false);
     };
 
+    // Add fullscreen styles to handle aspect ratio correctly in fullscreen mode
+    React.useEffect(() => {
+      // Add CSS for fullscreen container to the document
+      if (typeof document !== "undefined") {
+        const styleId = "video-fullscreen-styles";
+        if (!document.getElementById(styleId)) {
+          const styleEl = document.createElement("style");
+          styleEl.id = styleId;
+          styleEl.innerHTML = `
+            .video-fullscreen-container {
+              display: flex !important;
+              align-items: center !important;
+              justify-content: center !important;
+              background-color: black !important;
+            }
+            .video-fullscreen-container video {
+              max-width: 90% !important;
+              max-height: 90vh !important;
+              width: auto !important;
+              height: auto !important;
+              object-fit: contain !important;
+            }
+          `;
+          document.head.appendChild(styleEl);
+
+          return () => {
+            const element = document.getElementById(styleId);
+            if (element) element.remove();
+          };
+        }
+      }
+    }, []);
+
     return (
       <div
         ref={cardRef}
@@ -637,15 +676,15 @@ const ProjectCard = React.memo(
         <div className="h-full flex flex-col">
           <div
             ref={containerRef}
-            className="relative w-full overflow-hidden"
+            className="relative w-full overflow-hidden bg-black"
             style={{
               height: isRectangle
                 ? isWide
-                  ? "30%"
-                  : "35%" // Even smaller for rectangles
-                : "40%", // Smaller for squares
-              minHeight: "60px",
-              maxHeight: isWide ? "180px" : "220px",
+                  ? "40%" // Increased height for wide rectangles
+                  : "45%" // Increased height for regular rectangles
+                : "50%", // Increased height for squares
+              minHeight: isRectangle ? "120px" : "140px", // Increased min-height for better mobile view
+              maxHeight: isWide ? "220px" : "260px", // Increased max-height
             }}
           >
             {project.video ? (
@@ -696,7 +735,7 @@ const ProjectCard = React.memo(
                   </div>
                 )}
 
-                {/* Video element */}
+                {/* Video element - REMOVED dark background div and improved z-index */}
                 <video
                   ref={videoRef}
                   preload={isSlowConnection ? "metadata" : "auto"}
@@ -704,7 +743,7 @@ const ProjectCard = React.memo(
                   autoPlay={false}
                   loop
                   muted
-                  className={`w-full h-full object-cover ${
+                  className={`w-full h-full object-cover z-10 ${
                     project.showPlayButton ? "" : "pointer-events-none"
                   } ${isFullscreen ? "max-h-screen" : ""}`}
                   onLoadedData={handleVideoLoaded}
@@ -782,10 +821,11 @@ const ProjectCard = React.memo(
                     <KirbyLoader size="40px" color="#ffffff" />
                   </div>
                 )}
+                {/* REMOVED dark background div for images too */}
                 <Image
                   src={project.image}
                   alt={project.title}
-                  className="w-full h-full object-cover pointer-events-none"
+                  className="w-full h-full object-cover pointer-events-none z-10"
                   loading={isRectangle || project.featured ? "eager" : "lazy"}
                   priority={isRectangle || project.featured}
                   quality={100}
@@ -828,16 +868,17 @@ const ProjectCard = React.memo(
             </div>
           </div>
 
-          <div className="p-4 flex flex-col flex-grow justify-between min-h-[250px] sm:min-h-[150px]">
+          {/* Content container - Further reduced text size for mobile */}
+          <div className="px-2 py-2 sm:px-3 sm:py-2.5 md:p-4 flex flex-col flex-grow justify-between">
             <div className="mb-auto">
-              <h3 className="font-semibold text-base sm:text-lg mb-2 text-white line-clamp-1">
+              <h3 className="font-semibold text-xs sm:text-sm md:text-base mb-0.5 sm:mb-1 md:mb-2 text-white line-clamp-1">
                 {project.title}
               </h3>
               <p
                 className={cn(
-                  "text-sm text-gray-200 leading-tight", // tighter leading
+                  "text-[10px] sm:text-xs md:text-sm text-gray-200 leading-tight", // Even smaller text
                   isRectangle && isWide
-                    ? "line-clamp-2 sm:line-clamp-1"
+                    ? "line-clamp-1 sm:line-clamp-2"
                     : "line-clamp-2 sm:line-clamp-3"
                 )}
               >
@@ -845,22 +886,26 @@ const ProjectCard = React.memo(
               </p>
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-1">
+            {/* Tech stack - Even more compact for mobile */}
+            <div className="mt-1 sm:mt-1.5 md:mt-2 w-full overflow-hidden">
               {project.technologies && project.technologies.length > 0 && (
-                <div className="w-full flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-0.5 sm:gap-0.5 md:gap-1 max-w-full">
                   {project.technologies
-                    .slice(0, isWide ? 2 : 2)
+                    .slice(0, isWide ? 1 : isRectangle ? 2 : 1) // Show fewer on smallest screens
                     .map((tech, index) => (
                       <span
                         key={index}
-                        className="px-1 py-0.5 bg-gray-800 rounded text-gray-200 text-[10px] sm:text-xs whitespace-nowrap"
+                        className="inline-block px-0.5 py-0 sm:px-1 sm:py-0.5 bg-gray-800 rounded text-gray-200 text-[7px] sm:text-[8px] md:text-xs whitespace-nowrap"
                       >
                         {tech}
                       </span>
                     ))}
-                  {project.technologies.length > 2 && (
-                    <span className="px-1 py-0.5 bg-gray-800 rounded text-gray-200 text-[10px] sm:text-xs">
-                      +{project.technologies.length - 2}
+                  {project.technologies.length >
+                    (isWide ? 1 : isRectangle ? 2 : 1) && (
+                    <span className="inline-block px-0.5 py-0 sm:px-1 sm:py-0.5 bg-gray-800 rounded text-gray-200 text-[7px] sm:text-[8px] md:text-xs">
+                      +
+                      {project.technologies.length -
+                        (isWide ? 1 : isRectangle ? 2 : 1)}
                     </span>
                   )}
                 </div>
