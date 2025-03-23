@@ -229,6 +229,7 @@ const ProjectCard = React.memo(
     const [showControls, setShowControls] = React.useState(true);
     const [isMouseMoving, setIsMouseMoving] = React.useState(false);
     const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
+    const [isCardExpanded, setIsCardExpanded] = useState(false);
     const MAX_RETRIES = 3;
 
     // Generate a consistent background color based on the video URL
@@ -365,11 +366,19 @@ const ProjectCard = React.memo(
             // Skip progress updates on mobile to reduce UI updates
             if (isMobile) return;
 
-            // Consider slow if downlink is less than 1.5 Mbps or effectiveType is not 4g
-            const isSlow =
-              connection.downlink < 1.5 ||
-              (connection.effectiveType && connection.effectiveType !== "4g");
-            setIsSlowConnection(isSlow);
+            if (
+              !videoRef.current ||
+              !videoRef.current.buffered ||
+              videoRef.current.buffered.length === 0
+            )
+              return;
+
+            const bufferedEnd = videoRef.current.buffered.end(0);
+            const duration = videoRef.current.duration;
+            if (duration > 0) {
+              const progress = Math.round((bufferedEnd / duration) * 100);
+              setLoadingProgress(progress);
+            }
           };
 
           // Add event listeners
@@ -704,10 +713,28 @@ const ProjectCard = React.memo(
       setIsDescriptionExpanded(!isDescriptionExpanded);
     };
 
+    // Toggle card expansion for better mobile reading
+    const toggleCardExpansion = (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setIsCardExpanded(!isCardExpanded);
+    };
+
     return (
       <div
         ref={cardRef}
-        className="h-full w-full bg-gray-950 border border-gray-800 hover:border-gray-700 transition-all shadow-md hover:shadow-lg"
+        className={cn(
+          "h-full w-full bg-gray-950 border border-gray-800 hover:border-gray-700 transition-all shadow-md hover:shadow-lg",
+          isCardExpanded && isMobile && "absolute inset-x-0 z-50 h-auto"
+        )}
+        style={{
+          ...(isCardExpanded && isMobile
+            ? {
+                minHeight: "200px",
+                top: `${window.scrollY}px`,
+              }
+            : {}),
+        }}
       >
         <div className="h-full flex flex-col">
           <div
@@ -901,66 +928,63 @@ const ProjectCard = React.memo(
           </div>
 
           {/* Improved Content container with expandable description */}
-          <div className="px-2 py-2 sm:px-3 sm:py-2.5 md:p-4 flex flex-col flex-grow justify-between overflow-hidden">
+          <div
+            className={cn(
+              "px-2 py-2 sm:px-3 sm:py-2.5 md:p-4 flex flex-col flex-grow justify-between overflow-hidden",
+              isCardExpanded && "bg-gray-950 min-h-[120px]"
+            )}
+          >
             <div className="mb-1.5 sm:mb-auto">
-              <h3 className="font-semibold text-xs sm:text-sm md:text-base mb-0.5 sm:mb-1 md:mb-2 text-white break-words">
-                {project.title}
-              </h3>
+              <div className="flex justify-between items-start">
+                <h3 className="font-semibold text-xs sm:text-sm md:text-base mb-0.5 sm:mb-1 md:mb-2 text-white break-words pr-2">
+                  {project.title}
+                </h3>
 
-              {/* Mobile Optimized Description with Expand/Collapse */}
-              <div className="relative">
-                <p
-                  className={cn(
-                    "text-[10px] sm:text-xs md:text-sm text-gray-200 leading-snug sm:leading-tight break-words",
-                    isDescriptionExpanded
-                      ? ""
-                      : isRectangle && isWide
-                      ? "line-clamp-1 sm:line-clamp-2"
-                      : "line-clamp-2 sm:line-clamp-3",
-                    isDescriptionExpanded && "pb-6" // Add padding when expanded for toggle button
-                  )}
-                >
-                  {project.description}
-                </p>
-
-                {/* Show expand/collapse button for longer descriptions */}
-                {project.description && project.description.length > 50 && (
+                {/* Mobile expand/collapse button */}
+                {isMobile && (
                   <button
-                    onClick={toggleDescription}
-                    className="absolute bottom-0 right-0 text-gray-400 hover:text-white p-1 text-[8px] sm:text-[10px] bg-gray-900/70 rounded flex items-center"
+                    onClick={toggleCardExpansion}
+                    className="text-gray-400 hover:text-white p-1 rounded bg-gray-800/50"
                     aria-label={
-                      isDescriptionExpanded ? "Show less" : "Show more"
+                      isCardExpanded ? "Collapse card" : "Expand card"
                     }
                   >
-                    {isDescriptionExpanded ? (
-                      <>
-                        <span className="mr-0.5">Less</span>
-                        <ChevronUp className="h-2.5 w-2.5" />
-                      </>
+                    {isCardExpanded ? (
+                      <ChevronUp className="h-3 w-3" />
                     ) : (
-                      <>
-                        <span className="mr-0.5">More</span>
-                        <ChevronDown className="h-2.5 w-2.5" />
-                      </>
+                      <ChevronDown className="h-3 w-3" />
                     )}
                   </button>
                 )}
               </div>
+
+              {/* Description with better mobile readability */}
+              <p
+                className={cn(
+                  "text-[10px] sm:text-xs md:text-sm text-gray-200 leading-snug sm:leading-tight break-words",
+                  !isCardExpanded &&
+                    (isRectangle && isWide
+                      ? "line-clamp-1 sm:line-clamp-2"
+                      : "line-clamp-2 sm:line-clamp-3")
+                )}
+              >
+                {project.description}
+              </p>
             </div>
 
-            {/* Tech stack - with improved visibility */}
+            {/* Tech stack with better visibility */}
             <div className="w-full overflow-visible mt-1.5">
               {project.technologies && project.technologies.length > 0 && (
                 <div className="flex flex-wrap gap-[3px] sm:gap-0.5 md:gap-1">
-                  {/* Display all technologies with improved visibility */}
                   {project.technologies.map((tech, index) => (
                     <span
                       key={index}
-                      className={`inline-block px-1.5 py-0.5 bg-gray-800 rounded text-gray-200 text-[7px] sm:text-[8px] md:text-xs whitespace-nowrap mb-[3px] ${
-                        index >= (isWide ? 3 : 4) &&
-                        !isDescriptionExpanded &&
-                        "opacity-80"
-                      }`}
+                      className={cn(
+                        "inline-block px-1.5 py-0.5 bg-gray-800 rounded text-gray-200 text-[7px] sm:text-[8px] md:text-xs whitespace-nowrap mb-[3px]",
+                        !isCardExpanded &&
+                          index >= (isWide ? 3 : 4) &&
+                          "opacity-80"
+                      )}
                     >
                       {tech}
                     </span>
@@ -968,6 +992,16 @@ const ProjectCard = React.memo(
                 </div>
               )}
             </div>
+
+            {/* Back button for expanded cards on mobile */}
+            {isCardExpanded && isMobile && (
+              <button
+                onClick={toggleCardExpansion}
+                className="mt-3 text-[10px] bg-gray-800 text-white py-1 px-2 rounded-sm self-end flex items-center"
+              >
+                <span>Back</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
