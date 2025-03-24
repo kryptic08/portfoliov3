@@ -8,6 +8,7 @@ import { JetBrains_Mono } from "next/font/google";
 import { motion } from "framer-motion";
 import { GlowingButton } from "@/components/ui/glowing-button";
 import { ArrowUpCircleIcon, Home } from "lucide-react";
+import { cn } from "@/lib/utils"; // Add this import
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -17,6 +18,7 @@ const jetbrains = JetBrains_Mono({
 export default function ProjectsPage() {
   const [contentVisible, setContentVisible] = useState(false);
   const [navbarVisible, setNavbarVisible] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   // Function to handle transition completion
   const handleTransitionComplete = () => {
@@ -30,14 +32,14 @@ export default function ProjectsPage() {
 
   return (
     <main
-      className={`${jetbrains.className} relative min-h-screen w-full bg-gray-950 flex flex-col scrollbar-hide`}
+      className={`${jetbrains.className} relative min-h-screen w-full bg-gray-950 flex flex-col scrollbar-hide overflow-x-hidden`}
     >
       {/* Page Transition Animation */}
       <PageTransition onComplete={handleTransitionComplete} />
 
       {/* Animated Navbar */}
       <motion.div
-        className="fixed top-0 left-0 right-0 w-full py-4 px-5 sm:px-10 z-50 bg-gray-950/60 backdrop-blur-md border-b border-gray-800/20"
+        className="fixed top-0 left-0 right-0 w-full py-4 px-5 sm:px-10 z-50 bg-gray-950/80 backdrop-blur-md border-b border-white/10 shadow-md"
         initial={{ y: -100, opacity: 0 }}
         animate={{
           y: navbarVisible ? 0 : -100,
@@ -51,40 +53,29 @@ export default function ProjectsPage() {
         <NavbarMenu />
       </motion.div>
 
-      {/* Content with padding to prevent overlapping with navbar */}
-      <div id="projects" className="pt-[70px] flex flex-col w-full">
+      {/* Content area */}
+      <div id="top" className="flex-1">
         <div
           className={`transition-opacity duration-500 ${
             contentVisible ? "opacity-100" : "opacity-0"
           }`}
         >
-          <div className="mt-6 flex justify-center pb-10">
-            <GlowingButton
-              title="Go Home"
-              icon={<Home className="h-5 w-5" />}
-              href="/"
-              variant="default"
-              className="w-auto inline-flex"
-            />
-          </div>
-          <h1 className="text-3xl font-bold mb-6 text-center pt-8 text-white">
-            My Projects
-          </h1>
-          <p className="text-white dark:text-neutral-300 mb-10 text-center max-w-2xl mx-auto">
-            Here are some of the projects I've worked on. Check out my GitHub
-            for more.
-          </p>
+          <FilteredProjectsGrid
+            projects={projects}
+            initialSidebarState={sidebarCollapsed}
+            onSidebarStateChange={setSidebarCollapsed}
+          />
 
-          <div className="max-w-7xl mx-auto px-5 sm:px-10">
-            <FilteredProjectsGrid projects={projects} />
-          </div>
-          <div className="mt-6 flex justify-center pb-10">
+          {/* Back to top button with updated styling */}
+          <div className="fixed bottom-5 right-5 z-40">
             <GlowingButton
-              title="Go to top"
+              title="Top"
               icon={<ArrowUpCircleIcon className="h-5 w-5" />}
-              href="#projects"
+              href="#top"
               variant="default"
-              className="w-auto inline-flex"
+              className="w-auto inline-flex bg-gray-950 border-white/10"
+              borderWidth={1}
+              blur={0}
             />
           </div>
         </div>

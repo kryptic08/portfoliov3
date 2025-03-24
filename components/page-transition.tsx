@@ -78,7 +78,7 @@ export default function PageTransition({ onComplete }: PageTransitionProps) {
   if (!showTransition) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] pointer-events-none">
+    <div className="fixed inset-0 z-[100] pointer-events-none bg-gray-950">
       {/* Stripe curtain animation with DARKER BLUE tint */}
       <motion.div
         className="absolute inset-0 flex"

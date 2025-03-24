@@ -1,9 +1,15 @@
 "use client";
 
-import { memo, useCallback, useEffect, useRef, ReactNode } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  ReactNode,
+  useState,
+} from "react";
 import { cn } from "@/lib/utils";
 import { animate } from "motion/react";
-import { LucideIcon } from "lucide-react";
 
 interface GlowingButtonProps {
   title: string;
@@ -20,6 +26,7 @@ interface GlowingButtonProps {
   movementDuration?: number;
   borderWidth?: number;
   href?: string;
+  alwaysGlow?: boolean;
 }
 
 const GlowingButton = memo(
@@ -38,10 +45,12 @@ const GlowingButton = memo(
     borderWidth = 1,
     disabled = false,
     href,
+    alwaysGlow = true,
   }: GlowingButtonProps) => {
     const containerRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
     const lastPosition = useRef({ x: 0, y: 0 });
     const animationFrameRef = useRef<number>(0);
+    const [isHovered, setIsHovered] = useState(false);
 
     const handleMove = useCallback(
       (e?: MouseEvent | { x: number; y: number }) => {
@@ -107,8 +116,35 @@ const GlowingButton = memo(
       [inactiveZone, proximity, movementDuration]
     );
 
+    // Effect for automatic glow animation when alwaysGlow is true
     useEffect(() => {
-      if (disabled) return;
+      if (!alwaysGlow || disabled || !containerRef.current) return;
+
+      let angle = 0;
+      let animationId: number;
+
+      const rotateGlow = () => {
+        if (!containerRef.current) return;
+
+        angle = (angle + 1) % 360;
+        containerRef.current.style.setProperty("--start", String(angle));
+        containerRef.current.style.setProperty("--active", "1");
+
+        animationId = requestAnimationFrame(rotateGlow);
+      };
+
+      animationId = requestAnimationFrame(rotateGlow);
+
+      return () => {
+        if (animationId) {
+          cancelAnimationFrame(animationId);
+        }
+      };
+    }, [alwaysGlow, disabled]);
+
+    // Effect for mouse-based glow when not using alwaysGlow
+    useEffect(() => {
+      if (disabled || alwaysGlow) return;
 
       const handleScroll = () => handleMove();
       const handlePointerMove = (e: PointerEvent) => handleMove(e);
@@ -125,13 +161,13 @@ const GlowingButton = memo(
         window.removeEventListener("scroll", handleScroll);
         document.body.removeEventListener("pointermove", handlePointerMove);
       };
-    }, [handleMove, disabled]);
+    }, [handleMove, disabled, alwaysGlow]);
 
     const buttonClasses = cn(
       "relative px-6 py-3 rounded-xl font-medium text-white transition-all duration-300",
       "flex items-center justify-center gap-2",
       "hover:scale-105 active:scale-95",
-      "border border-white/20", // Adding a subtle white border
+      "border border-white/20",
       disabled && "opacity-50 cursor-not-allowed",
       className
     );
@@ -140,7 +176,7 @@ const GlowingButton = memo(
       "--blur": `${blur}px`,
       "--spread": spread,
       "--start": "0",
-      "--active": "0",
+      "--active": alwaysGlow ? "1" : "0",
       "--glowingeffect-border-width": `${borderWidth}px`,
       "--repeating-conic-gradient-times": "5",
       "--gradient":
@@ -174,6 +210,8 @@ const GlowingButton = memo(
         onClick={onClick}
         disabled={disabled}
         href={href}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
       >
         <div
           className={cn(

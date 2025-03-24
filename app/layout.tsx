@@ -47,10 +47,12 @@ export const metadata: Metadata = {
     locale: "en_US",
     images: [
       {
-        url: "/og-image.png",
+        url: "https://kirbycope.com/og-image.png", // Use absolute URL
+        secureUrl: "https://kirbycope.com/og-image.png", // Add secure URL
         width: 1200,
         height: 630,
         alt: "Kirby Cope's Portfolio",
+        type: "image/png", // Specify image MIME type
       },
     ],
   },
@@ -75,7 +77,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" prefix="og: https://ogp.me/ns#">
       <head>
         {/* Early loading script - runs before everything else */}
         <CriticalPreload />
@@ -136,6 +138,24 @@ export default function RootLayout({
         />
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="manifest" href="/manifest.json" />
+
+        {/* Add explicit OG meta tags to ensure maximum compatibility */}
+        <meta property="og:title" content="Kirby Cope's Portfolio" />
+        <meta
+          property="og:description"
+          content="A computer science student's small corner of the internet"
+        />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://kirbycope.com" />
+        <meta
+          property="og:image"
+          content="https://kirbycope.com/og-image.png"
+        />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Kirby Cope's Portfolio" />
+        <meta property="og:site_name" content="Kirby Cope Portfolio" />
+        <meta property="og:locale" content="en_US" />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${jetbrainsMono.variable} font-jetbrains-mono antialiased`}

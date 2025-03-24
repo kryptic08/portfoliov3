@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { JetBrains_Mono } from "next/font/google";
+import PageTransition from "./page-transition";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -20,10 +21,40 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
   const [exitAnimation, setExitAnimation] = useState(false);
   const [isReady, setIsReady] = useState(false);
   const [criticalAssetsReady, setCriticalAssetsReady] = useState(false);
+  const [shouldDisplayIntro, setShouldDisplayIntro] = useState(false);
+  const [usePageTransition, setUsePageTransition] = useState(false);
+
+  // Check if intro should be displayed (only on first site visit or refresh)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    // Create a new function to handle the detection of page refresh
+    const detectPageRefresh = () => {
+      // Get navigation type from performance API
+      const navigation = performance?.getEntriesByType?.(
+        "navigation"
+      )?.[0] as any;
+
+      // If it's a reload/refresh OR if we don't have the API (fallback to sessionStorage)
+      const isPageRefresh = navigation?.type === "reload";
+      const hasSeenIntro = sessionStorage.getItem("hasSeenIntro") === "true";
+
+      if (isPageRefresh || !hasSeenIntro) {
+        // Show intro on refresh or first visit
+        setShouldDisplayIntro(true);
+        sessionStorage.setItem("hasSeenIntro", "true");
+      } else {
+        // Use page transition for navigation between pages
+        setUsePageTransition(true);
+      }
+    };
+
+    detectPageRefresh();
+  }, []);
 
   // Wait for critical assets with a much shorter timeout
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !shouldDisplayIntro) return;
 
     // If assets already loaded, start immediately
     if (window.criticalAssetsLoaded) {
@@ -48,11 +79,11 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
       window.removeEventListener("criticalAssetsLoaded", handleAssetsLoaded);
       clearTimeout(timeout);
     };
-  }, []);
+  }, [shouldDisplayIntro]);
 
   // Ensure immediate start once critical assets are loaded
   useEffect(() => {
-    if (!criticalAssetsReady) return;
+    if (!criticalAssetsReady || !shouldDisplayIntro) return;
 
     // Mark component as ready immediately once assets are loaded
     setIsReady(true);
@@ -64,11 +95,11 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
         document.body.classList.add("intro-started");
       }
     });
-  }, [criticalAssetsReady, currentGreeting]);
+  }, [criticalAssetsReady, currentGreeting, shouldDisplayIntro]);
 
   // FASTER text animations - only start after assets are loaded
   useEffect(() => {
-    if (!isReady || !criticalAssetsReady) return;
+    if (!isReady || !criticalAssetsReady || !shouldDisplayIntro) return;
 
     if (currentGreeting < greetings.length) {
       const timer = setTimeout(() => {
@@ -79,17 +110,23 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
       // Start the curtain animation after all greetings
       setShowCurtain(true);
     }
-  }, [currentGreeting, showCurtain, isReady, criticalAssetsReady]);
+  }, [
+    currentGreeting,
+    showCurtain,
+    isReady,
+    criticalAssetsReady,
+    shouldDisplayIntro,
+  ]);
 
   // FASTER curtain show timing
   useEffect(() => {
-    if (showCurtain && !exitAnimation) {
+    if (showCurtain && !exitAnimation && shouldDisplayIntro) {
       const timer = setTimeout(() => {
         setExitAnimation(true);
       }, 500); // Even faster show period - reduced from 600ms to 500ms
       return () => clearTimeout(timer);
     }
-  }, [showCurtain, exitAnimation]);
+  }, [showCurtain, exitAnimation, shouldDisplayIntro]);
 
   // FASTER completion timing
   useEffect(() => {
@@ -167,12 +204,18 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
   const numberOfStripes = 5;
   const stripes = Array.from({ length: numberOfStripes });
 
+  // If we should use page transition instead of intro
+  if (usePageTransition) {
+    return <PageTransition onComplete={onComplete} />;
+  }
+
+  // If we shouldn't display the intro or if it's completed, return null
+  if (!shouldDisplayIntro || curtainComplete) return null;
+
   // If nothing has loaded yet, return an empty div to not flash content
   if (!criticalAssetsReady && !isReady) {
     return <div className="fixed inset-0 bg-gray-950 z-[100]"></div>;
   }
-
-  if (curtainComplete) return null;
 
   return (
     <motion.div
