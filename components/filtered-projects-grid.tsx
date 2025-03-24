@@ -41,10 +41,10 @@ export default function FilteredProjectsGrid({
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   // Toggle description expansion
-  const toggleDescription = (projectId: string) => {
+  const toggleDescription = (projectTitle: string) => {
     setExpandedDescriptions((prev) => ({
       ...prev,
-      [projectId]: !prev[projectId],
+      [projectTitle]: !prev[projectTitle],
     }));
   };
 
@@ -231,7 +231,7 @@ export default function FilteredProjectsGrid({
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredProjects.map((project) => (
                   <div
-                    key={project.id}
+                    key={project.title} // Use title instead of id
                     className="bg-gray-950 rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] border border-white/10"
                   >
                     <div className="relative aspect-video w-full overflow-hidden">
@@ -279,19 +279,19 @@ export default function FilteredProjectsGrid({
                       {/* Collapsible description */}
                       <div className="mt-2">
                         <button
-                          onClick={() => toggleDescription(project.id)}
+                          onClick={() => toggleDescription(project.title)}
                           className="flex items-center text-white/70 hover:text-white text-sm w-full justify-between"
                         >
                           <p
                             className={cn(
                               "text-gray-300 text-sm",
-                              !expandedDescriptions[project.id] &&
+                              !expandedDescriptions[project.title] &&
                                 "line-clamp-1"
                             )}
                           >
                             {project.description}
                           </p>
-                          {expandedDescriptions[project.id] ? (
+                          {expandedDescriptions[project.title] ? (
                             <ChevronUp className="w-4 h-4 ml-2 flex-shrink-0" />
                           ) : (
                             <ChevronDown className="w-4 h-4 ml-2 flex-shrink-0" />
