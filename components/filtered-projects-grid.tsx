@@ -433,7 +433,17 @@ export default function FilteredProjectsGrid({
       // If we're using client storage or got an edge runtime response
       if (isUsingClientStorage || data.isEdgeRuntime) {
         // Update in client storage
-        const success = updateClientProject(originalTitle, updatedEditForm);
+        // Ensure technologies is always a string array before updating
+        if (typeof updatedEditForm.technologies === "string") {
+          updatedEditForm.technologies = updatedEditForm.technologies
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean);
+        }
+        const success = updateClientProject(
+          originalTitle,
+          updatedEditForm as Partial<Project>
+        );
         if (success) {
           const updatedProjects = getClientProjects();
           setClientProjects(updatedProjects);
