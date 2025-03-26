@@ -23,7 +23,7 @@ interface ProjectCardProps {
   project: Project;
 }
 
-const ProjectCard = ({ project }: ProjectCardProps) => {
+export const ProjectCard = ({ project }: ProjectCardProps) => {
   const [videoError, setVideoError] = useState(false);
   const [expandedDescription, setExpandedDescription] = useState(false);
 

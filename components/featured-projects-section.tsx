@@ -1,41 +1,31 @@
 import React from "react";
 import { cn } from "@/lib/utils";
-import { ProjectCard } from "@/components/project-card";
+import { ProjectCard } from "@/components/projects-grid"; // Changed import
 import { featuredProjects } from "@/data/featured-projects";
 import { SectionHeading } from "@/components/section-heading";
 
 export function FeaturedProjectsSection() {
-  // Extract the video project for the featured position
-  const videoProject = featuredProjects.find((project) => project.video);
-
-  // Get other projects that don't have videos
-  const otherProjects = featuredProjects
-    .filter((project) => !project.video)
-    .slice(0, 2);
+  // Get video project (if any)
+  const videoProject = featuredProjects.find((p) => p.video);
+  const otherProjects = featuredProjects.filter((p) => !p.video);
 
   return (
-    <section id="projects" className="py-12 md:py-16 bg-gray-950 relative">
-      <div className="container max-w-6xl mx-auto px-4 sm:px-6">
+    <section className="w-full bg-gray-950/40 backdrop-blur-sm py-16">
+      <div className="max-w-7xl mx-auto px-5 sm:px-10">
         <SectionHeading
-          title="Projects"
-          subtitle="Some of my latest work"
-          className="mb-8 md:mb-12"
+          title="Featured Projects"
+          subtitle="A selection of my featured work"
         />
 
-        <div className="grid grid-cols-1 gap-6">
-          {/* Top: Featured video project - fullwidth */}
+        <div className="mt-8">
+          {/* Top: Featured video project (if exists) */}
           {videoProject && (
-            <div className="w-full rounded-xl overflow-hidden">
-              <div className="relative w-full pb-[56.25%]">
-                {" "}
-                {/* 16:9 aspect ratio */}
-                <div className="absolute inset-0">
-                  <ProjectCard
-                    project={videoProject}
-                    isRectangle={true}
-                    isWide={true}
-                    isFeatured={true}
-                  />
+            <div>
+              <div className="rounded-xl overflow-hidden">
+                <div className="relative w-full pb-[56.25%]">
+                  <div className="absolute inset-0">
+                    <ProjectCard project={videoProject} />
+                  </div>
                 </div>
               </div>
             </div>
@@ -47,14 +37,8 @@ export function FeaturedProjectsSection() {
               {otherProjects.map((project, index) => (
                 <div key={index} className="rounded-xl overflow-hidden">
                   <div className="relative w-full pb-[56.25%]">
-                    {" "}
-                    {/* 16:9 aspect ratio */}
                     <div className="absolute inset-0">
-                      <ProjectCard
-                        project={project}
-                        isRectangle={true}
-                        isFeatured={false}
-                      />
+                      <ProjectCard project={project} />
                     </div>
                   </div>
                 </div>
@@ -90,22 +74,3 @@ export function FeaturedProjectsSection() {
     </section>
   );
 }
-
-// We need to extract the ProjectCard component from projects-grid.tsx
-// Create a new file for ProjectCard component
-
-export const ProjectCard = ({
-  project,
-  isRectangle = false,
-  isWide = false,
-  isFeatured = false,
-}) => {
-  // Assuming ProjectCard is imported from another file
-  // If not, you'll need to create a new file for this component
-  return (
-    <div className="h-full w-full bg-gray-950 border border-gray-800 hover:border-gray-700 transition-all shadow-md hover:shadow-xl relative">
-      {/* Card content would go here */}
-      {/* This is a placeholder - use the actual ProjectCard component */}
-    </div>
-  );
-};
