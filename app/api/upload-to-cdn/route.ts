@@ -18,7 +18,10 @@ export const runtime = 'edge';
 export async function POST(request: Request) {
   // In Edge runtime, file uploads may not work as expected
   return NextResponse.json(
-    { error: "File uploads are limited in edge runtime environments. Consider using a direct integration with your CDN provider." },
+    { 
+      error: "File uploads are limited in edge runtime environments. Consider using a direct integration with your CDN provider.",
+      isEdgeRuntime: true 
+    },
     { status: 400 }
   );
 }

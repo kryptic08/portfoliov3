@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import * as fs from "fs";
-import * as path from "path";
-import { Project } from "@/components/projects-grid";
+import { projects } from "@/data/projects";
 import { AUTH_CREDENTIALS } from "@/lib/constants";
 
 // Basic authentication credentials
@@ -22,110 +20,44 @@ const validateAuth = (request: NextRequest) => {
   return username === ADMIN_USERNAME && password === ADMIN_PASSWORD;
 };
 
-// Add this line to specify Edge Runtime
+// Specify Edge Runtime
 export const runtime = 'edge';
 
-export async function POST(request: NextRequest) {
-  // Basic auth check
-  if (!validateAuth(request)) {
-    return new NextResponse(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
-
-  try {
-    const projectData: Project = await request.json();
-    
-    // Validate required fields
-    if (!projectData.title || !projectData.description) {
-      return new NextResponse(JSON.stringify({ error: "Missing required fields" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    // Validate image URL if provided - allow common image formats
-    if (projectData.image && typeof projectData.image === 'string') {
-      const validImageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg', '.avif'];
-      const isValidImageUrl = validImageExtensions.some(ext => 
-        projectData.image!.toLowerCase().endsWith(ext)
-      ) || projectData.image.includes('data:image/');
-      
-      if (!isValidImageUrl && !projectData.image.includes('video.kirbycope.com')) {
-        return new NextResponse(JSON.stringify({ 
-          error: "Invalid image URL format. Use a standard image file format (.jpg, .png, etc.)" 
-        }), {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-    }
-
-    // Read the existing projects file
-    const projectsFilePath = path.join(process.cwd(), "data", "projects.ts");
-    const fileContents = fs.readFileSync(projectsFilePath, "utf8");
-    
-    // Extract the projects array
-    const projectsArrayMatch = fileContents.match(/export const projects: Project\[] = \[([\s\S]*)\];/);
-    if (!projectsArrayMatch) {
-      throw new Error("Could not parse projects file");
-    }
-    
-    const existingProjectsString = projectsArrayMatch[1];
-    
-    // Create a string representation of the new project
-    const newProjectString = `
-  {
-    title: "${projectData.title.replace(/"/g, '\\"')}",
-    description: "${projectData.description.replace(/"/g, '\\"')}",
-    ${projectData.image ? `image: "${projectData.image}",` : ''}
-    ${projectData.video ? `video: "${projectData.video}",` : ''}
-    technologies: [${projectData.technologies?.map(t => `"${t.replace(/"/g, '\\"')}"`).join(", ")}], 
-    ${projectData.github ? `github: "${projectData.github}",` : ''}
-    ${projectData.liveDemo ? `liveDemo: "${projectData.liveDemo}",` : ''}
-    ${projectData.featured ? 'featured: true,' : ''}
-    ${projectData.tags && projectData.tags.length > 0 ? `tags: [${projectData.tags.map(tag => `"${tag}"`).join(", ")}],` : ''}
-  },`;
-    
-    // Create the updated projects array
-    const updatedProjectsString = existingProjectsString + newProjectString;
-    
-    // Replace the projects array in the file
-    const updatedFileContents = fileContents.replace(
-      /export const projects: Project\[] = \[([\s\S]*)\];/,
-      `export const projects: Project[] = [${updatedProjectsString}];`
-    );
-    
-    // Write the updated content back to the file
-    fs.writeFileSync(projectsFilePath, updatedFileContents);
-    
-    return new NextResponse(JSON.stringify({ success: true, message: "Project added successfully" }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
-    
-  } catch (error) {
-    console.error("Error adding project:", error);
-    return new NextResponse(JSON.stringify({ error: "Failed to add project" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
+// Handle GET requests to fetch projects
+export async function GET() {
+  // Return the projects directly from the data module
+  return NextResponse.json({ projects });
 }
 
+// Handle DELETE requests to remove a project
 export async function DELETE(request: NextRequest) {
   // Basic auth check
   if (!validateAuth(request)) {
-    return new NextResponse(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401,
-      headers: { "Content-Type": "application/json" },
-    });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   // In Edge runtime, we can't directly use fs, so we need to return an appropriate response
   return NextResponse.json(
-    { error: "This operation cannot be performed in Edge runtime. Please use a Node.js environment for deletion operations." },
+    { 
+      error: "This operation cannot be performed in Edge runtime. Please use a Node.js environment for deletion operations.",
+      isEdgeRuntime: true 
+    },
+    { status: 400 }
+  );
+}
+
+export async function POST(request: NextRequest) {
+  // Basic auth check
+  if (!validateAuth(request)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // In Edge runtime, we can't directly modify the filesystem
+  return NextResponse.json(
+    { 
+      error: "Adding projects is not supported in edge runtime. Please use a Node.js environment for this operation.",
+      isEdgeRuntime: true 
+    },
     { status: 400 }
   );
 }
