@@ -35,6 +35,11 @@ interface FilteredProjectsGridProps {
   onSidebarStateChange?: (collapsed: boolean) => void;
 }
 
+// Define an interface for the edit form to properly type technologies
+interface EditFormType extends Partial<Project> {
+  technologies?: string[] | string;
+}
+
 export default function FilteredProjectsGrid({
   projects,
   initialSidebarState = false,
@@ -57,7 +62,8 @@ export default function FilteredProjectsGrid({
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [showAdminForm, setShowAdminForm] = useState(false);
   const [editingProject, setEditingProject] = useState<string | null>(null);
-  const [editForm, setEditForm] = useState<Partial<Project>>({});
+  // Update this line to use the new interface
+  const [editForm, setEditForm] = useState<EditFormType>({});
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -360,8 +366,9 @@ export default function FilteredProjectsGrid({
       }
 
       // Format technologies if it's a string
-      if (typeof editForm.technologies === "string") {
-        editForm.technologies = editForm.technologies
+      const updatedEditForm = { ...editForm };
+      if (typeof updatedEditForm.technologies === "string") {
+        updatedEditForm.technologies = updatedEditForm.technologies
           .split(",")
           .map((t) => t.trim())
           .filter(Boolean);
@@ -377,7 +384,7 @@ export default function FilteredProjectsGrid({
         },
         body: JSON.stringify({
           originalTitle,
-          updatedProject: editForm,
+          updatedProject: updatedEditForm,
         }),
       });
 
