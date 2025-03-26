@@ -166,12 +166,12 @@ export default function FilteredProjectsGrid({
   ): boolean => {
     if (category === "All") return true;
 
-    // First check if the project has explicit tags
-    if (project.tags && project.tags.includes(category)) {
-      return true;
+    // If the project has explicit tags, ONLY use those for filtering
+    if (project.tags && project.tags.length > 0) {
+      return project.tags.includes(category);
     }
 
-    // Fallback to technology-based categorization
+    // Only fall back to technology-based categorization if no tags exist
     switch (category) {
       case "Design":
         return (
