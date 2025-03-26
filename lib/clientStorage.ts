@@ -112,3 +112,70 @@ export function initializeClientStorage(serverProjects: Project[]): void {
     saveClientProjects(serverProjects);
   }
 }
+
+/**
+ * Uploads a file to GitHub from client-side
+ * This function can be used as a fallback when the server-side upload fails
+ */
+export async function uploadFileToGithub(file: File, authToken: string): Promise<string | null> {
+  if (typeof window === 'undefined') return null;
+  
+  try {
+    // Generate a unique filename
+    const timestamp = new Date().getTime();
+    const safeFileName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+    const uniqueFileName = `${timestamp}-${safeFileName}`;
+    
+    // Read the file as base64
+    const fileArrayBuffer = await file.arrayBuffer();
+    const fileContent = btoa(
+      new Uint8Array(fileArrayBuffer)
+        .reduce((data, byte) => data + String.fromCharCode(byte), '')
+    );
+    
+    // Determine file path based on type
+    const fileExtension = file.name.split('.').pop()?.toLowerCase() || '';
+    const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(fileExtension);
+    const isVideo = ['mp4', 'webm', 'mov'].includes(fileExtension);
+    
+    const filePath = isImage ? `images/${uniqueFileName}` : 
+                     isVideo ? `videos/${uniqueFileName}` : 
+                     `files/${uniqueFileName}`;
+    
+    // GitHub repository information
+    const GITHUB_REPO_OWNER = "kryptic08";
+    const GITHUB_REPO_NAME = "videoreposite";
+    const GITHUB_REPO_BRANCH = "main";
+    
+    // Create GitHub API request
+    const response = await fetch(
+      `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents/${filePath}`,
+      {
+        method: 'PUT',
+        headers: {
+          'Authorization': `token ${authToken}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/vnd.github.v3+json',
+        },
+        body: JSON.stringify({
+          message: `Upload ${isImage ? 'image' : isVideo ? 'video' : 'file'}: ${uniqueFileName}`,
+          content: fileContent,
+          branch: GITHUB_REPO_BRANCH
+        })
+      }
+    );
+    
+    if (!response.ok) {
+      throw new Error(`GitHub API error: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    
+    // Return the raw file URL
+    return `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/${GITHUB_REPO_BRANCH}/${filePath}`;
+    
+  } catch (error) {
+    console.error("Error uploading file to GitHub:", error);
+    return null;
+  }
+}

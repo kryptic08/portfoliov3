@@ -13,6 +13,7 @@ import {
   initializeClientStorage,
 } from "@/lib/clientStorage";
 import { projects } from "@/data/projects";
+import GitHubTokenInput from "@/components/admin/GitHubTokenInput";
 
 export default function UploadPage() {
   const router = useRouter();
@@ -32,6 +33,7 @@ export default function UploadPage() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isCheckingAdmin, setIsCheckingAdmin] = useState(true);
   const [useClientStorage, setUseClientStorage] = useState(false);
+  const [githubToken, setGithubToken] = useState("");
 
   // Initialize client storage with server data if needed
   useEffect(() => {
@@ -126,23 +128,59 @@ export default function UploadPage() {
     setUploading(true);
 
     try {
-      // Validate that we have either a file upload or an external URL
-      if (!file && !mediaUrl) {
-        throw new Error(
-          "Please provide either a file to upload or an external URL"
-        );
+      // Validate required fields
+      if (!validateForm()) {
+        setUploading(false);
+        return;
       }
 
       // Upload file if selected, otherwise use the provided URL
       let mediaUrlToUse = mediaUrl;
       if (file) {
-        // For client storage, we need to simulate file upload
-        if (useClientStorage) {
-          // Create a local URL for the file
-          mediaUrlToUse = URL.createObjectURL(file);
-        } else {
-          // Regular file upload
-          mediaUrlToUse = await uploadFile();
+        try {
+          if (githubToken) {
+            // Use GitHub upload if token is available
+            const uploadUrl = await uploadFileToGithub(file, githubToken);
+            if (uploadUrl) {
+              mediaUrlToUse = uploadUrl;
+              console.log("File uploaded to GitHub successfully:", uploadUrl);
+            } else {
+              throw new Error("Failed to upload file to GitHub");
+            }
+          } else if (useClientStorage) {
+            // For client storage, create a local URL for the file
+            mediaUrlToUse = URL.createObjectURL(file);
+          } else {
+            // Try server-side upload as fallback
+            const formData = new FormData();
+            formData.append("file", file);
+
+            const credentials = btoa("admin:admin");
+            const response = await fetch("/api/upload-to-cdn", {
+              method: "POST",
+              headers: {
+                Authorization: `Basic ${credentials}`,
+              },
+              body: formData,
+            });
+
+            const data = await response.json();
+
+            if (!response.ok && !data.isEdgeRuntime) {
+              throw new Error(data.error || "Failed to upload file");
+            } else if (data.url) {
+              mediaUrlToUse = data.url;
+            }
+          }
+        } catch (error) {
+          console.error("File upload error:", error);
+          setError(
+            error instanceof Error
+              ? `Upload failed: ${error.message}. Try adding a GitHub token or use an external URL instead.`
+              : "Upload failed. Try adding a GitHub token or use an external URL instead."
+          );
+          setUploading(false);
+          return;
         }
       }
 
@@ -242,14 +280,17 @@ export default function UploadPage() {
     return true;
   };
 
+  // Add the missing handler for GitHub token updates
+  const handleTokenSaved = (token: string) => {
+    setGithubToken(token);
+  };
+
   // If still checking admin status, show loading
   if (isCheckingAdmin) {
     return (
       <div className="min-h-screen bg-gray-950 text-white flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p>Loading...</p>
-        </div>
+        <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+        <p>Loading...</p>
       </div>
     );
   }
@@ -309,311 +350,316 @@ export default function UploadPage() {
             </div>
           </motion.div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-8">
-            {error && (
-              <div className="bg-red-900/30 border border-red-500 p-4 rounded-lg">
-                <div className="flex items-start gap-3">
-                  <X className="h-5 w-5 text-red-400 mt-0.5 flex-shrink-0" />
+          <>
+            {/* Add GitHub token input */}
+            <GitHubTokenInput onTokenSaved={handleTokenSaved} />
+
+            <form onSubmit={handleSubmit} className="space-y-8">
+              {error && (
+                <div className="bg-red-900/30 border border-red-500 p-4 rounded-lg">
+                  <div className="flex items-start gap-3">
+                    <X className="h-5 w-5 text-red-400 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <h3 className="font-medium text-red-300 mb-1">Error</h3>
+                      <p className="text-red-200 text-sm">{error}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                {/* Left column (3/5 width) */}
+                <div className="lg:col-span-3 space-y-6">
+                  {/* Title field */}
                   <div>
-                    <h3 className="font-medium text-red-300 mb-1">Error</h3>
-                    <p className="text-red-200 text-sm">{error}</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-              {/* Left column (3/5 width) */}
-              <div className="lg:col-span-3 space-y-6">
-                {/* Title field */}
-                <div>
-                  <label className="block text-sm font-medium mb-2">
-                    Project Title
-                  </label>
-                  <input
-                    type="text"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-colors"
-                    required
-                  />
-                </div>
-
-                {/* Description field */}
-                <div>
-                  <label className="block text-sm font-medium mb-2">
-                    Description
-                  </label>
-                  <textarea
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 h-32 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-colors"
-                    required
-                  />
-                </div>
-
-                {/* Media upload section */}
-                <div className="bg-gray-900/50 border border-gray-800 rounded-lg p-6">
-                  <h3 className="text-lg font-medium mb-4">Project Media</h3>
-
-                  <div className="flex gap-6 mb-4">
-                    <label className="inline-flex items-center cursor-pointer">
-                      <input
-                        type="radio"
-                        name="mediaType"
-                        checked={mediaType === "image"}
-                        onChange={() => setMediaType("image")}
-                        className="mr-2 text-blue-500"
-                      />
-                      <span>Image</span>
-                    </label>
-                    <label className="inline-flex items-center cursor-pointer">
-                      <input
-                        type="radio"
-                        name="mediaType"
-                        checked={mediaType === "video"}
-                        onChange={() => setMediaType("video")}
-                        className="mr-2 text-blue-500"
-                      />
-                      <span>Video</span>
-                    </label>
-                  </div>
-
-                  <div className="space-y-5">
-                    {/* File upload */}
-                    <div
-                      className={cn(
-                        "relative border-2 border-dashed rounded-lg p-6 text-center transition-colors",
-                        mediaUrl
-                          ? "border-gray-600 opacity-60"
-                          : "border-gray-700 hover:border-gray-500"
-                      )}
-                    >
-                      <input
-                        type="file"
-                        onChange={handleFileChange}
-                        accept={mediaType === "image" ? "image/*" : "video/*"}
-                        className={cn(
-                          "absolute inset-0 w-full h-full opacity-0",
-                          mediaUrl ? "cursor-not-allowed" : "cursor-pointer"
-                        )}
-                        disabled={!!mediaUrl}
-                      />
-                      <Upload className="mx-auto h-8 w-8 text-gray-400 mb-2" />
-                      <p className="text-sm text-gray-300 mb-1">
-                        {mediaUrl
-                          ? "External URL is being used"
-                          : `Drag & drop your ${mediaType} here or click to browse`}
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        {mediaType === "image"
-                          ? "JPG, PNG, GIF, WebP, SVG, AVIF"
-                          : "MP4, WebM"}
-                      </p>
-                      {file && !mediaUrl && (
-                        <div className="mt-3 py-2 px-3 bg-gray-800 rounded-md inline-flex items-center text-sm text-gray-300">
-                          <span className="truncate max-w-[200px]">
-                            {file.name}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setFile(null)}
-                            className="ml-2 text-gray-400 hover:text-white"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* OR divider */}
-                    <div className="flex items-center my-4">
-                      <hr className="flex-grow border-gray-800" />
-                      <span className="px-4 text-sm text-gray-500">OR</span>
-                      <hr className="flex-grow border-gray-800" />
-                    </div>
-
-                    {/* External URL */}
-                    <div className={cn(file ? "opacity-60" : "")}>
-                      <label className="block text-sm font-medium mb-2">
-                        External URL
-                      </label>
-                      <div className="relative">
-                        <input
-                          type="text"
-                          value={mediaUrl}
-                          onChange={(e) => {
-                            setMediaUrl(e.target.value);
-                            // Clear file selection if using external URL
-                            if (e.target.value) {
-                              setFile(null);
-                            }
-                          }}
-                          placeholder={`Enter ${mediaType} URL (https://...)`}
-                          className={cn(
-                            "w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none transition-colors pr-10",
-                            file
-                              ? "text-gray-500 cursor-not-allowed"
-                              : "focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
-                          )}
-                          disabled={!!file}
-                        />
-                        {mediaUrl && (
-                          <button
-                            type="button"
-                            onClick={() => setMediaUrl("")}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                        )}
-                      </div>
-                      {mediaUrl && (
-                        <p className="text-xs text-green-500 mt-2">
-                          Using external {mediaType} URL - no upload needed
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right column (2/5 width) */}
-              <div className="lg:col-span-2 space-y-6">
-                {/* Project details card */}
-                <div className="bg-gray-900/50 border border-gray-800 rounded-lg p-6">
-                  <h3 className="text-lg font-medium mb-4">Project Details</h3>
-
-                  {/* Technologies field */}
-                  <div className="mb-5">
                     <label className="block text-sm font-medium mb-2">
-                      Technologies
+                      Project Title
                     </label>
                     <input
                       type="text"
-                      value={technologies}
-                      onChange={(e) => setTechnologies(e.target.value)}
-                      placeholder="React, NextJS, TypeScript..."
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
                       className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-colors"
+                      required
                     />
-                    <p className="text-xs text-gray-500 mt-1">
-                      Comma-separated values
-                    </p>
                   </div>
 
-                  {/* Tags section */}
-                  <div className="mb-5">
+                  {/* Description field */}
+                  <div>
                     <label className="block text-sm font-medium mb-2">
-                      Categories
+                      Description
                     </label>
-                    <div className="flex flex-wrap gap-2">
-                      {["Coding", "Design", "Animation"].map((tag) => (
-                        <button
-                          key={tag}
-                          type="button"
-                          onClick={() => toggleTag(tag as ProjectCategory)}
+                    <textarea
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 h-32 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-colors"
+                      required
+                    />
+                  </div>
+
+                  {/* Media upload section */}
+                  <div className="bg-gray-900/50 border border-gray-800 rounded-lg p-6">
+                    <h3 className="text-lg font-medium mb-4">Project Media</h3>
+
+                    <div className="flex gap-6 mb-4">
+                      <label className="inline-flex items-center cursor-pointer">
+                        <input
+                          type="radio"
+                          name="mediaType"
+                          checked={mediaType === "image"}
+                          onChange={() => setMediaType("image")}
+                          className="mr-2 text-blue-500"
+                        />
+                        <span>Image</span>
+                      </label>
+                      <label className="inline-flex items-center cursor-pointer">
+                        <input
+                          type="radio"
+                          name="mediaType"
+                          checked={mediaType === "video"}
+                          onChange={() => setMediaType("video")}
+                          className="mr-2 text-blue-500"
+                        />
+                        <span>Video</span>
+                      </label>
+                    </div>
+
+                    <div className="space-y-5">
+                      {/* File upload */}
+                      <div
+                        className={cn(
+                          "relative border-2 border-dashed rounded-lg p-6 text-center transition-colors",
+                          mediaUrl
+                            ? "border-gray-600 opacity-60"
+                            : "border-gray-700 hover:border-gray-500"
+                        )}
+                      >
+                        <input
+                          type="file"
+                          onChange={handleFileChange}
+                          accept={mediaType === "image" ? "image/*" : "video/*"}
                           className={cn(
-                            "px-3 py-1.5 text-sm rounded-full border transition-colors",
-                            tags.includes(tag as ProjectCategory)
-                              ? "bg-blue-900/50 text-blue-100 border-blue-700"
-                              : "bg-gray-900 text-gray-300 border-gray-700 hover:bg-gray-800"
+                            "absolute inset-0 w-full h-full opacity-0",
+                            mediaUrl ? "cursor-not-allowed" : "cursor-pointer"
                           )}
-                        >
-                          {tag}
-                        </button>
-                      ))}
-                    </div>
-                    <p className="text-xs text-gray-500 mt-2">
-                      Select applicable categories for filtering
-                    </p>
-                  </div>
-
-                  {/* Links section */}
-                  <div className="space-y-4">
-                    <h4 className="text-sm font-medium text-gray-300">
-                      External Links
-                    </h4>
-
-                    {/* GitHub URL field */}
-                    <div>
-                      <label className="block text-xs text-gray-400 mb-1">
-                        GitHub Repository
-                      </label>
-                      <input
-                        type="url"
-                        value={github}
-                        onChange={(e) => setGithub(e.target.value)}
-                        placeholder="https://github.com/..."
-                        className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 transition-colors"
-                      />
-                    </div>
-
-                    {/* Live Demo URL field */}
-                    <div>
-                      <label className="block text-xs text-gray-400 mb-1">
-                        Live Demo
-                      </label>
-                      <input
-                        type="url"
-                        value={liveDemo}
-                        onChange={(e) => setLiveDemo(e.target.value)}
-                        placeholder="https://..."
-                        className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 transition-colors"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Featured checkbox */}
-                  <div className="mt-6 pt-4 border-t border-gray-800">
-                    <label className="flex items-center cursor-pointer group">
-                      <input
-                        type="checkbox"
-                        id="featured"
-                        checked={featured}
-                        onChange={(e) => setFeatured(e.target.checked)}
-                        className="mr-3 text-blue-500 rounded border-gray-700 focus:ring-blue-500/50"
-                      />
-                      <div>
-                        <span className="text-sm font-medium group-hover:text-white transition-colors">
-                          Featured project
-                        </span>
-                        <p className="text-xs text-gray-500 mt-0.5">
-                          Featured projects may be highlighted in special
-                          sections
+                          disabled={!!mediaUrl}
+                        />
+                        <Upload className="mx-auto h-8 w-8 text-gray-400 mb-2" />
+                        <p className="text-sm text-gray-300 mb-1">
+                          {mediaUrl
+                            ? "External URL is being used"
+                            : `Drag & drop your ${mediaType} here or click to browse`}
                         </p>
+                        <p className="text-xs text-gray-500">
+                          {mediaType === "image"
+                            ? "JPG, PNG, GIF, WebP, SVG, AVIF"
+                            : "MP4, WebM"}
+                        </p>
+                        {file && !mediaUrl && (
+                          <div className="mt-3 py-2 px-3 bg-gray-800 rounded-md inline-flex items-center text-sm text-gray-300">
+                            <span className="truncate max-w-[200px]">
+                              {file.name}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setFile(null)}
+                              className="ml-2 text-gray-400 hover:text-white"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </div>
+                        )}
                       </div>
-                    </label>
+
+                      {/* OR divider */}
+                      <div className="flex items-center my-4">
+                        <hr className="flex-grow border-gray-800" />
+                        <span className="px-4 text-sm text-gray-500">OR</span>
+                        <hr className="flex-grow border-gray-800" />
+                      </div>
+
+                      {/* External URL */}
+                      <div className={cn(file ? "opacity-60" : "")}>
+                        <label className="block text-sm font-medium mb-2">
+                          External URL
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            value={mediaUrl}
+                            onChange={(e) => {
+                              setMediaUrl(e.target.value);
+                              // Clear file selection if using external URL
+                              if (e.target.value) {
+                                setFile(null);
+                              }
+                            }}
+                            placeholder={`Enter ${mediaType} URL (https://...)`}
+                            className={cn(
+                              "w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none transition-colors pr-10",
+                              file
+                                ? "text-gray-500 cursor-not-allowed"
+                                : "focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
+                            )}
+                            disabled={!!file}
+                          />
+                          {mediaUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setMediaUrl("")}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                        {mediaUrl && (
+                          <p className="text-xs text-green-500 mt-2">
+                            Using external {mediaType} URL - no upload needed
+                          </p>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                {/* Submit button */}
-                <div className="pt-2">
-                  <button
-                    type="submit"
-                    disabled={uploading}
-                    className={cn(
-                      "w-full bg-blue-600 hover:bg-blue-500 text-white py-3 px-6 rounded-lg font-medium transition-colors",
-                      uploading
-                        ? "opacity-50 cursor-not-allowed bg-blue-900"
-                        : ""
-                    )}
-                  >
-                    {uploading ? "Adding project..." : "Add Project"}
-                  </button>
-                </div>
+                {/* Right column (2/5 width) */}
+                <div className="lg:col-span-2 space-y-6">
+                  {/* Project details card */}
+                  <div className="bg-gray-900/50 border border-gray-800 rounded-lg p-6">
+                    <h3 className="text-lg font-medium mb-4">
+                      Project Details
+                    </h3>
 
-                <div className="text-center bg-red-700 p-4 rounded-lg text-sm">
-                  <button
-                    type="button"
-                    onClick={() => router.push("/projects")}
-                    className="text-sm text-white hover:text-white"
-                  >
-                    Cancel and return to projects
-                  </button>
+                    {/* Technologies field */}
+                    <div className="mb-5">
+                      <label className="block text-sm font-medium mb-2">
+                        Technologies
+                      </label>
+                      <input
+                        type="text"
+                        value={technologies}
+                        onChange={(e) => setTechnologies(e.target.value)}
+                        placeholder="React, NextJS, TypeScript..."
+                        className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-colors"
+                      />
+                      <p className="text-xs text-gray-500 mt-1">
+                        Comma-separated values
+                      </p>
+                    </div>
+
+                    {/* Tags section */}
+                    <div className="mb-5">
+                      <label className="block text-sm font-medium mb-2">
+                        Categories
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {["Coding", "Design", "Animation"].map((tag) => (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => toggleTag(tag as ProjectCategory)}
+                            className={cn(
+                              "px-3 py-1.5 text-sm rounded-full border transition-colors",
+                              tags.includes(tag as ProjectCategory)
+                                ? "bg-blue-900/50 text-blue-100 border-blue-700"
+                                : "bg-gray-900 text-gray-300 border-gray-700 hover:bg-gray-800"
+                            )}
+                          >
+                            {tag}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="text-xs text-gray-500 mt-2">
+                        Select applicable categories for filtering
+                      </p>
+                    </div>
+
+                    {/* Links section */}
+                    <div className="space-y-4">
+                      <h4 className="text-sm font-medium text-gray-300">
+                        External Links
+                      </h4>
+
+                      {/* GitHub URL field */}
+                      <div>
+                        <label className="block text-xs text-gray-400 mb-1">
+                          GitHub Repository
+                        </label>
+                        <input
+                          type="url"
+                          value={github}
+                          onChange={(e) => setGithub(e.target.value)}
+                          placeholder="https://github.com/..."
+                          className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 transition-colors"
+                        />
+                      </div>
+
+                      {/* Live Demo URL field */}
+                      <div>
+                        <label className="block text-xs text-gray-400 mb-1">
+                          Live Demo
+                        </label>
+                        <input
+                          type="url"
+                          value={liveDemo}
+                          onChange={(e) => setLiveDemo(e.target.value)}
+                          placeholder="https://..."
+                          className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 transition-colors"
+                        />
+                      </div>
+
+                      {/* Featured checkbox */}
+                      <div className="mt-6 pt-4 border-t border-gray-800">
+                        <label className="flex items-center cursor-pointer group">
+                          <input
+                            type="checkbox"
+                            id="featured"
+                            checked={featured}
+                            onChange={(e) => setFeatured(e.target.checked)}
+                            className="mr-3 text-blue-500 rounded border-gray-700 focus:ring-blue-500/50"
+                          />
+                          <span className="text-sm font-medium group-hover:text-white transition-colors">
+                            Featured project
+                          </span>
+                          <p className="text-xs text-gray-500 mt-0.5">
+                            Featured projects may be highlighted in special
+                            sections
+                          </p>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Submit button */}
+                  <div className="pt-2">
+                    <button
+                      type="submit"
+                      disabled={uploading}
+                      className={cn(
+                        "w-full bg-blue-600 hover:bg-blue-500 text-white py-3 px-6 rounded-lg font-medium transition-colors",
+                        uploading
+                          ? "opacity-50 cursor-not-allowed bg-blue-900"
+                          : ""
+                      )}
+                    >
+                      {uploading ? "Adding project..." : "Add Project"}
+                    </button>
+                  </div>
+
+                  <div className="text-center bg-red-700 p-4 rounded-lg text-sm">
+                    <button
+                      type="button"
+                      onClick={() => router.push("/projects")}
+                      className="text-sm text-white hover:text-white"
+                    >
+                      Cancel and return to projects
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          </form>
+            </form>
+          </>
         )}
       </div>
     </div>
