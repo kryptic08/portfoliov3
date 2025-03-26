@@ -404,7 +404,7 @@ export default function FilteredProjectsGrid({
       // Format technologies if it's a string
       const updatedEditForm = { ...editForm };
       if (typeof updatedEditForm.technologies === "string") {
-        updatedEditForm.technologies = updatedEditForm.technologies
+        updatedEditForm.technologies = (updatedEditForm.technologies as string)
           .split(",")
           .map((t) => t.trim())
           .filter(Boolean);
@@ -435,7 +435,9 @@ export default function FilteredProjectsGrid({
         // Update in client storage
         // Ensure technologies is always a string array before updating
         if (typeof updatedEditForm.technologies === "string") {
-          updatedEditForm.technologies = updatedEditForm.technologies
+          updatedEditForm.technologies = (
+            updatedEditForm.technologies as string
+          )
             .split(",")
             .map((t) => t.trim())
             .filter(Boolean);
