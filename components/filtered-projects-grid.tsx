@@ -36,8 +36,17 @@ interface FilteredProjectsGridProps {
 }
 
 // Define an interface for the edit form to properly type technologies
-interface EditFormType extends Partial<Project> {
+interface EditFormType {
+  title?: string;
+  description?: string;
+  image?: string;
+  video?: string;
+  videoAutoplay?: boolean;
   technologies?: string[] | string;
+  github?: string;
+  liveDemo?: string;
+  featured?: boolean;
+  tags?: ProjectCategory[];
 }
 
 export default function FilteredProjectsGrid({
