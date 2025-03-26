@@ -10,6 +10,7 @@ export type NavCategory = {
   icon: React.ReactNode;
   onLongPressStart?: () => void;
   onLongPressEnd?: () => void;
+  onLongPressProgress?: (progress: number) => void; // Add this property
   longPressActive?: boolean;
   longPressProgress?: number;
 };
