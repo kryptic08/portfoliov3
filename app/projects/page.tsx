@@ -7,8 +7,8 @@ import { NavbarMenu } from "@/components/ui/navbar-menu";
 import { JetBrains_Mono } from "next/font/google";
 import { motion } from "framer-motion";
 import { GlowingButton } from "@/components/ui/glowing-button";
-import { ArrowUpCircleIcon, Home } from "lucide-react";
-import { cn } from "@/lib/utils"; // Add this import
+import { ArrowUpCircleIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -66,7 +66,7 @@ export default function ProjectsPage() {
             onSidebarStateChange={setSidebarCollapsed}
           />
 
-          {/* Back to top button with updated styling */}
+          {/* Back to top button */}
           <div className="fixed bottom-5 right-5 z-40">
             <GlowingButton
               title="Top"

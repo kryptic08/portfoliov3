@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     template: "%s | Kirby Cope",
     default: "Kirby Cope",
   },
-  description: "A computer science student's small corner of the internet",
+  description: "A Computer Science student's small corner of the internet",
   metadataBase: new URL("https://kirbycope.com"),
   keywords:
     "computer science, albay, bicol, web development, coding, portfolio, animation, design, graphic design, programmer, software engineer, frontend, UI/UX, NextJS, React",
@@ -40,15 +40,15 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Kirby Cope's Portfolio",
-    description: "A computer science student's small corner of the internet",
+    description: "A Computer Science student's small corner of the internet",
     type: "website",
     url: "https://kirbycope.com",
     siteName: "Kirby Cope Portfolio",
     locale: "en_US",
     images: [
       {
-        url: "https://kirbycope.com/og-image.png", // Use absolute URL
-        secureUrl: "https://kirbycope.com/og-image.png", // Add secure URL
+        url: "/og-image.png",
+        secureUrl: "https://kirbycope.com/og-image.png",
         width: 1200,
         height: 630,
         alt: "Kirby Cope's Portfolio",

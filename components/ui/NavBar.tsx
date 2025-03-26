@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { Palette, Code, Film } from "lucide-react";
@@ -8,6 +8,10 @@ export type NavCategory = {
   id: string;
   label: string;
   icon: React.ReactNode;
+  onLongPressStart?: () => void;
+  onLongPressEnd?: () => void;
+  longPressActive?: boolean;
+  longPressProgress?: number;
 };
 
 interface NavBarProps {
@@ -64,9 +68,88 @@ function NavButton({
   orientation = "horizontal",
   collapsed = false,
 }: NavButtonProps) {
+  const [isPressed, setIsPressed] = useState(false);
+  const pressTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const pressStartTimeRef = useRef<number>(0);
+  const lastClickTimeRef = useRef<number>(0);
+
+  // Clear any existing timeouts
+  const clearPressTimeout = useCallback(() => {
+    if (pressTimeoutRef.current) {
+      clearInterval(pressTimeoutRef.current);
+      pressTimeoutRef.current = null;
+    }
+    setIsPressed(false);
+  }, []);
+
+  // Start long press detection
+  const startPress = useCallback(
+    (e: React.MouseEvent | React.TouchEvent) => {
+      e.preventDefault(); // Prevent default to avoid selection
+      const startTime = Date.now();
+      pressStartTimeRef.current = startTime;
+      setIsPressed(true);
+
+      pressTimeoutRef.current = setInterval(() => {
+        const elapsedTime = Date.now() - pressStartTimeRef.current;
+        if (elapsedTime >= 5000) {
+          clearPressTimeout();
+          // Call the long press handler to show login form
+          category.onLongPressStart?.();
+        } else {
+          // Update progress through the parent component
+          if (category.onLongPressProgress) {
+            category.onLongPressProgress(
+              Math.min((elapsedTime / 5000) * 100, 100)
+            );
+          }
+        }
+      }, 50); // Update every 50ms for smoother progress
+    },
+    [category, clearPressTimeout]
+  );
+
+  // Handle press end
+  const endPress = useCallback(() => {
+    clearPressTimeout();
+    category.onLongPressEnd?.();
+  }, [category, clearPressTimeout]);
+
+  // Clean up on unmount
+  useEffect(() => {
+    return () => {
+      clearPressTimeout();
+    };
+  }, [clearPressTimeout]);
+
+  // Handle click with debounce to avoid double triggers
+  const handleClick = (e: React.MouseEvent) => {
+    const now = Date.now();
+    if (now - lastClickTimeRef.current < 300) {
+      return; // Debounce clicks
+    }
+    lastClickTimeRef.current = now;
+
+    if (!isPressed || Date.now() - pressStartTimeRef.current < 500) {
+      onClick();
+    }
+  };
+
   return (
     <button
-      onClick={onClick}
+      onMouseDown={startPress}
+      onMouseUp={endPress}
+      onMouseLeave={endPress}
+      onTouchStart={(e) => {
+        e.preventDefault();
+        startPress(e);
+      }}
+      onTouchEnd={(e) => {
+        e.preventDefault();
+        endPress();
+      }}
+      onTouchCancel={endPress}
+      onClick={handleClick}
       className={cn(
         "relative px-4 py-2 rounded-full text-sm font-medium transition-all duration-200",
         "focus:outline-none focus:ring-2 focus:ring-white/20",
@@ -74,9 +157,12 @@ function NavButton({
         collapsed && "px-2 justify-center",
         isActive
           ? "bg-white text-gray-900 shadow-lg"
-          : "bg-gray-900 text-gray-300 hover:bg-gray-950"
+          : "bg-gray-900 text-gray-300 hover:bg-gray-950",
+        isPressed && "scale-[0.98] bg-gray-800",
+        category.longPressActive && "bg-blue-900/20"
       )}
     >
+      {/* Button content */}
       <div
         className={cn(
           "flex items-center",
@@ -87,6 +173,18 @@ function NavButton({
         <span className={collapsed ? "mr-0" : "mr-3"}>{category.icon}</span>
         {!collapsed && category.label}
       </div>
+
+      {/* Progress indicator */}
+      {isPressed && (
+        <motion.div
+          initial={{ width: 0 }}
+          animate={{ width: `${category.longPressProgress || 0}%` }}
+          className="absolute bottom-0 left-0 h-1 bg-blue-500"
+          transition={{ duration: 0.1 }}
+        />
+      )}
+
+      {/* Active state animation */}
       {isActive && (
         <motion.div
           layoutId={`activeNavBubble-${orientation}`}

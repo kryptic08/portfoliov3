@@ -24,15 +24,18 @@ import {
   ExternalLink,
   FileCode,
   Code,
+  Briefcase,
 } from "lucide-react";
 import CircularText from "@/components/CircularText/CircularText";
 import DecryptedText from "@/components/DecryptedText/DecryptedText";
 import ProjectsGrid from "@/components/projects-grid";
 import { projects } from "@/data/projects";
+import { featuredProjects } from "@/data/featured-projects";
 import Footer from "@/components/Footer";
 import SkillsCards from "@/components/ui/skills-cards";
 import GlowingEffectDemoSecond from "@/components/GlowingEffectDemoSecond";
 import ImageWithPriority from "@/components/ImageWithPriority";
+import { FeaturedProjectsSection } from "@/components/featured-projects-section";
 
 // Preload Lanyard immediately rather than lazy-loading it
 import Lanyard from "@/components/Lanyard/Lanyard";
@@ -269,41 +272,25 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Projects section - added ID */}
-        <section id="projects" className="w-full bg-gray-950 relative py-24">
-          {/* Section divider */}
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gray-400/20 to-transparent"></div>
-
-          {/* Section heading */}
-          <div className="w-full text-center mb-16">
-            <h1 className="text-4xl font-bold text-white">My Projects</h1>
-            <p className="text-gray-400 mt-4 max-w-2xl mx-auto">
-              Here are some of the projects I've worked on. Each represents a
-              journey of learning and problem-solving.
-            </p>
-            <div className="mt-6 flex justify-center">
-              <GlowingButton
-                title="More Work"
-                icon={<Code className="h-5 w-5" />}
-                href="/projects"
-                variant="default"
-                className="w-auto inline-flex"
-              />
+        {/* Projects Section */}
+        <section
+          id="projects"
+          className="w-full bg-gray-950/40 backdrop-blur-sm py-16"
+        >
+          <div className="max-w-7xl mx-auto px-5 sm:px-10">
+            <div className="w-full text-center mb-12">
+              <h1 className="text-4xl font-bold text-white flex items-center justify-center gap-2">
+                My Projects
+                <Briefcase className="h-8 w-8" />
+              </h1>
+              <p className="text-gray-400 mt-4 max-w-2xl mx-auto">
+                Here are some of my featured projects. Each represents a unique
+                challenge and showcases different skills.
+              </p>
             </div>
-          </div>
 
-          {/* Projects grid with glow effect */}
-          <div className="relative max-w-7xl mx-auto px-5 sm:px-10">
-            <div className="absolute inset-0 -z-10">
-              <GlowingEffect
-                disabled={false}
-                glow={true}
-                blur={15}
-                spread={60}
-                proximity={100}
-              />
-            </div>
-            <ProjectsGrid projects={projects} />
+            {/* Projects Grid Component */}
+            <ProjectsGrid projects={featuredProjects} />
           </div>
         </section>
 
