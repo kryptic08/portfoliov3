@@ -4,12 +4,11 @@ import { NextResponse } from "next/server";
 export const runtime = 'edge';
 
 export async function POST(request: Request) {
-  // In Edge runtime, restoring from backups can't use the filesystem
-  return NextResponse.json(
-    { 
-      error: "Restore operations are not supported in edge runtime. This operation requires Node.js filesystem access.",
-      isEdgeRuntime: true 
-    },
-    { status: 400 }
-  );
+  // In Edge runtime, inform client to use local backups
+  return NextResponse.json({
+    success: true,
+    message: "Restore should be performed from client-side storage",
+    isEdgeRuntime: true,
+    action: "restore"
+  });
 }

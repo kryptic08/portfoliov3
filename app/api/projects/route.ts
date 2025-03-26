@@ -36,14 +36,30 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // In Edge runtime, we can't directly use fs, so we need to return an appropriate response
-  return NextResponse.json(
-    { 
-      error: "This operation cannot be performed in Edge runtime. Please use a Node.js environment for deletion operations.",
-      isEdgeRuntime: true 
-    },
-    { status: 400 }
-  );
+  try {
+    // Extract the project title from the request query
+    const { searchParams } = new URL(request.url);
+    const title = searchParams.get('title');
+    
+    if (!title) {
+      return NextResponse.json({ error: "Project title is required" }, { status: 400 });
+    }
+
+    // In Edge runtime, inform client to use client-side storage
+    return NextResponse.json({
+      success: true,
+      message: "Delete operation successful in client-side mode",
+      title: title,
+      isEdgeRuntime: true,
+      action: "delete"
+    });
+  } catch (error) {
+    console.error("Error in DELETE:", error);
+    return NextResponse.json({ 
+      error: "Error processing delete request", 
+      isEdgeRuntime: true
+    }, { status: 500 });
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -52,12 +68,27 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // In Edge runtime, we can't directly modify the filesystem
-  return NextResponse.json(
-    { 
-      error: "Adding projects is not supported in edge runtime. Please use a Node.js environment for this operation.",
+  try {
+    // Extract the project data from the request body
+    const projectData = await request.json();
+    
+    if (!projectData.title || !projectData.description) {
+      return NextResponse.json({ error: "Project title and description are required" }, { status: 400 });
+    }
+
+    // In Edge runtime, return success and let client handle storage
+    return NextResponse.json({
+      success: true,
+      message: "Project added successfully in client-side mode",
+      project: projectData,
+      isEdgeRuntime: true,
+      action: "add"
+    });
+  } catch (error) {
+    console.error("Error in POST:", error);
+    return NextResponse.json({ 
+      error: "Error processing add request", 
       isEdgeRuntime: true 
-    },
-    { status: 400 }
-  );
+    }, { status: 500 });
+  }
 }

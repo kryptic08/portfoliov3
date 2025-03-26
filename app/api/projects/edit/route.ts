@@ -4,12 +4,31 @@ import { NextResponse } from "next/server";
 export const runtime = 'edge';
 
 export async function PUT(request: Request) {
-  // In Edge runtime, project editing with filesystem cannot be performed
-  return NextResponse.json(
-    { 
-      error: "Project editing is not supported in edge runtime. This operation requires Node.js filesystem access.",
+  try {
+    // Parse the request body
+    const data = await request.json();
+    const { originalTitle, updatedProject } = data;
+    
+    if (!originalTitle || !updatedProject) {
+      return NextResponse.json({ 
+        error: "Missing required data: originalTitle and updatedProject",
+      }, { status: 400 });
+    }
+
+    // For Edge runtime, return a response that instructs the client to update storage locally
+    return NextResponse.json({
+      success: true,
+      message: "Project updated successfully in client-side mode",
+      originalTitle, 
+      updatedProject,
+      isEdgeRuntime: true,
+      action: "edit"
+    });
+  } catch (error) {
+    console.error("Error processing edit request:", error);
+    return NextResponse.json({ 
+      error: "Failed to process edit request", 
       isEdgeRuntime: true 
-    },
-    { status: 400 }
-  );
+    }, { status: 500 });
+  }
 }

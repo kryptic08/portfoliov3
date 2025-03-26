@@ -6,6 +6,12 @@ import { ProjectCategory } from "@/components/filtered-projects-grid";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { ArrowLeft, Upload, X } from "lucide-react";
+import {
+  addClientProject,
+  getClientProjects,
+  initializeClientStorage,
+} from "@/lib/clientStorage";
+import { projects } from "@/data/projects";
 
 export default function UploadPage() {
   const router = useRouter();
@@ -24,6 +30,20 @@ export default function UploadPage() {
   const [success, setSuccess] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isCheckingAdmin, setIsCheckingAdmin] = useState(true);
+  const [useClientStorage, setUseClientStorage] = useState(false);
+
+  // Initialize client storage with server data if needed
+  useEffect(() => {
+    initializeClientStorage(projects);
+
+    // Check if we're in edge runtime by checking hostname
+    const isEdgeRuntime =
+      typeof window !== "undefined" &&
+      (window.location.hostname.includes("pages.dev") ||
+        window.location.hostname.includes("vercel.app"));
+
+    setUseClientStorage(isEdgeRuntime);
+  }, []);
 
   // Check if the user is an admin
   useEffect(() => {
@@ -105,18 +125,6 @@ export default function UploadPage() {
     setUploading(true);
 
     try {
-      // Add edge runtime check
-      const isEdgeRuntime =
-        typeof window !== "undefined" &&
-        window.location.hostname.includes("pages.dev");
-
-      if (isEdgeRuntime) {
-        setError(
-          "Project creation is not available in the deployed environment. Please use the local development environment for this feature."
-        );
-        return;
-      }
-
       // Validate that we have either a file upload or an external URL
       if (!file && !mediaUrl) {
         throw new Error(
@@ -127,7 +135,14 @@ export default function UploadPage() {
       // Upload file if selected, otherwise use the provided URL
       let mediaUrlToUse = mediaUrl;
       if (file) {
-        mediaUrlToUse = await uploadFile();
+        // For client storage, we need to simulate file upload
+        if (useClientStorage) {
+          // Create a local URL for the file
+          mediaUrlToUse = URL.createObjectURL(file);
+        } else {
+          // Regular file upload
+          mediaUrlToUse = await uploadFile();
+        }
       }
 
       // Prepare project data
@@ -148,7 +163,20 @@ export default function UploadPage() {
         (project as any).video = mediaUrlToUse;
       }
 
-      // Submit project data with simple basic auth
+      // If using client storage, add project directly to localStorage
+      if (useClientStorage) {
+        const success = addClientProject(project as Project);
+        if (!success) {
+          throw new Error(
+            "Failed to add project to client storage. This might be because a project with the same title already exists."
+          );
+        }
+        setSuccess(true);
+        setTimeout(() => router.push("/projects"), 2000);
+        return;
+      }
+
+      // Normal server-side API call
       const credentials = btoa("admin:admin");
       const response = await fetch("/api/projects", {
         method: "POST",
@@ -159,9 +187,19 @@ export default function UploadPage() {
         body: JSON.stringify(project),
       });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to add project");
+      const data = await response.json();
+
+      if (!response.ok && !data.isEdgeRuntime) {
+        throw new Error(data.error || "Failed to add project");
+      }
+
+      // If we got an edge runtime response
+      if (data.isEdgeRuntime) {
+        // Add to client storage
+        const success = addClientProject(project as Project);
+        if (!success) {
+          throw new Error("Failed to add project to client storage");
+        }
       }
 
       setSuccess(true);

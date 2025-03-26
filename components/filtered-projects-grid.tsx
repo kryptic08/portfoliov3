@@ -25,6 +25,14 @@ import {
 import NavBar, { NavCategory } from "@/components/ui/NavBar";
 import { ArrowUpRightIcon } from "lucide-react";
 import { AUTH_CREDENTIALS } from "@/lib/constants";
+import {
+  getClientProjects,
+  saveClientProjects,
+  deleteClientProject,
+  updateClientProject,
+  createClientBackup,
+  initializeClientStorage,
+} from "@/lib/clientStorage";
 
 // Define possible categories for filtering
 export type ProjectCategory = "All" | "Design" | "Animation" | "Coding";
@@ -253,22 +261,31 @@ export default function FilteredProjectsGrid({
 
       const data = await response.json();
 
-      if (!response.ok) {
-        if (data.isEdgeRuntime) {
-          // If we're in edge runtime, just remove from local state
-          // This allows the UI to work in both environments
-          setFilteredProjects((prev) => prev.filter((p) => p.title !== title));
-          console.log(`Project ${title} removed from display (Edge Runtime)`);
-          return;
-        }
+      if (!response.ok && !data.isEdgeRuntime) {
         throw new Error(data.error || "Failed to delete project");
       }
 
-      // Remove the project from filtered projects
-      setFilteredProjects((prev) => prev.filter((p) => p.title !== title));
+      // If we're using client storage or got an edge runtime response
+      if (isUsingClientStorage || data.isEdgeRuntime) {
+        // Delete from client storage
+        const success = deleteClientProject(title);
+        if (success) {
+          const updatedProjects = getClientProjects();
+          setClientProjects(updatedProjects);
 
-      // Show success message
-      console.log(`Project ${title} deleted successfully`);
+          // Also update filtered projects directly
+          setFilteredProjects((prev) => prev.filter((p) => p.title !== title));
+          console.log(`Project ${title} deleted successfully (client storage)`);
+        } else {
+          throw new Error(
+            `Failed to delete project "${title}" from client storage`
+          );
+        }
+      } else {
+        // Server-side deletion succeeded, update local state
+        setFilteredProjects((prev) => prev.filter((p) => p.title !== title));
+        console.log(`Project ${title} deleted successfully`);
+      }
     } catch (error) {
       console.error("Error deleting project:", error);
       setDeleteError(
@@ -407,35 +424,54 @@ export default function FilteredProjectsGrid({
         }),
       });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to update project");
-      }
-
-      // Get the updated project from the response
       const data = await response.json();
 
-      // Update both filteredProjects and projects arrays to ensure consistency
-      setFilteredProjects((prev) =>
-        prev.map((p) =>
-          p.title === originalTitle ? { ...p, ...data.updatedProject } : p
-        )
-      );
+      if (!response.ok && !data.isEdgeRuntime) {
+        throw new Error(data.error || "Failed to update project");
+      }
 
-      // Show success message
-      console.log(
-        `Project ${originalTitle} updated successfully to ${editForm.title}`
-      );
+      // If we're using client storage or got an edge runtime response
+      if (isUsingClientStorage || data.isEdgeRuntime) {
+        // Update in client storage
+        const success = updateClientProject(originalTitle, updatedEditForm);
+        if (success) {
+          const updatedProjects = getClientProjects();
+          setClientProjects(updatedProjects);
+
+          // Also update filtered projects directly
+          setFilteredProjects((prev) =>
+            prev.map((p) =>
+              p.title === originalTitle ? { ...p, ...updatedEditForm } : p
+            )
+          );
+          console.log(
+            `Project ${originalTitle} updated successfully (client storage)`
+          );
+        } else {
+          throw new Error(
+            `Failed to update project "${originalTitle}" in client storage`
+          );
+        }
+      } else {
+        // Server-side update succeeded, update local state with server response
+        setFilteredProjects((prev) =>
+          prev.map((p) =>
+            p.title === originalTitle ? { ...p, ...data.updatedProject } : p
+          )
+        );
+        console.log(`Project ${originalTitle} updated successfully`);
+      }
 
       // Exit edit mode
       setEditingProject(null);
       setEditForm({});
 
-      // Force a refresh of the page to ensure data is current
-      // This is a fallback in case state updates don't work properly
-      setTimeout(() => {
-        window.location.reload();
-      }, 1000);
+      // No need to force reload when using client storage
+      if (!isUsingClientStorage && !data.isEdgeRuntime) {
+        setTimeout(() => {
+          window.location.reload();
+        }, 1000);
+      }
     } catch (error) {
       console.error("Error saving project:", error);
       setSaveError(
@@ -557,6 +593,62 @@ export default function FilteredProjectsGrid({
       console.error("Failed to check admin status:", e);
     }
   }, []);
+
+  // Add state for client-side projects
+  const [clientProjects, setClientProjects] = useState<Project[]>([]);
+  const [isUsingClientStorage, setIsUsingClientStorage] = useState(false);
+
+  // Initialize client storage with server projects
+  useEffect(() => {
+    initializeClientStorage(projects);
+
+    // Check if we have client-side projects
+    const storedProjects = getClientProjects();
+    if (storedProjects.length > 0) {
+      setClientProjects(storedProjects);
+      setIsUsingClientStorage(true);
+    } else {
+      setClientProjects(projects);
+    }
+  }, [projects]);
+
+  // Use combined projects for display
+  useEffect(() => {
+    if (isUsingClientStorage) {
+      // Use client storage for filtering
+      if (selectedCategory === "All") {
+        setFilteredProjects(clientProjects);
+        return;
+      }
+
+      // Enhanced filtering that considers both tags and technologies
+      const filtered = clientProjects.filter((project) => {
+        return projectMatchesCategory(project, selectedCategory);
+      });
+
+      // Set the filtered projects and update state
+      setFilteredProjects(filtered);
+    } else {
+      // Use server projects for filtering (original behavior)
+      if (selectedCategory === "All") {
+        setFilteredProjects(projects);
+        return;
+      }
+
+      // Enhanced filtering that considers both tags and technologies
+      const filtered = projects.filter((project) => {
+        return projectMatchesCategory(project, selectedCategory);
+      });
+
+      // Set the filtered projects and update state
+      setFilteredProjects(filtered);
+    }
+
+    // Log the result to help with debugging
+    console.log(
+      `Filtered to ${filteredProjects.length} ${selectedCategory} projects`
+    );
+  }, [selectedCategory, projects, clientProjects, isUsingClientStorage]);
 
   return (
     <div className="flex w-full">
