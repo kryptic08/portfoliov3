@@ -1,11 +1,6 @@
 import { NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
-import { checkAuth } from "@/lib/auth";
 
-const BACKUP_DIR = path.join(process.cwd(), "data", "backups");
-const PROJECTS_PATH = path.join(process.cwd(), "data", "projects.ts");
-
+// Specify Edge Runtime
 export const runtime = 'edge';
 
 export async function POST(request: Request) {
