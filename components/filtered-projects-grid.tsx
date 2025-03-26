@@ -222,7 +222,7 @@ export default function FilteredProjectsGrid({
     }
   };
 
-  // Handle project deletion
+  // Handle project deletion with edge compatibility
   const handleDeleteProject = async (title: string) => {
     if (!isAdminMode) {
       setDeleteError("You must be in admin mode to delete projects");
@@ -238,7 +238,9 @@ export default function FilteredProjectsGrid({
       setDeleteError(null);
 
       // Create Basic Auth header
-      const credentials = btoa(`admin:admin`);
+      const credentials = btoa(
+        `${AUTH_CREDENTIALS.username}:${AUTH_CREDENTIALS.password}`
+      );
       const response = await fetch(
         `/api/projects?title=${encodeURIComponent(title)}`,
         {
@@ -249,15 +251,23 @@ export default function FilteredProjectsGrid({
         }
       );
 
+      const data = await response.json();
+
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to delete project");
+        if (data.isEdgeRuntime) {
+          // If we're in edge runtime, just remove from local state
+          // This allows the UI to work in both environments
+          setFilteredProjects((prev) => prev.filter((p) => p.title !== title));
+          console.log(`Project ${title} removed from display (Edge Runtime)`);
+          return;
+        }
+        throw new Error(data.error || "Failed to delete project");
       }
 
       // Remove the project from filtered projects
       setFilteredProjects((prev) => prev.filter((p) => p.title !== title));
 
-      // Show success message (you could add a toast here)
+      // Show success message
       console.log(`Project ${title} deleted successfully`);
     } catch (error) {
       console.error("Error deleting project:", error);
@@ -513,8 +523,16 @@ export default function FilteredProjectsGrid({
         },
       });
 
+      const data = await response.json();
+
       if (!response.ok) {
-        throw new Error("Failed to restore from backup");
+        if (data.isEdgeRuntime) {
+          alert(
+            "Restore functionality is not available in the deployed environment. Please use the local development environment for this feature."
+          );
+          return;
+        }
+        throw new Error(data.error || "Failed to restore from backup");
       }
 
       // Show success message and reload
@@ -522,7 +540,9 @@ export default function FilteredProjectsGrid({
       window.location.reload();
     } catch (error) {
       console.error("Error restoring from backup:", error);
-      setDeleteError("Failed to restore from backup");
+      setDeleteError(
+        error instanceof Error ? error.message : "Failed to restore from backup"
+      );
     }
   };
 

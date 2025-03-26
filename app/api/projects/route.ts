@@ -22,6 +22,9 @@ const validateAuth = (request: NextRequest) => {
   return username === ADMIN_USERNAME && password === ADMIN_PASSWORD;
 };
 
+// Add this line to specify Edge Runtime
+export const runtime = 'edge';
+
 export async function POST(request: NextRequest) {
   // Basic auth check
   if (!validateAuth(request)) {
@@ -120,86 +123,9 @@ export async function DELETE(request: NextRequest) {
     });
   }
 
-  try {
-    // Get the project title from the URL
-    const url = new URL(request.url);
-    const title = url.searchParams.get("title");
-    
-    if (!title) {
-      return new NextResponse(JSON.stringify({ error: "Project title is required" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    // Read the existing projects file
-    const projectsFilePath = path.join(process.cwd(), "data", "projects.ts");
-    const fileContents = fs.readFileSync(projectsFilePath, "utf8");
-    
-    // Parse projects to find and remove the specified one
-    const projectsMatch = fileContents.match(/export const projects: Project\[] = \[([\s\S]*)\];/);
-    if (!projectsMatch) {
-      throw new Error("Could not parse projects file");
-    }
-    
-    // Load the projects array as a string
-    const projectsArrayString = projectsMatch[1];
-    
-    // Split the string by project objects
-    // This is a basic approach that assumes each project starts with '  {'
-    const projectStrings = projectsArrayString.split(/\n\s\s\{/);
-    
-    // Reconstruct without the project to be deleted
-    let updatedProjectsString = "";
-    let projectRemoved = false;
-    
-    for (let i = 0; i < projectStrings.length; i++) {
-      let projectString = projectStrings[i];
-      
-      // Add back the removed '  {' except for the first element
-      if (i > 0) {
-        projectString = '\n  {' + projectString;
-      }
-      
-      // Check if this project contains the title we want to delete
-      const titleRegex = new RegExp(`title:\\s*"${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`, 'i');
-      
-      if (!titleRegex.test(projectString)) {
-        updatedProjectsString += projectString;
-      } else {
-        projectRemoved = true;
-      }
-    }
-    
-    if (!projectRemoved) {
-      return new NextResponse(JSON.stringify({ error: "Project not found" }), {
-        status: 404,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-    
-    // Replace the projects array in the file
-    const updatedFileContents = fileContents.replace(
-      /export const projects: Project\[] = \[([\s\S]*)\];/,
-      `export const projects: Project[] = [${updatedProjectsString}];`
-    );
-    
-    // Write the updated content back to the file
-    fs.writeFileSync(projectsFilePath, updatedFileContents);
-    
-    return new NextResponse(JSON.stringify({
-      success: true,
-      message: `Project '${title}' deleted successfully`
-    }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
-    
-  } catch (error) {
-    console.error("Error deleting project:", error);
-    return new NextResponse(JSON.stringify({ error: "Failed to delete project" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
+  // In Edge runtime, we can't directly use fs, so we need to return an appropriate response
+  return NextResponse.json(
+    { error: "This operation cannot be performed in Edge runtime. Please use a Node.js environment for deletion operations." },
+    { status: 400 }
+  );
 }

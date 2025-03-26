@@ -105,6 +105,18 @@ export default function UploadPage() {
     setUploading(true);
 
     try {
+      // Add edge runtime check
+      const isEdgeRuntime =
+        typeof window !== "undefined" &&
+        window.location.hostname.includes("pages.dev");
+
+      if (isEdgeRuntime) {
+        setError(
+          "Project creation is not available in the deployed environment. Please use the local development environment for this feature."
+        );
+        return;
+      }
+
       // Validate that we have either a file upload or an external URL
       if (!file && !mediaUrl) {
         throw new Error(
