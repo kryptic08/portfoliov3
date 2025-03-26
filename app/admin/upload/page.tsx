@@ -3,6 +3,7 @@ import { useState, FormEvent, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { ProjectCategory } from "@/components/filtered-projects-grid";
+import { Project } from "@/components/projects-grid"; // Add missing Project type import
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { ArrowLeft, Upload, X } from "lucide-react";
