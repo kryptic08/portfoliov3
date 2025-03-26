@@ -453,7 +453,9 @@ export default function FilteredProjectsGrid({
           // Also update filtered projects directly
           setFilteredProjects((prev) =>
             prev.map((p) =>
-              p.title === originalTitle ? { ...p, ...updatedEditForm } : p
+              p.title === originalTitle
+                ? { ...p, ...(updatedEditForm as Project) }
+                : p
             )
           );
           console.log(

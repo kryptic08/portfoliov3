@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   description: "A Computer Science student's small corner of the internet",
   metadataBase: new URL("https://kirbycope.com"),
   keywords:
-    "computer science, albay, bicol, web development, coding, portfolio, animation, design, graphic design, programmer, software engineer, frontend, UI/UX, NextJS, React",
+    "computer science, albay, bicol, web development, coding, portfolio, animation, design, graphic design, programmer, software engineer, frontend, UI/UX, NextJS, React, TailwindCSS, Vercel, Figma, Adobe, Illustrator, Photoshop, After Effects",
   authors: [{ name: "Kirby Cope" }],
   creator: "Kirby Cope",
   publisher: "Kirby Cope",
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
     images: [
       {
         url: "/og-image.png",
-        secureUrl: "https://kirbycope.com/og-image.png",
+        secureUrl: "/og-image.png",
         width: 1200,
         height: 630,
         alt: "Kirby Cope's Portfolio",
@@ -147,10 +147,7 @@ export default function RootLayout({
         />
         <meta property="og:type" content="website" />
         <meta property="og:url" content="https://kirbycope.com" />
-        <meta
-          property="og:image"
-          content="https://kirbycope.com/og-image.png"
-        />
+        <meta property="og:image" content="/og-image.png" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:image:alt" content="Kirby Cope's Portfolio" />
