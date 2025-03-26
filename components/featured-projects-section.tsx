@@ -1,6 +1,6 @@
 import React from "react";
 import { cn } from "@/lib/utils";
-import { ProjectCard } from "@/components/projects-grid"; // Changed import
+import { ProjectCard } from "@/components/projects-grid";
 import { featuredProjects } from "@/data/featured-projects";
 import { SectionHeading } from "@/components/section-heading";
 
