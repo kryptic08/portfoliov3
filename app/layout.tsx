@@ -47,12 +47,11 @@ export const metadata: Metadata = {
     locale: "en_US",
     images: [
       {
-        url: "/og-image.png",
-        secureUrl: "/og-image.png",
+        url: "https://kirbycope.com/og-image.png", // Use absolute URL with domain
         width: 1200,
         height: 630,
         alt: "Kirby Cope's Portfolio",
-        type: "image/png", // Specify image MIME type
+        type: "image/png",
       },
     ],
   },
@@ -60,7 +59,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Kirby Cope's Portfolio",
     description: "A computer science student's small corner of the internet",
-    images: ["/og-image.png"],
+    images: ["https://kirbycope.com/og-image.png"], // Use absolute URL
     creator: "@kirbycope",
   },
   alternates: {
@@ -147,12 +146,24 @@ export default function RootLayout({
         />
         <meta property="og:type" content="website" />
         <meta property="og:url" content="https://kirbycope.com" />
-        <meta property="og:image" content="/og-image.png" />
+        <meta
+          property="og:image"
+          content="https://kirbycope.com/og-image.png"
+        />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:image:alt" content="Kirby Cope's Portfolio" />
         <meta property="og:site_name" content="Kirby Cope Portfolio" />
         <meta property="og:locale" content="en_US" />
+
+        {/* Add Facebook-specific tags */}
+        <meta property="fb:app_id" content="your-fb-app-id" />
+
+        {/* Add WhatsApp and Messenger specific preview tag */}
+        <meta
+          property="og:image:secure_url"
+          content="https://kirbycope.com/og-image.png"
+        />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${jetbrainsMono.variable} font-jetbrains-mono antialiased`}

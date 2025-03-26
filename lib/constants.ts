@@ -1,7 +1,7 @@
 // Admin credentials for basic authentication
 export const AUTH_CREDENTIALS = {
-  username: "admin",
-  password: "admin"
+  username: "editkirbyadmin",
+  password: "thisiteedit@45"
 };
 
 // Default GitHub settings

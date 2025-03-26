@@ -11,6 +11,7 @@ import {
   addClientProject,
   getClientProjects,
   initializeClientStorage,
+  uploadFileToGithub, // Add this import for GitHub uploads
 } from "@/lib/clientStorage";
 import { projects } from "@/data/projects";
 import GitHubTokenInput from "@/components/admin/GitHubTokenInput";
