@@ -15,6 +15,7 @@ import {
 } from "@/lib/clientStorage";
 import { projects } from "@/data/projects";
 import GitHubTokenInput from "@/components/admin/GitHubTokenInput";
+import { AUTH_CREDENTIALS } from "@/lib/constants"; // Add this import
 
 export default function UploadPage() {
   const router = useRouter();
@@ -104,7 +105,10 @@ export default function UploadPage() {
     const formData = new FormData();
     formData.append("file", file);
 
-    const credentials = btoa("admin:admin");
+    // Use the correct credentials from AUTH_CREDENTIALS
+    const credentials = btoa(
+      `${AUTH_CREDENTIALS.username}:${AUTH_CREDENTIALS.password}`
+    );
     const response = await fetch("/api/upload-to-cdn", {
       method: "POST",
       headers: {
@@ -156,7 +160,10 @@ export default function UploadPage() {
             const formData = new FormData();
             formData.append("file", file);
 
-            const credentials = btoa("admin:admin");
+            // Use the correct credentials from AUTH_CREDENTIALS
+            const credentials = btoa(
+              `${AUTH_CREDENTIALS.username}:${AUTH_CREDENTIALS.password}`
+            );
             const response = await fetch("/api/upload-to-cdn", {
               method: "POST",
               headers: {
@@ -217,7 +224,10 @@ export default function UploadPage() {
       }
 
       // Normal server-side API call
-      const credentials = btoa("admin:admin");
+      // Use the correct credentials from AUTH_CREDENTIALS
+      const credentials = btoa(
+        `${AUTH_CREDENTIALS.username}:${AUTH_CREDENTIALS.password}`
+      );
       const response = await fetch("/api/projects", {
         method: "POST",
         headers: {

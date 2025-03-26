@@ -47,11 +47,10 @@ export const metadata: Metadata = {
     locale: "en_US",
     images: [
       {
-        url: "https://kirbycope.com/og-image.png", // Use absolute URL with domain
+        url: "https://kirbycope.com/og-image.png",
         width: 1200,
         height: 630,
         alt: "Kirby Cope's Portfolio",
-        type: "image/png",
       },
     ],
   },
@@ -59,32 +58,28 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Kirby Cope's Portfolio",
     description: "A computer science student's small corner of the internet",
-    images: ["https://kirbycope.com/og-image.png"], // Use absolute URL
+    images: ["https://kirbycope.com/og-image.png"],
     creator: "@kirbycope",
   },
   alternates: {
     canonical: "https://kirbycope.com",
   },
   verification: {
-    google: "verification-code", // Replace with your actual Google verification code if available
+    google: "verification-code", // Replace with your actual Google verification code
   },
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
   return (
     <html lang="en" prefix="og: https://ogp.me/ns#">
       <head>
-        {/* Early loading script - runs before everything else */}
+        {/* Critical Preload & Early CSS */}
         <CriticalPreload />
-
-        {/* Critical preloads with high fetch priority - prioritize first visible assets */}
         <link rel="preload" as="image" href="/BG.png" fetchPriority="high" />
-
-        {/* Preconnect for faster DNS resolution */}
         <link
           rel="preconnect"
           href="https://fonts.googleapis.com"
@@ -95,38 +90,34 @@ export default function RootLayout({
           href="https://fonts.gstatic.com"
           crossOrigin="anonymous"
         />
-
-        {/* Critical inline CSS to avoid render blocking */}
         <style
           dangerouslySetInnerHTML={{
             __html: `
-          body { background-color: #030712; color: white; }
-          .fixed { position: fixed; }
-          .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
-          .bg-gray-950 { background-color: #030712; }
-          .z-\\[100\\] { z-index: 100; }
-          
-          /* Add loading indicator styles */
-          @keyframes pulse {
-            0%, 100% { opacity: 0.6; }
-            50% { opacity: 1; }
-          }
-          .loading-indicator {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            z-index: 1000;
-            animation: pulse 1.5s ease-in-out infinite;
-          }
-          .critical-assets-ready .loading-indicator {
-            display: none;
-          }
-        `,
+              body { background-color: #030712; color: white; }
+              .fixed { position: fixed; }
+              .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+              .bg-gray-950 { background-color: #030712; }
+              .z-[100] { z-index: 100; }
+              @keyframes pulse {
+                0%, 100% { opacity: 0.6; }
+                50% { opacity: 1; }
+              }
+              .loading-indicator {
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                z-index: 1000;
+                animation: pulse 1.5s ease-in-out infinite;
+              }
+              .critical-assets-ready .loading-indicator {
+                display: none;
+              }
+            `,
           }}
         />
 
-        {/* Favicon and manifest - completely removed apple-touch-icon */}
+        {/* Favicons & Manifest */}
         <link rel="icon" href="/favicon.ico" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link
@@ -136,9 +127,8 @@ export default function RootLayout({
           href="/favicon-96x96.png"
         />
         <link rel="manifest" href="/manifest.webmanifest" />
-        <link rel="manifest" href="/manifest.json" />
 
-        {/* Add explicit OG meta tags to ensure maximum compatibility */}
+        {/* Open Graph Meta Tags */}
         <meta property="og:title" content="Kirby Cope's Portfolio" />
         <meta
           property="og:description"
@@ -155,11 +145,6 @@ export default function RootLayout({
         <meta property="og:image:alt" content="Kirby Cope's Portfolio" />
         <meta property="og:site_name" content="Kirby Cope Portfolio" />
         <meta property="og:locale" content="en_US" />
-
-        {/* Add Facebook-specific tags */}
-        <meta property="fb:app_id" content="your-fb-app-id" />
-
-        {/* Add WhatsApp and Messenger specific preview tag */}
         <meta
           property="og:image:secure_url"
           content="https://kirbycope.com/og-image.png"
@@ -168,10 +153,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${jetbrainsMono.variable} font-jetbrains-mono antialiased`}
       >
-        {/* Fast loading screen that shows immediately */}
         <LoadingScreen />
-
-        {/* Legacy loading indicator now hidden by default */}
         <div className="loading-indicator" style={{ display: "none" }}>
           <svg
             width="38"
@@ -197,7 +179,6 @@ export default function RootLayout({
             </g>
           </svg>
         </div>
-
         <PerformanceOptimizer />
         {children}
       </body>
