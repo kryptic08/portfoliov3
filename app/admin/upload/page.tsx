@@ -13,7 +13,7 @@ import {
   initializeClientStorage,
   uploadFileToGithub, // Add this import for GitHub uploads
 } from "@/lib/clientStorage";
-import { projects } from "@/data/projects";
+import { getProjects } from "@/data/projects"; // Import getProjects instead of 'projects'
 import GitHubTokenInput from "@/components/admin/GitHubTokenInput";
 import { AUTH_CREDENTIALS } from "@/lib/constants"; // Add this import
 
@@ -73,6 +73,16 @@ export default function UploadPage() {
       router.push("/projects");
     }
   }, [isAdmin, isCheckingAdmin, router]);
+
+  // Fetch projects data
+  useEffect(() => {
+    async function fetchProjects() {
+      const projectsData = await getProjects();
+      // Use projectsData as needed
+    }
+
+    fetchProjects();
+  }, []);
 
   // Handle media file selection
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {

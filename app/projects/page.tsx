@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import FilteredProjectsGrid from "@/components/filtered-projects-grid";
-import { projects } from "@/data/projects";
+import { getProjects } from "@/data/projects";
 import PageTransition from "@/components/page-transition";
 import { NavbarMenu } from "@/components/ui/navbar-menu";
 import { JetBrains_Mono } from "next/font/google";
@@ -21,6 +21,7 @@ export default function ProjectsPage() {
   const [navbarVisible, setNavbarVisible] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isAdminMode, setIsAdminMode] = useState(false);
+  const [initialProjects, setInitialProjects] = useState([]);
 
   // Function to handle transition completion
   const handleTransitionComplete = () => {
@@ -31,6 +32,16 @@ export default function ProjectsPage() {
       setContentVisible(true);
     }, 300);
   };
+
+  // Add useEffect to fetch projects if needed
+  useEffect(() => {
+    async function loadInitialProjects() {
+      const projectData = await getProjects();
+      setInitialProjects(projectData);
+    }
+
+    loadInitialProjects();
+  }, []);
 
   return (
     <main
@@ -80,7 +91,7 @@ export default function ProjectsPage() {
                 )}
 
                 <FilteredProjectsGrid
-                  projects={projects}
+                  projects={initialProjects}
                   initialSidebarState={sidebarCollapsed}
                   onSidebarStateChange={setSidebarCollapsed}
                 />

@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { projects } from "@/data/projects";
+import { 
+  getProjects, 
+  getFeaturedProjects,
+  // other functions as needed 
+} from "@/data/projects";
 import { AUTH_CREDENTIALS } from "@/lib/constants";
 
 // Basic authentication credentials
@@ -24,9 +28,21 @@ const validateAuth = (request: NextRequest) => {
 export const runtime = 'edge';
 
 // Handle GET requests to fetch projects
-export async function GET() {
-  // Return the projects directly from the data module
-  return NextResponse.json({ projects });
+export async function GET(request: Request) {
+  try {
+    // Get the actual projects data from the database
+    const projectsData = await getProjects();
+    
+    return NextResponse.json({ 
+      success: true, 
+      projects: projectsData 
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { success: false, error: "Failed to fetch projects" },
+      { status: 500 }
+    );
+  }
 }
 
 // Handle DELETE requests to remove a project
