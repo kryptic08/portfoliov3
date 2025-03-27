@@ -29,7 +29,7 @@ import {
 import CircularText from "@/components/CircularText/CircularText";
 import DecryptedText from "@/components/DecryptedText/DecryptedText";
 import ProjectsGrid from "@/components/projects-grid";
-import { projects } from "@/data/projects";
+import { getProjects } from "@/data/projects";
 import { featuredProjects } from "@/data/featured-projects";
 import Footer from "@/components/Footer";
 import SkillsCards from "@/components/ui/skills-cards";
@@ -53,6 +53,7 @@ export default function Home() {
   const [assetsReady, setAssetsReady] = useState(false);
   const [startIntro, setStartIntro] = useState(false);
   const [navbarHeight, setNavbarHeight] = useState(70); // Default height in pixels
+  const [initialProjects, setInitialProjects] = useState([]);
 
   // Check if critical assets are loaded before starting intro
   useEffect(() => {
@@ -114,6 +115,16 @@ export default function Home() {
       };
     }
   }, [introComplete]);
+
+  // Initialize with empty array, then fetch projects
+  useEffect(() => {
+    async function loadInitialProjects() {
+      const projectData = await getProjects();
+      setInitialProjects(projectData);
+    }
+
+    loadInitialProjects();
+  }, []);
 
   return (
     <main
