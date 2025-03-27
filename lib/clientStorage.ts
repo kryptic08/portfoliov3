@@ -36,6 +36,55 @@ export function saveClientProjects(projects: Project[]): boolean {
 }
 
 /**
+ * Fixes image URLs for proper display
+ */
+function fixImageUrl(url: string | undefined | null): string | undefined {
+  if (!url) return undefined;
+  
+  // Handle kirbycope URLs specially
+  if (url.includes("kirbycope")) {
+    // If it's just a filename, add the full domain
+    if (!url.includes("://") && !url.startsWith("/")) {
+      return `https://video.kirbycope.com/${url.replace(/^.*[\/\\]/, '')}`;
+    }
+    
+    // If it's a kirbycope URL but missing https, add it
+    if (url.includes("video.kirbycope.com") && !url.startsWith("http")) {
+      return `https://${url}`;
+    }
+  }
+  
+  // Handle local public directory paths
+  if (url.startsWith('/')) {
+    return url; // Keep relative paths as they are
+  }
+  
+  // Already has protocol
+  if (url.startsWith('http://') || url.startsWith('https://')) {
+    // If it's a GitHub blob URL, convert to raw
+    if (url.includes('github.com') && url.includes('/blob/')) {
+      return url.replace('github.com', 'raw.githubusercontent.com').replace('/blob/', '/');
+    }
+    return url;
+  }
+  
+  // Is a data URL
+  if (url.startsWith('data:')) return url;
+  
+  // Protocol-relative URL
+  if (url.startsWith('//')) return `https:${url}`;
+  
+  // If it looks like a path without a leading slash 
+  // (no dots or common domain identifiers)
+  if (!url.includes('.') && !url.includes('://')) {
+    return `/${url}`;
+  }
+  
+  // No protocol
+  return `https://${url}`;
+}
+
+/**
  * Adds a new project to localStorage
  */
 export function addClientProject(project: Project): boolean {
@@ -46,7 +95,31 @@ export function addClientProject(project: Project): boolean {
     return false;
   }
   
-  projects.push(project);
+  // Ensure both forms of liveDemo field are present
+  const newProject = { ...project };
+  
+  // Copy between fields to ensure consistency
+  if (newProject.liveDemo && !newProject.live_demo) {
+    newProject.live_demo = newProject.liveDemo;
+  } else if (newProject.live_demo && !newProject.liveDemo) {
+    newProject.liveDemo = newProject.live_demo;
+  }
+  
+  // Fix image and video URLs
+  if (newProject.image) {
+    newProject.image = fixImageUrl(newProject.image);
+  }
+  
+  if (newProject.video) {
+    newProject.video = fixImageUrl(newProject.video);
+  }
+  
+  // Add created_at timestamp if not present
+  if (!newProject.created_at) {
+    newProject.created_at = new Date().toISOString();
+  }
+  
+  projects.push(newProject);
   return saveClientProjects(projects);
 }
 
@@ -114,17 +187,35 @@ export function initializeClientStorage(serverProjects: Project[]): void {
 }
 
 /**
- * Uploads a file to GitHub from client-side
- * This function can be used as a fallback when the server-side upload fails
+ * Uploads a file to GitHub from client-side with progress tracking
+ * @param file The file to upload
+ * @param authToken GitHub personal access token
+ * @param onProgress Optional callback for upload progress (0-1)
+ * @returns URL to the uploaded file or null if upload failed
  */
-export async function uploadFileToGithub(file: File, authToken: string): Promise<string | null> {
+export async function uploadFileToGithub(
+  file: File, 
+  authToken: string, 
+  onProgress?: (progress: number) => void
+): Promise<string> {
   if (typeof window === 'undefined') return null;
   
+  // Check file size - GitHub API has a 100MB limit, but we should stay well below that
+  const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
+  if (file.size > MAX_FILE_SIZE) {
+    throw new Error(`File is too large (${(file.size / (1024 * 1024)).toFixed(2)}MB). Maximum size is 50MB.`);
+  }
+  
   try {
-    // Generate a unique filename
-    const timestamp = new Date().getTime();
-    const safeFileName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
-    const uniqueFileName = `${timestamp}-${safeFileName}`;
+    // Call progress callback with initial value
+    if (onProgress) onProgress(0.1);
+    
+    // DEBUG: Log the token info and first/last chars
+    const tokenLength = authToken.length;
+    if (tokenLength < 10) {
+      throw new Error("GitHub token is too short to be valid");
+    }
+    console.log(`GitHub token received (${tokenLength} chars): ${authToken.substring(0, 4)}...${authToken.substring(tokenLength-4)}`);
     
     // Read the file as base64
     const fileArrayBuffer = await file.arrayBuffer();
@@ -133,51 +224,220 @@ export async function uploadFileToGithub(file: File, authToken: string): Promise
         .reduce((data, byte) => data + String.fromCharCode(byte), '')
     );
     
-    // Determine file path based on type
+    // Update progress - file converted to base64
+    if (onProgress) onProgress(0.4);
+    
+    // Get file info and create unique safe filename
     const fileExtension = file.name.split('.').pop()?.toLowerCase() || '';
-    const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(fileExtension);
-    const isVideo = ['mp4', 'webm', 'mov'].includes(fileExtension);
+    const fileName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_'); // Sanitize filename
     
-    const filePath = isImage ? `images/${uniqueFileName}` : 
-                     isVideo ? `videos/${uniqueFileName}` : 
-                     `files/${uniqueFileName}`;
+    // Add a timestamp to ensure uniqueness
+    const timestamp = new Date().getTime();
+    const uniqueFileName = `${timestamp}_${fileName}`;
     
-    // GitHub repository information
-    const GITHUB_REPO_OWNER = "kryptic08";
-    const GITHUB_REPO_NAME = "videoreposite";
-    const GITHUB_REPO_BRANCH = "main";
+    // More comprehensive filetype detection
+    const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'avif', 'bmp', 'tiff'].includes(fileExtension);
+    const isVideo = ['mp4', 'webm', 'mov', 'avi', 'mkv', 'm4v'].includes(fileExtension);
+    const contentType = isImage ? 'image' : isVideo ? 'video' : 'file';
     
-    // Create GitHub API request
-    const response = await fetch(
-      `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents/${filePath}`,
-      {
-        method: 'PUT',
-        headers: {
-          'Authorization': `token ${authToken}`,
-          'Content-Type': 'application/json',
-          'Accept': 'application/vnd.github.v3+json',
-        },
-        body: JSON.stringify({
-          message: `Upload ${isImage ? 'image' : isVideo ? 'video' : 'file'}: ${uniqueFileName}`,
-          content: fileContent,
-          branch: GITHUB_REPO_BRANCH
-        })
+    // Add some metadata for better debugging
+    const commitMessage = `Upload ${contentType}: ${file.name} (${(file.size / (1024 * 1024)).toFixed(2)}MB)`;
+    
+    // Define repository options to try
+    const repoOptions = [
+      // Primary repository - the one specified by the user
+      { owner: "kryptic08", name: "videoreposite", branch: "main" },
+      // Fallbacks in case the primary fails
+      { owner: "kirbycope", name: "videoreposite", branch: "main" },
+      { owner: "kirbycope", name: "video-cdn", branch: "main" }
+    ];
+    
+    let successfulUpload = false;
+    let uploadResult;
+    let lastError;
+    let attempts = 0;
+    let usedRepo = null;
+    
+    // Try each repository until one works
+    for (const repo of repoOptions) {
+      attempts++;
+      try {
+        console.log(`Attempt ${attempts}: Uploading to ${repo.owner}/${repo.name}...`);
+        
+        // Create a folder structure including the file type
+        const folderPath = isImage ? 'images/' : isVideo ? 'videos/' : 'files/';
+        const filePath = `${folderPath}${uniqueFileName}`;
+        
+        console.log(`File will be stored at: ${filePath}`);
+        
+        // First check if the repository exists at all
+        const repoCheckResponse = await fetch(
+          `https://api.github.com/repos/${repo.owner}/${repo.name}`,
+          {
+            method: 'GET',
+            headers: {
+              'Authorization': `token ${authToken}`,
+              'Accept': 'application/vnd.github.v3+json',
+            }
+          }
+        );
+        
+        if (!repoCheckResponse.ok) {
+          const errorData = await repoCheckResponse.json();
+          console.error(`Repository check failed for ${repo.owner}/${repo.name}:`, errorData);
+          lastError = {
+            message: `Repository not found: ${repo.owner}/${repo.name}`,
+            details: errorData
+          };
+          continue; // Try next repository
+        }
+        
+        console.log(`Repository ${repo.owner}/${repo.name} exists and is accessible`);
+        
+        // Update progress - about to send to GitHub
+        if (onProgress) onProgress(0.6);
+        
+        const apiUrl = `https://api.github.com/repos/${repo.owner}/${repo.name}/contents/${filePath}`;
+        console.log(`Making GitHub API request to: ${apiUrl}`);
+        
+        const uploadResponse = await fetch(
+          apiUrl,
+          {
+            method: 'PUT',
+            headers: {
+              'Authorization': `token ${authToken}`,
+              'Content-Type': 'application/json',
+              'Accept': 'application/vnd.github.v3+json',
+            },
+            body: JSON.stringify({
+              message: commitMessage,
+              content: fileContent,
+              branch: repo.branch
+            })
+          }
+        );
+        
+        if (!uploadResponse.ok) {
+          const errorText = await uploadResponse.text();
+          let errorData;
+          try {
+            errorData = JSON.parse(errorText);
+          } catch (e) {
+            // If not JSON, use text as is
+            errorData = { message: errorText };
+          }
+          
+          console.error(`GitHub API error (${repo.owner}/${repo.name}):`, 
+                       uploadResponse.status, uploadResponse.statusText, errorData);
+          
+          lastError = {
+            status: uploadResponse.status,
+            statusText: uploadResponse.statusText,
+            message: errorData.message || "Unknown error",
+            details: errorData
+          };
+          
+          if (uploadResponse.status === 401) {
+            throw new Error("GitHub token is invalid or expired");
+          }
+          
+          continue; // Try the next repository
+        }
+        
+        // Parse response data
+        const responseText = await uploadResponse.text();
+        let data;
+        try {
+          data = JSON.parse(responseText);
+        } catch (e) {
+          console.error("Failed to parse response as JSON:", responseText);
+          lastError = { message: "Failed to parse response" };
+          continue;
+        }
+        
+        // If we got here, upload was successful
+        console.log(`GitHub upload successful to ${repo.owner}/${repo.name}:`, data);
+        uploadResult = data;
+        successfulUpload = true;
+        usedRepo = repo;
+        break; // Exit the loop on success
+      } catch (repoError) {
+        console.error(`Error with ${repo.owner}/${repo.name}:`, repoError);
+        lastError = repoError;
       }
-    );
-    
-    if (!response.ok) {
-      throw new Error(`GitHub API error: ${response.status}`);
     }
     
-    const data = await response.json();
+    // If all uploads failed, create a useful error message with all the details
+    if (!successfulUpload) {
+      const errorMessage = lastError?.message || "Unknown upload error";
+      const errorDetails = lastError?.details ? JSON.stringify(lastError.details) : "";
+      throw new Error(`GitHub upload failed after ${attempts} attempts: ${errorMessage} ${errorDetails}`);
+    }
     
-    // Return the raw file URL
-    return `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/${GITHUB_REPO_BRANCH}/${filePath}`;
+    // Final progress update - upload complete
+    if (onProgress) onProgress(1);
     
+    // For videos, always use the custom kirbycope domain
+    if (isVideo) {
+      const videoUrl = `https://video.kirbycope.com/${uniqueFileName}`;
+      console.log(`Using custom video domain: ${videoUrl}`);
+      
+      // Add metadata for project creation
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(`upload_metadata_${uniqueFileName}`, JSON.stringify({
+          timestamp: Date.now(),
+          repository: usedRepo,
+          size: file.size,
+          type: contentType,
+          originalFilename: file.name,
+          githubUrl: uploadResult.content.download_url,
+          customUrl: videoUrl,
+          is_kirbycope_media: true
+        }));
+      }
+      
+      return videoUrl;
+    }
+    
+    // For images, update info for project creation
+    if (isImage && typeof window !== 'undefined') {
+      window.localStorage.setItem(`upload_metadata_${uniqueFileName}`, JSON.stringify({
+        timestamp: Date.now(),
+        repository: usedRepo,
+        size: file.size,
+        type: contentType,
+        originalFilename: file.name,
+        githubUrl: uploadResult.content.download_url,
+        is_github_media: true,
+        media_repo_owner: usedRepo.owner,
+        media_repo_name: usedRepo.name,
+        media_repo_branch: usedRepo.branch
+      }));
+    }
+    
+    // For other files, return the GitHub URL
+    return uploadResult.content.download_url;
   } catch (error) {
     console.error("Error uploading file to GitHub:", error);
-    return null;
+    
+    // Create a useful error for the calling code
+    if (error instanceof Error) {
+      throw error; // Re-throw the original error if it's already an Error object
+    } else {
+      // Convert other types to Error
+      throw new Error(`GitHub upload failed: ${JSON.stringify(error)}`);
+    }
   }
+}
+
+// Helper function to convert File to base64
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = error => reject(error);
+  });
 }
 
 /**
@@ -223,4 +483,78 @@ export function importProjectsFromJson(jsonData: string): number {
     console.error("Error importing projects:", error);
     throw new Error("Failed to import projects: Invalid data format");
   }
+}
+
+/**
+ * Gets projects that need to be synced to the server
+ */
+export function getPendingSyncProjects(): Project[] {
+  const projects = getClientProjects();
+  return projects.filter(p => (p as any).pendingSync === true);
+}
+
+/**
+ * Marks a project as synced in client storage
+ */
+export function markProjectSynced(projectId: number | string): boolean {
+  const projects = getClientProjects();
+  let found = false;
+  
+  const updatedProjects = projects.map(project => {
+    if ((project.id && project.id === projectId) || project.title === projectId) {
+      found = true;
+      return { ...project, pendingSync: false };
+    }
+    return project;
+  });
+  
+  if (!found) return false;
+  
+  return saveClientProjects(updatedProjects);
+}
+
+/**
+ * Normalizes a URL to ensure it has a proper protocol, with special handling for kirbycope URLs
+ */
+export function normalizeUrl(url: string): string {
+  if (!url) return url;
+  
+  // Handle kirbycope URLs specially
+  if (url.includes("kirbycope")) {
+    // Extract just the filename
+    const filename = url.split('/').pop() || url;
+    
+    // If it doesn't have the proper domain, add it
+    if (!url.includes("video.kirbycope.com")) {
+      return `https://video.kirbycope.com/${filename}`;
+    }
+    
+    // If it has the proper domain but no protocol
+    if (url.includes("video.kirbycope.com") && !url.startsWith("http")) {
+      return `https://${url}`;
+    }
+  }
+  
+  // Local paths stay as they are
+  if (url.startsWith('/') && !url.startsWith('//')) {
+    return url;
+  }
+  
+  // Data URLs stay as they are
+  if (url.startsWith('data:')) return url;
+  
+  // Add https for protocol-relative URLs
+  if (url.startsWith('//')) return `https:${url}`;
+  
+  // Add https:// for URLs without protocol
+  if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    return `https://${url}`;
+  }
+  
+  // Convert GitHub blob URLs to raw URLs for direct image access
+  if (url.includes('github.com') && url.includes('/blob/')) {
+    return url.replace('github.com', 'raw.githubusercontent.com').replace('/blob/', '/');
+  }
+  
+  return url;
 }

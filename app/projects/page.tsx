@@ -7,10 +7,11 @@ import { NavbarMenu } from "@/components/ui/navbar-menu";
 import { JetBrains_Mono } from "next/font/google";
 import { motion } from "framer-motion";
 import { GlowingButton } from "@/components/ui/glowing-button";
-import { ArrowUpCircleIcon } from "lucide-react";
+import { ArrowUpCircleIcon, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import DatabaseDebug from "@/components/db-debug";
-import { Project } from "@/components/projects-grid"; // Add this import for the Project type
+import { Project } from "@/components/projects-grid";
+import SyncProjectsButton from "@/components/SyncProjectsButton";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -22,7 +23,9 @@ export default function ProjectsPage() {
   const [navbarVisible, setNavbarVisible] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isAdminMode, setIsAdminMode] = useState(false);
-  const [initialProjects, setInitialProjects] = useState<Project[]>([]); // Properly type this state variable
+  const [initialProjects, setInitialProjects] = useState<Project[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Function to handle transition completion
   const handleTransitionComplete = () => {
@@ -34,43 +37,109 @@ export default function ProjectsPage() {
     }, 300);
   };
 
-  // Add useEffect to fetch projects if needed
+  // Check for admin mode - Add debugging to see what's happening
+  useEffect(() => {
+    try {
+      const adminStatus = sessionStorage.getItem("isAdminMode") === "true";
+      console.log("Projects page - Admin mode set to:", adminStatus);
+      setIsAdminMode(adminStatus);
+    } catch (e) {
+      console.error("Failed to check admin status:", e);
+    }
+  }, []);
+
+  // Add useEffect with better error handling to fetch projects
   useEffect(() => {
     async function loadInitialProjects() {
-      const projectData = await getProjects();
-      setInitialProjects(projectData);
+      setIsLoading(true);
+      setLoadError(null);
+
+      try {
+        if (isAdminMode) console.log("🔍 Fetching projects for main page...");
+        const projectData = await getProjects();
+
+        // Log to help debug
+        if (isAdminMode) {
+          console.log(`📋 Fetched ${projectData.length} projects`);
+          if (projectData.length > 0) {
+            console.log("First project sample:", {
+              id: projectData[0].id,
+              title: projectData[0].title,
+              hasImage: !!projectData[0].image,
+              hasTags:
+                Array.isArray(projectData[0].tags) &&
+                projectData[0].tags.length > 0,
+            });
+          }
+        }
+
+        setInitialProjects(projectData);
+
+        // Also save to client storage as backup
+        try {
+          const { initializeClientStorage } = await import(
+            "@/lib/clientStorage"
+          );
+          initializeClientStorage(projectData);
+          if (isAdminMode)
+            console.log("✅ Projects saved to client storage as backup");
+        } catch (storageError) {
+          console.warn("⚠️ Couldn't save to client storage:", storageError);
+        }
+      } catch (error) {
+        console.error("❌ Error loading projects:", error);
+        setLoadError(
+          "Failed to load projects. Please try refreshing the page."
+        );
+
+        // Try to load from client storage as fallback
+        try {
+          const { getClientProjects } = await import("@/lib/clientStorage");
+          const clientProjects = getClientProjects();
+          if (clientProjects.length > 0) {
+            if (isAdminMode) {
+              console.log(
+                `⚠️ Using ${clientProjects.length} projects from client storage as fallback`
+              );
+            }
+            setInitialProjects(clientProjects);
+            setLoadError("Using cached projects. Some data may be outdated.");
+          }
+        } catch (clientError) {
+          console.error("❌ Failed to load from client storage:", clientError);
+        }
+      } finally {
+        setIsLoading(false);
+      }
     }
 
     loadInitialProjects();
-  }, []);
+  }, [isAdminMode]);
 
   return (
     <main
       className={`${jetbrains.className} relative min-h-screen w-full bg-gray-950 flex flex-col scrollbar-hide overflow-x-hidden`}
     >
-      <div className="container mx-auto">
-        {/* Remove debug component */}
+      {/* Fixed navbar at top */}
+      <motion.div
+        className="fixed top-0 left-0 right-0 w-full py-4 px-5 sm:px-10 z-50 bg-gray-950/80 backdrop-blur-md border-b border-white/10 shadow-md"
+        initial={{ y: -100, opacity: 0 }}
+        animate={{
+          y: navbarVisible ? 0 : -100,
+          opacity: navbarVisible ? 1 : 0,
+        }}
+        transition={{
+          duration: 0.5,
+          ease: [0.25, 0.46, 0.45, 0.94],
+        }}
+      >
+        <NavbarMenu />
+      </motion.div>
 
-        {/* Page Transition Animation */}
+      {/* Main content with proper spacing and z-index */}
+      <div className="container mx-auto">
         <PageTransition onComplete={handleTransitionComplete} />
 
-        {/* Animated Navbar */}
-        <motion.div
-          className="fixed top-0 left-0 right-0 w-full py-4 px-5 sm:px-10 z-50 bg-gray-950/80 backdrop-blur-md border-b border-white/10 shadow-md"
-          initial={{ y: -100, opacity: 0 }}
-          animate={{
-            y: navbarVisible ? 0 : -100,
-            opacity: navbarVisible ? 1 : 0,
-          }}
-          transition={{
-            duration: 0.5,
-            ease: [0.25, 0.46, 0.45, 0.94],
-          }}
-        >
-          <NavbarMenu />
-        </motion.div>
-
-        {/* Content area */}
         <div id="top" className="flex-1">
           <div
             className={`transition-opacity duration-500 ${
@@ -84,18 +153,40 @@ export default function ProjectsPage() {
                   contentVisible ? "opacity-100" : "opacity-0"
                 )}
               >
-                {/* Toggleable diagnostics panel */}
+                {/* Debug panel with proper spacing and z-index */}
                 {isAdminMode && (
-                  <div className="mb-4 mt-20">
+                  <div className="pt-24 pb-4 relative z-10">
                     <DatabaseDebug />
                   </div>
                 )}
 
-                <FilteredProjectsGrid
-                  projects={initialProjects}
-                  initialSidebarState={sidebarCollapsed}
-                  onSidebarStateChange={setSidebarCollapsed}
-                />
+                {/* Error message with adjusted spacing */}
+                {loadError && (
+                  <div className="mt-4 mb-4 bg-amber-900/30 border border-amber-500/30 p-4 rounded-lg flex items-start gap-3">
+                    <AlertTriangle className="text-amber-400 h-5 w-5 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <h3 className="text-amber-300 font-medium">
+                        Loading Issue
+                      </h3>
+                      <p className="text-amber-200 text-sm">{loadError}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Projects grid */}
+                <div className="relative">
+                  {isLoading ? (
+                    <div className="flex justify-center items-center min-h-[50vh]">
+                      <div className="animate-spin rounded-full h-16 w-16 border-4 border-gray-700 border-t-blue-500"></div>
+                    </div>
+                  ) : (
+                    <FilteredProjectsGrid
+                      projects={initialProjects}
+                      initialSidebarState={sidebarCollapsed}
+                      onSidebarStateChange={setSidebarCollapsed}
+                    />
+                  )}
+                </div>
 
                 {/* Back to top button */}
                 <div className="fixed bottom-5 right-5 z-40">
@@ -109,6 +200,9 @@ export default function ProjectsPage() {
                     blur={0}
                   />
                 </div>
+
+                {/* Add the sync button */}
+                <SyncProjectsButton />
               </div>
             )}
           </div>

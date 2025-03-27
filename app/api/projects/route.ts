@@ -1,45 +1,216 @@
 import { NextRequest, NextResponse } from "next/server";
-import { 
-  getProjects, 
-  getFeaturedProjects,
-  // other functions as needed 
-} from "@/data/projects";
 import { AUTH_CREDENTIALS } from "@/lib/constants";
+import { supabase } from "@/data/projects";
 
-// Basic authentication credentials
-const ADMIN_USERNAME = AUTH_CREDENTIALS.username;
-const ADMIN_PASSWORD = AUTH_CREDENTIALS.password;
+/**
+ * Basic authentication middleware
+ */
+function validateAuth(request: NextRequest): boolean {
+  const authHeader = request.headers.get("Authorization");
+  if (!authHeader) return false;
 
-// Helper function to validate authentication
-const validateAuth = (request: NextRequest) => {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader) {
+  const base64Credentials = authHeader.split(" ")[1];
+  if (!base64Credentials) return false;
+
+  try {
+    const credentials = atob(base64Credentials);
+    const [username, password] = credentials.split(":");
+
+    return (
+      username === AUTH_CREDENTIALS.username &&
+      password === AUTH_CREDENTIALS.password
+    );
+  } catch (e) {
+    console.error("Auth validation error:", e);
     return false;
   }
+}
 
-  const encodedCredentials = authHeader.split(" ")[1];
-  const decodedCredentials = Buffer.from(encodedCredentials, "base64").toString("utf-8");
-  const [username, password] = decodedCredentials.split(":");
-
-  return username === ADMIN_USERNAME && password === ADMIN_PASSWORD;
-};
-
-// Specify Edge Runtime
-export const runtime = 'edge';
-
-// Handle GET requests to fetch projects
-export async function GET(request: Request) {
+/**
+ * GET handler for projects
+ */
+export async function GET() {
   try {
-    // Get the actual projects data from the database
-    const projectsData = await getProjects();
-    
-    return NextResponse.json({ 
-      success: true, 
-      projects: projectsData 
-    });
-  } catch (error) {
+    const { data, error } = await supabase
+      .from("projects")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Error fetching projects:", error);
+      return NextResponse.json(
+        { error: `Database error: ${error.message}` },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({ data });
+  } catch (e) {
+    console.error("Server error:", e);
     return NextResponse.json(
-      { success: false, error: "Failed to fetch projects" },
+      { error: "Server error. Check console for details." },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * Helper function to ensure all required columns exist
+ */
+async function ensureRequiredColumns() {
+  try {
+    // Execute SQL via RPC to create missing columns if they don't exist
+    const { error } = await supabase.rpc('ensure_columns');
+    
+    if (error) {
+      console.log("Falling back to direct column check...");
+      
+      // Alternative method: Check if columns exist and create them one by one
+      const { data } = await supabase.from("projects").select("*").limit(1);
+      
+      // Check if we can access the data structure
+      if (data && data.length > 0) {
+        const columns = Object.keys(data[0]);
+        console.log("Available columns:", columns);
+        
+        // If is_github_media doesn't exist, we'll create a minimal version
+        const hasGithubMedia = columns.includes('is_github_media');
+        const hasKirbycopeMedia = columns.includes('is_kirbycope_media');
+        
+        if (!hasGithubMedia || !hasKirbycopeMedia) {
+          console.log("Missing required columns. Using minimal data structures...");
+        }
+      }
+    }
+  } catch (e) {
+    console.error("Error checking columns:", e);
+  }
+}
+
+/**
+ * POST handler for creating a new project
+ */
+export async function POST(request: NextRequest) {
+  // Authenticate request
+  const authHeader = request.headers.get("authorization");
+  const expectedAuth = `Basic ${btoa(
+    `${AUTH_CREDENTIALS.username}:${AUTH_CREDENTIALS.password}`
+  )}`;
+
+  if (authHeader !== expectedAuth) {
+    console.error("Unauthorized access attempt");
+    return NextResponse.json(
+      { error: "Unauthorized" },
+      { status: 401 }
+    );
+  }
+
+  try {
+    // Call the helper function to ensure columns exist
+    await ensureRequiredColumns();
+    
+    // Parse request body
+    const project = await request.json();
+    
+    // Log the payload to help with debugging
+    console.log("Received project payload:", JSON.stringify(project));
+
+    // Validate required fields
+    if (!project.title || !project.title.trim()) {
+      return NextResponse.json(
+        { error: "Title is required" },
+        { status: 422 }
+      );
+    }
+
+    if (!project.description || !project.description.trim()) {
+      return NextResponse.json(
+        { error: "Description is required" },
+        { status: 422 }
+      );
+    }
+
+    // Check that we have at least one media type
+    if (!project.image && !project.video) {
+      return NextResponse.json(
+        { error: "Either image or video is required" },
+        { status: 422 }
+      );
+    }
+
+    // Ensure technologies is an array
+    if (project.technologies && !Array.isArray(project.technologies)) {
+      try {
+        project.technologies = JSON.parse(project.technologies);
+      } catch (e) {
+        project.technologies = project.technologies.split(',').map((t: string) => t.trim());
+      }
+    }
+
+    // Ensure tags is an array
+    if (project.tags && !Array.isArray(project.tags)) {
+      try {
+        project.tags = JSON.parse(project.tags);
+      } catch (e) {
+        project.tags = project.tags.split(',').map((t: string) => t.trim());
+      }
+    }
+
+    // Create two versions of the data - one with just the essential fields,
+    // and one with all the extended fields
+    const essentialData = {
+      title: project.title,
+      description: project.description,
+      technologies: project.technologies || [],
+      tags: project.tags || [],
+      image: project.image || null,
+      video: project.video || null,
+      github: project.github || null,
+      liveDemo: project.liveDemo || project.live_demo || null,
+      live_demo: project.liveDemo || project.live_demo || null,
+      featured: project.featured || false,
+      created_at: project.created_at || new Date().toISOString()
+    };
+    
+    // First try to insert with just essential fields
+    console.log("Sending essential data to Supabase:", essentialData);
+    const { data: essentialResult, error: essentialError } = await supabase
+      .from("projects")
+      .insert([essentialData])
+      .select();
+      
+    if (!essentialError) {
+      console.log("Project created successfully with essential fields");
+      // Success with just essential fields
+      return NextResponse.json({
+        data: essentialResult[0],
+        message: "Project added successfully (essential fields)"
+      });
+    }
+    
+    // If we get here, there was an error with the essential fields insert
+    console.error("Error inserting essential fields:", essentialError);
+    
+    // If duplicate title error, return that
+    if (essentialError.code === '23505') {
+      return NextResponse.json(
+        { error: "A project with this title already exists" },
+        { status: 409 }
+      );
+    }
+    
+    // If any other error, try to be very specific about the issue
+    return NextResponse.json(
+      { 
+        error: `Database error (${essentialError.code}): ${essentialError.message}`,
+        details: "Please go to Supabase SQL Editor and run the schema fix SQL script"
+      },
+      { status: 500 }
+    );
+  } catch (e) {
+    console.error("Server error:", e);
+    return NextResponse.json(
+      { error: "Server error. Check console for details." },
       { status: 500 }
     );
   }
@@ -78,33 +249,75 @@ export async function DELETE(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+/**
+ * Normalizes kirbycope URLs
+ */
+function normalizeKirbycopeUrl(url: string): string {
+  if (!url) return url;
+  
+  // If it's just a filename, add the full domain
+  if (!url.includes("://") && !url.startsWith("/") && url.includes("kirbycope")) {
+    return `https://video.kirbycope.com/${url.replace(/^.*[\/\\]/, '')}`;
+  }
+  
+  // If it has video.kirbycope.com but missing https
+  if (url.includes("video.kirbycope.com") && !url.startsWith("http")) {
+    return `https://${url}`;
+  }
+  
+  return url;
+}
+
+/**
+ * PUT handler to update an existing project
+ */
+export async function PUT(request: NextRequest) {
   // Basic auth check
   if (!validateAuth(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
-    // Extract the project data from the request body
-    const projectData = await request.json();
+    const body = await request.json();
     
-    if (!projectData.title || !projectData.description) {
-      return NextResponse.json({ error: "Project title and description are required" }, { status: 400 });
+    if (!body.id) {
+      return NextResponse.json(
+        { error: "Project ID is required" },
+        { status: 400 }
+      );
+    }
+    
+    // Handle kirbycope URLs
+    if ((body.image && body.image.includes('kirbycope')) || 
+        (body.video && body.video.includes('kirbycope'))) {
+      
+      // Set the kirbycope flag
+      body.is_kirbycope_media = true;
+      
+      // Normalize the URLs
+      if (body.image && body.image.includes('kirbycope')) {
+        body.image = normalizeKirbycopeUrl(body.image);
+      }
+      
+      if (body.video && body.video.includes('kirbycope')) {
+        body.video = normalizeKirbycopeUrl(body.video);
+      }
+    }
+    
+    // Process GitHub media if needed
+    // ...existing GitHub metadata code...
+
+    const success = await updateProject(body.id, body);
+
+    if (!success) {
+      return NextResponse.json(
+        { error: "Failed to update project" },
+        { status: 500 }
+      );
     }
 
-    // In Edge runtime, return success and let client handle storage
-    return NextResponse.json({
-      success: true,
-      message: "Project added successfully in client-side mode",
-      project: projectData,
-      isEdgeRuntime: true,
-      action: "add"
-    });
+    return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Error in POST:", error);
-    return NextResponse.json({ 
-      error: "Error processing add request", 
-      isEdgeRuntime: true 
-    }, { status: 500 });
+    // ...existing error handling code...
   }
 }

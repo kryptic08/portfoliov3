@@ -35,6 +35,7 @@ import {
   updateProject,
   deleteProject,
 } from "@/data/projects";
+import ImageWithFallback from "@/components/ImageWithFallback";
 
 // Define possible categories for filtering
 export type ProjectCategory = "All" | "Design" | "Animation" | "Coding";
@@ -58,6 +59,7 @@ interface EditFormType {
   liveDemo?: string;
   featured?: boolean;
   tags?: ProjectCategory[];
+  is_kirbycope_media?: boolean; // Add this field to the edit form
 }
 
 // Super-lenient URL validation - will accept anything that's not strictly empty
@@ -65,7 +67,33 @@ const hasValidUrl = (url: any): boolean => {
   // Accept any non-empty string, even without http://
   if (!url) return false;
   if (typeof url !== "string") return false;
-  return url.trim().length > 0;
+
+  // More robust check for valid URLs
+  const trimmedUrl = url.trim();
+  if (trimmedUrl.length === 0) return false;
+
+  // Accept data URLs too
+  if (trimmedUrl.startsWith("data:")) return true;
+
+  return true;
+};
+
+// Fix URL to ensure it has proper protocol
+const fixUrl = (url: string): string => {
+  if (!url) return url;
+
+  // Leave data URLs as they are
+  if (url.startsWith("data:")) return url;
+
+  // Add https if protocol is missing
+  if (!url.startsWith("http://") && !url.startsWith("https://")) {
+    if (url.startsWith("//")) {
+      return `https:${url}`;
+    }
+    return `https://${url}`;
+  }
+
+  return url;
 };
 
 // Debug function for seeing all links
@@ -129,6 +157,7 @@ export default function FilteredProjectsGrid({
 
     // Reset the progress
     setAdminPressProgress(0);
+
     // Create a popup effect for the login form
     setTimeout(() => {
       const loginForm = document.querySelector(".admin-login-form");
@@ -155,7 +184,6 @@ export default function FilteredProjectsGrid({
 
   // Handle long press end
   const handleCategoryLongPressEnd = () => {
-    console.log("Long press ended");
     clearLongPressTimer();
   };
 
@@ -170,7 +198,6 @@ export default function FilteredProjectsGrid({
   // Add a debug function to check all project links
   const debugAllProjectLinks = (projects: Project[]) => {
     if (!projects || projects.length === 0) return;
-
     console.log("=== Debugging All Project Links ===");
     projects.forEach((project) => {
       console.log(`Project: ${project.title} (ID: ${project.id})`);
@@ -378,17 +405,33 @@ export default function FilteredProjectsGrid({
     const liveDemoValue = project.liveDemo || project.live_demo || "";
     console.log("🔗 Live demo value being loaded:", liveDemoValue);
 
+    // For image/video URLs, detect kirbycope links to show in the UI
+    let imageValue = project.image || "";
+    let videoValue = project.video || "";
+
+    // Flag if this is a kirbycope media
+    const isKirbycopeMedia =
+      project.is_kirbycope_media ||
+      (imageValue && imageValue.includes("video.kirbycope.com")) ||
+      (videoValue && videoValue.includes("video.kirbycope.com"));
+
+    // For kirbycope URLs, you might want to extract just the filename for editing
+    if (isKirbycopeMedia) {
+      console.log("🎬 Detected kirbycope media");
+    }
+
     setEditingProject(project.title);
     setEditForm({
       title: project.title,
       description: project.description,
       technologies: project.technologies,
       github: project.github || "",
-      liveDemo: liveDemoValue, // Use the detected value
-      image: project.image || "",
-      video: project.video || "",
+      liveDemo: liveDemoValue,
+      image: imageValue,
+      video: videoValue,
       featured: project.featured || false,
-      tags: (project.tags || []) as ProjectCategory[], // Fixed casting syntax
+      tags: (project.tags || []) as ProjectCategory[],
+      is_kirbycope_media: isKirbycopeMedia, // Add this field to the edit form
     });
     setSaveError(null);
   };
@@ -474,9 +517,6 @@ export default function FilteredProjectsGrid({
         updatedProject.tags = [];
       }
 
-      // Form a complete object for our state update (but not the API call)
-      const completeProject = { ...originalProject };
-
       // Handle URL fields
       // For links, keep values in the local state regardless of API success
       const githubValue = updatedEditForm.github?.trim() || undefined; // Changed null to undefined
@@ -484,10 +524,6 @@ export default function FilteredProjectsGrid({
 
       updatedProject.github = githubValue;
       updatedProject.liveDemo = liveDemoValue;
-
-      // For local state update
-      completeProject.github = githubValue;
-      completeProject.liveDemo = liveDemoValue;
 
       // Handle image and video URLs
       updatedProject.image = updatedEditForm.image?.trim() || undefined; // Changed null to undefined
@@ -611,10 +647,11 @@ export default function FilteredProjectsGrid({
     }
   };
 
-  // Add effect to check for admin status on load
+  // Add effect to check for admin status on load - Add better debugging
   useEffect(() => {
     try {
       const adminStatus = sessionStorage.getItem("isAdminMode") === "true";
+      console.log("FilteredProjectsGrid - Admin mode:", adminStatus);
       if (adminStatus) {
         setIsAdminMode(true);
       }
@@ -790,6 +827,7 @@ export default function FilteredProjectsGrid({
     </div>
   );
 
+  // Improve the grid layout for better mobile display
   return (
     <div className="flex w-full">
       {/* Mobile Nav Toggle Button */}
@@ -868,19 +906,17 @@ export default function FilteredProjectsGrid({
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   {!sidebarCollapsed && (
-                    <>
-                      <div className="flex items-center gap-2 text-xs text-gray-500">
-                        <Lock className="h-3 w-3" />
-                        <span>Admin Access</span>
-                      </div>
-                      <button
-                        onClick={() => setShowAdminForm(false)}
-                        className="text-gray-500 hover:text-gray-400 text-xs"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </>
+                    <div className="flex items-center gap-2 text-xs text-gray-500">
+                      <Lock className="h-3 w-3" />
+                      <span>Admin Access</span>
+                    </div>
                   )}
+                  <button
+                    onClick={() => setShowAdminForm(false)}
+                    className="text-gray-500 hover:text-gray-400 text-xs"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
                 </div>
 
                 <AnimatePresence>
@@ -954,7 +990,6 @@ export default function FilteredProjectsGrid({
                       <PlusCircle className="h-3 w-3" />
                       <span>Add Project</span>
                     </Link>
-
                     <button
                       onClick={handleAdminLogout}
                       className="w-full bg-gray-900 hover:bg-gray-800 text-gray-400 text-xs py-1 px-2 rounded mt-2"
@@ -969,29 +1004,28 @@ export default function FilteredProjectsGrid({
         </div>
       </div>
 
-      {/* Main content area */}
+      {/* Main content area with improved mobile spacing */}
       <div
         className={cn(
           "flex-1 min-h-screen transition-all duration-300 mt-[70px]",
-          // Desktop: margin based on sidebar state
           "md:ml-0",
           sidebarCollapsed ? "md:ml-16" : "md:ml-56"
         )}
       >
-        <div className="px-4 py-6">
+        <div className="px-2 sm:px-4 py-6">
+          {" "}
+          {/* Reduced side padding on mobile */}
           {/* Error display for operations */}
           {deleteError && (
             <div className="bg-red-900/30 border border-red-500 text-red-200 p-3 mb-6 rounded-md">
               {deleteError}
             </div>
           )}
-
           {saveError && (
             <div className="bg-red-900/30 border border-red-500 text-red-200 p-3 mb-6 rounded-md">
               {saveError}
             </div>
           )}
-
           {/* Enhanced loading spinner animation with better visibility */}
           {isLoading && (
             <div className="flex flex-col justify-center items-center py-16">
@@ -1010,8 +1044,7 @@ export default function FilteredProjectsGrid({
               </p>
             </div>
           )}
-
-          {/* Projects Grid with enhanced animation */}
+          {/* Projects Grid with improved mobile layout */}
           {!isLoading && (
             <AnimatePresence mode="wait">
               <motion.div
@@ -1022,15 +1055,16 @@ export default function FilteredProjectsGrid({
                 transition={{ duration: 0.4, ease: "easeInOut" }}
                 className="max-w-7xl mx-auto"
               >
-                <div className="flex justify-between items-center mb-6 border-b border-white/10 pb-3">
+                {/* Improved header for mobile */}
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 border-b border-white/10 pb-3 gap-3">
                   <h1 className="text-2xl font-bold text-white">
                     {selectedCategory} Projects
                   </h1>
 
-                  {/* New sort selector */}
-                  <div className="flex items-center gap-2">
+                  {/* Mobile-friendly sort selector */}
+                  <div className="flex items-center gap-2 self-end sm:self-auto">
                     <span className="text-sm text-gray-400">Sort:</span>
-                    <div className="relative group">
+                    <div className="relative group z-10">
                       <button className="flex items-center gap-1 text-sm px-2 py-1 bg-gray-900 rounded-md border border-white/10 text-gray-300 hover:border-white/20 transition-colors">
                         {sortOption === "A-Z" ? (
                           <>
@@ -1042,7 +1076,7 @@ export default function FilteredProjectsGrid({
                           </>
                         )}
                       </button>
-                      <div className="absolute right-0 top-full mt-1 bg-gray-900 border border-white/10 rounded-md overflow-hidden shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10">
+                      <div className="absolute right-0 top-full mt-1 bg-gray-900 border border-white/10 rounded-md overflow-hidden shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all">
                         <button
                           onClick={() => setSortOption("A-Z")}
                           className={cn(
@@ -1068,7 +1102,8 @@ export default function FilteredProjectsGrid({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {/* Improved mobile grid layout with proper aspect ratios */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                   {filteredProjects.map((project) => (
                     <div
                       key={project.id || project.title}
@@ -1097,66 +1132,113 @@ export default function FilteredProjectsGrid({
                         </div>
                       )}
 
+                      {/* Media container with fixed aspect ratio */}
                       <div className="relative aspect-video w-full overflow-hidden">
                         {project.image && (
                           <div className="w-full h-full relative">
-                            <img
+                            {/* Background blur version */}
+                            <ImageWithFallback
                               src={project.image}
-                              alt={project.title}
-                              className="absolute inset-0 w-full h-full object-cover"
+                              alt={`${project.title} background`}
+                              className="absolute inset-0 w-full h-full"
+                              objectFit="cover"
                               style={{
                                 filter: "blur(8px)",
                                 transform: "scale(1.1)",
                               }}
+                              isGitHubHosted={
+                                project.source === "uploaded_to_github" ||
+                                (!!project.media_repo_owner &&
+                                  !!project.media_repo_name)
+                              }
                             />
-                            <img
+
+                            {/* Main image */}
+                            <ImageWithFallback
                               src={project.image}
                               alt={project.title}
-                              className="absolute inset-0 w-full h-full object-contain"
-                              onError={(e) => {
-                                // Fallback if image fails to load
-                                e.currentTarget.style.display = "none";
-                                const parent = e.currentTarget.parentElement;
-                                if (parent) {
-                                  parent.innerHTML = `<div class="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center">
-                                    <span class="text-4xl">🚀</span>
-                                  </div>`;
-                                }
-                              }}
+                              className="absolute inset-0 w-full h-full"
+                              objectFit="contain"
+                              isGitHubHosted={
+                                project.source === "uploaded_to_github" ||
+                                (!!project.media_repo_owner &&
+                                  !!project.media_repo_name)
+                              }
                             />
                           </div>
                         )}
                         {!project.image && project.video && (
                           <div className="w-full h-full bg-gray-900 flex items-center justify-center">
                             <video
-                              src={project.video}
+                              src={fixUrl(project.video)}
                               autoPlay
                               loop
                               muted
                               playsInline
+                              controls
                               className="w-full h-full object-cover"
+                              onError={(e) => {
+                                // Show useful error message if video fails to load
+                                console.error(
+                                  `Failed to load video for project: ${project.title}, URL: ${project.video}`
+                                );
+                                e.currentTarget.style.display = "none";
+
+                                // Find parent container for the fallback
+                                const parent = e.currentTarget.closest(
+                                  ".w-full.h-full.bg-gray-900"
+                                );
+                                if (parent) {
+                                  // Create fallback content with more info for kirbycope URLs
+                                  const isKirbycopeUrl =
+                                    project.video?.includes("kirbycope");
+                                  parent.innerHTML = `
+                                    <div class="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex flex-col items-center justify-center">
+                                      <span class="text-4xl mb-2">🎬</span>
+                                      <p class="text-sm text-gray-400">Video failed to load</p>
+                                      ${
+                                        isKirbycopeUrl
+                                          ? `<p class="text-xs text-amber-400 mt-1">Kirbycope URL: ${project.video}</p>`
+                                          : ""
+                                      }
+                                      <a href="${fixUrl(
+                                        project.video
+                                      )}" target="_blank" rel="noopener noreferrer" 
+                                         class="mt-2 text-xs bg-blue-900/50 hover:bg-blue-800 text-blue-200 px-2 py-1 rounded transition-colors">
+                                        Open video in new tab
+                                      </a>
+                                    </div>
+                                  `;
+                                }
+                              }}
                             ></video>
                           </div>
                         )}
                         {!project.image && !project.video && (
-                          <div className="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center">
-                            <span className="text-4xl">🚀</span>
+                          <div className="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex flex-col items-center justify-center">
+                            <span className="text-4xl mb-2">🚀</span>
+                            <p className="text-xs text-gray-400">
+                              No media available
+                            </p>
                           </div>
                         )}
                       </div>
-                      <div className="p-4">
+
+                      {/* Project details with improved mobile spacing */}
+                      <div className="p-3 sm:p-4">
                         {editingProject === project.title ? (
                           renderEditForm(project)
                         ) : (
                           // Normal view
                           <>
+                            {/* Project title with mobile optimization */}
                             <div className="flex justify-between items-start">
-                              <h3 className="text-lg font-bold text-white">
+                              <h3 className="text-base sm:text-lg font-bold text-white break-words hyphens-auto">
                                 {project.title}
                               </h3>
                             </div>
 
-                            {/* Project tags display */}
+                            {/* Project tags with better wrapping on small screens */}
                             {project.tags && project.tags.length > 0 && (
                               <div className="mt-1 flex flex-wrap gap-1">
                                 {project.tags.map((tag) => (
@@ -1178,7 +1260,7 @@ export default function FilteredProjectsGrid({
                               </div>
                             )}
 
-                            {/* Collapsible description */}
+                            {/* More responsive description handling */}
                             <div className="mt-2">
                               <button
                                 className="flex items-start w-full text-left group"
@@ -1187,7 +1269,7 @@ export default function FilteredProjectsGrid({
                                 <div className="flex-1">
                                   <p
                                     className={cn(
-                                      "text-gray-300 text-sm",
+                                      "text-gray-300 text-xs sm:text-sm", // Smaller text on mobile
                                       !expandedDescriptions[project.title]
                                         ? "line-clamp-2"
                                         : "whitespace-pre-wrap text-justify"
@@ -1196,31 +1278,31 @@ export default function FilteredProjectsGrid({
                                     {project.description}
                                   </p>
                                 </div>
-                                <span className="ml-2 text-gray-400 group-hover:text-white transition-colors flex-shrink-0 mt-1">
+                                <span className="ml-1 sm:ml-2 text-gray-400 group-hover:text-white transition-colors flex-shrink-0 mt-0 sm:mt-1">
                                   {expandedDescriptions[project.title] ? (
-                                    <ChevronUp className="w-4 h-4" />
+                                    <ChevronUp className="w-3 h-3 sm:w-4 sm:h-4" />
                                   ) : (
-                                    <ChevronDown className="w-4 h-4" />
+                                    <ChevronDown className="w-3 h-3 sm:w-4 sm:h-4" />
                                   )}
                                 </span>
                               </button>
                             </div>
 
-                            {/* Project technologies display */}
+                            {/* Optimized tech stack display for mobile */}
                             {project.technologies && (
-                              <div className="mt-3 flex flex-wrap gap-1">
+                              <div className="mt-2 sm:mt-3 flex flex-wrap gap-1">
                                 {project.technologies
                                   .slice(0, 3)
                                   .map((tech, i) => (
                                     <span
                                       key={i}
-                                      className="bg-gray-900 text-xs px-2 py-1 rounded-full text-gray-300 border border-white/5"
+                                      className="bg-gray-900 text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full text-gray-300 border border-white/5"
                                     >
                                       {tech}
                                     </span>
                                   ))}
                                 {project.technologies.length > 3 && (
-                                  <span className="bg-gray-900 text-xs px-2 py-1 rounded-full text-gray-300 border border-white/5">
+                                  <span className="bg-gray-900 text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full text-gray-300 border border-white/5">
                                     +{project.technologies.length - 3} more
                                   </span>
                                 )}
@@ -1337,7 +1419,6 @@ export default function FilteredProjectsGrid({
                 <X className="h-5 w-5" />
               </button>
             </div>
-
             <form onSubmit={handleAdminLogin} className="space-y-4">
               <div>
                 <input

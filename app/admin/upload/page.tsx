@@ -3,7 +3,7 @@ import { useState, FormEvent, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { ProjectCategory } from "@/components/filtered-projects-grid";
-import { Project } from "@/components/projects-grid"; // Add missing Project type import
+import { Project } from "@/components/projects-grid";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { ArrowLeft, Upload, X } from "lucide-react";
@@ -11,11 +11,11 @@ import {
   addClientProject,
   getClientProjects,
   initializeClientStorage,
-  uploadFileToGithub, // Add this import for GitHub uploads
+  uploadFileToGithub,
 } from "@/lib/clientStorage";
-import { getProjects } from "@/data/projects"; // Import getProjects instead of 'projects'
+import { getProjects } from "@/data/projects";
 import GitHubTokenInput from "@/components/admin/GitHubTokenInput";
-import { AUTH_CREDENTIALS } from "@/lib/constants"; // Add this import
+import { AUTH_CREDENTIALS } from "@/lib/constants";
 
 export default function UploadPage() {
   const router = useRouter();
@@ -36,6 +36,7 @@ export default function UploadPage() {
   const [isCheckingAdmin, setIsCheckingAdmin] = useState(true);
   const [useClientStorage, setUseClientStorage] = useState(false);
   const [githubToken, setGithubToken] = useState("");
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
 
   // Initialize client storage with server data if needed
   useEffect(() => {
@@ -108,7 +109,7 @@ export default function UploadPage() {
     setError(null);
   };
 
-  // Handle file upload to CDN
+  // Function to upload a file via the server API
   const uploadFile = async (): Promise<string> => {
     if (!file) {
       throw new Error("No file selected");
@@ -138,6 +139,185 @@ export default function UploadPage() {
     return data.url;
   };
 
+  // Handle file uploads
+  const handleMediaSubmit = async () => {
+    if (!file) {
+      setError("Please select a file to upload");
+      return null;
+    }
+
+    if (!githubToken) {
+      setError("GitHub token is required for file uploads");
+      return null;
+    }
+
+    // Validate file before upload
+    const fileSize = file.size / (1024 * 1024); // Size in MB
+    const fileName = file.name;
+    const fileType = file.type;
+
+    // Check filename for invalid characters
+    const hasInvalidChars = /[^a-zA-Z0-9.-_]/g.test(fileName);
+    if (hasInvalidChars) {
+      console.warn(
+        "File name contains special characters that will be replaced"
+      );
+      // We'll sanitize this in the upload function, but warn the user
+    }
+
+    // Check file type
+    const isImage = fileType.startsWith("image/");
+    const isVideo = fileType.startsWith("video/");
+
+    if (!isImage && !isVideo) {
+      setError(
+        `File type '${fileType}' is not supported. Please use an image or video file.`
+      );
+      return null;
+    }
+
+    // Log file information for debugging
+    console.log(
+      `Uploading ${
+        isImage ? "image" : "video"
+      }: ${fileName} (${fileSize.toFixed(2)}MB)`
+    );
+
+    try {
+      // Upload to GitHub
+      const uploadUrl = await uploadFileToGithub(file, githubToken);
+      return uploadUrl;
+    } catch (error) {
+      console.error("Upload error:", error);
+
+      if (error instanceof Error) {
+        // Check for specific error messages and provide helpful advice
+        const errorMsg = error.message;
+
+        if (errorMsg.includes("token is invalid")) {
+          setError(
+            "Your GitHub token appears to be invalid. Please check and enter a new token."
+          );
+        } else if (
+          errorMsg.includes("Not Found") ||
+          errorMsg.includes("not found")
+        ) {
+          setError(
+            "Repository not found. Please check that you have access to the correct repository."
+          );
+        } else {
+          setError(`Upload failed: ${errorMsg}`);
+        }
+      } else {
+        setError(
+          "Upload failed with an unknown error. Check console for details."
+        );
+      }
+
+      return null;
+    }
+  };
+
+  // Validate GitHub token
+  const validateGitHubToken = async (token: string): Promise<boolean> => {
+    if (!token) return false;
+
+    try {
+      console.log("Validating GitHub token...");
+
+      // First check if the token is valid by testing the /user endpoint
+      const userResponse = await fetch("https://api.github.com/user", {
+        headers: {
+          Authorization: `token ${token}`,
+          Accept: "application/vnd.github.v3+json",
+        },
+      });
+
+      if (!userResponse.ok) {
+        console.error(
+          "GitHub user validation failed:",
+          userResponse.status,
+          userResponse.statusText
+        );
+        // Log headers for debugging
+        console.log(
+          "Response headers:",
+          Object.fromEntries([...userResponse.headers.entries()])
+        );
+
+        if (userResponse.status === 401) {
+          setError(
+            "GitHub token is invalid or expired. Please provide a valid token."
+          );
+        }
+        return false;
+      }
+
+      const userData = await userResponse.json();
+      console.log(`GitHub token valid for user: ${userData.login}`);
+
+      // Try to check the correct repository
+      try {
+        console.log("Testing repo read access...");
+        const repoResponse = await fetch(
+          `https://api.github.com/repos/kryptic08/videoreposite`,
+          {
+            headers: {
+              Authorization: `token ${token}`,
+              Accept: "application/vnd.github.v3+json",
+            },
+          }
+        );
+
+        if (repoResponse.ok) {
+          console.log("✅ Repository is accessible!");
+          return true;
+        }
+
+        console.error(
+          "Repo access failed:",
+          repoResponse.status,
+          repoResponse.statusText
+        );
+
+        // If repo not found, skip further checks
+        if (repoResponse.status === 404) {
+          console.error("Repository 'kryptic08/videoreposite' not found");
+
+          // Instead of failing, try a fallback check
+          console.log("Trying fallback repository check...");
+          const fallbackRepoResponse = await fetch(
+            `https://api.github.com/repos/kirbycope/videoreposite`,
+            {
+              headers: {
+                Authorization: `token ${token}`,
+                Accept: "application/vnd.github.v3+json",
+              },
+            }
+          );
+
+          if (fallbackRepoResponse.ok) {
+            console.log("✅ Fallback repository is accessible!");
+            return true;
+          }
+        }
+      } catch (repoError) {
+        console.error("Error checking repo:", repoError);
+      }
+
+      // As a fallback, if the user is authenticated but repo check failed,
+      // we can try to proceed anyway - the upload itself will validate properly
+      console.log(
+        "⚠️ Could not verify repo access but token is valid. Will try uploading anyway."
+      );
+      return true;
+    } catch (error) {
+      console.error("Error validating GitHub token:", error);
+      setError(`Token validation error: ${error.message || "Unknown error"}`);
+      return false;
+    }
+  };
+
   // Handle form submission
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -151,46 +331,51 @@ export default function UploadPage() {
         return;
       }
 
+      // Validate GitHub token if provided
+      if (githubToken) {
+        console.log("Validating GitHub token before upload...");
+        const isTokenValid = await validateGitHubToken(githubToken);
+        if (!isTokenValid) {
+          console.error("GitHub token validation failed");
+          // Error message is set inside validateGitHubToken
+          setUploading(false);
+          return;
+        }
+        console.log("GitHub token validation passed");
+      }
+
       // Upload file if selected, otherwise use the provided URL
       let mediaUrlToUse = mediaUrl;
+      let mediaSource = "external_url"; // Track source for debugging
+
       if (file) {
         try {
           if (githubToken) {
-            // Use GitHub upload if token is available
-            const uploadUrl = await uploadFileToGithub(file, githubToken);
-            if (uploadUrl) {
-              mediaUrlToUse = uploadUrl;
-              console.log("File uploaded to GitHub successfully:", uploadUrl);
-            } else {
-              throw new Error("Failed to upload file to GitHub");
+            // Use GitHub upload with custom domain structure
+            console.log("Uploading file to GitHub:", file.name);
+
+            // Upload to GitHub using our enhanced handler
+            setUploadStatus("Uploading to GitHub...");
+            const uploadUrl = await handleMediaSubmit();
+
+            if (!uploadUrl) {
+              // handleMediaSubmit already sets error message
+              setUploading(false);
+              return;
             }
+
+            console.log("File uploaded successfully to GitHub:", uploadUrl);
+            mediaUrlToUse = uploadUrl;
+            mediaSource = "uploaded_to_github"; // Set source to GitHub
           } else if (useClientStorage) {
             // For client storage, create a local URL for the file
             mediaUrlToUse = URL.createObjectURL(file);
+            mediaSource = "client_storage"; // Set source to client storage
           } else {
             // Try server-side upload as fallback
-            const formData = new FormData();
-            formData.append("file", file);
-
-            // Use the correct credentials from AUTH_CREDENTIALS
-            const credentials = btoa(
-              `${AUTH_CREDENTIALS.username}:${AUTH_CREDENTIALS.password}`
-            );
-            const response = await fetch("/api/upload-to-cdn", {
-              method: "POST",
-              headers: {
-                Authorization: `Basic ${credentials}`,
-              },
-              body: formData,
-            });
-
-            const data = await response.json();
-
-            if (!response.ok && !data.isEdgeRuntime) {
-              throw new Error(data.error || "Failed to upload file");
-            } else if (data.url) {
-              mediaUrlToUse = data.url;
-            }
+            mediaUrlToUse = await uploadFile();
+            console.log("File uploaded to CDN:", mediaUrlToUse);
+            mediaSource = "server_cdn"; // Set source to server CDN
           }
         } catch (error) {
           console.error("File upload error:", error);
@@ -213,14 +398,37 @@ export default function UploadPage() {
         liveDemo: liveDemo || undefined,
         featured,
         tags,
+        source: mediaSource, // Add source information to help with debugging
       };
 
       // Add media URL based on type
       if (mediaType === "image" && mediaUrlToUse) {
-        (project as any).image = mediaUrlToUse;
+        project.image = mediaUrlToUse;
       } else if (mediaType === "video" && mediaUrlToUse) {
-        (project as any).video = mediaUrlToUse;
+        project.video = mediaUrlToUse;
       }
+
+      // Extract GitHub repo information from URL if available
+      if (mediaSource === "uploaded_to_github" && mediaUrlToUse) {
+        // Check if the URL contains githubusercontent.com
+        if (mediaUrlToUse.includes("githubusercontent.com")) {
+          const urlParts = mediaUrlToUse.split("/");
+          // Format is usually: https://raw.githubusercontent.com/OWNER/REPO/BRANCH/path/to/file
+          if (urlParts.length >= 7) {
+            project.media_repo_owner = urlParts[3];
+            project.media_repo_name = urlParts[4];
+            project.media_repo_branch = urlParts[5];
+            console.log(
+              `📁 Extracted repo info: ${project.media_repo_owner}/${project.media_repo_name}`
+            );
+          }
+        } else if (mediaUrlToUse.includes("video.kirbycope.com")) {
+          // For kirbycope custom domain
+          project.is_kirbycope_media = true;
+        }
+      }
+
+      console.log("Project data prepared for saving:", project);
 
       // If using client storage, add project directly to localStorage
       if (useClientStorage) {
@@ -235,11 +443,14 @@ export default function UploadPage() {
         return;
       }
 
-      // Normal server-side API call
+      // Normal server-side API call to save project to Supabase
       // Use the correct credentials from AUTH_CREDENTIALS
       const credentials = btoa(
         `${AUTH_CREDENTIALS.username}:${AUTH_CREDENTIALS.password}`
       );
+
+      console.log("Sending project data to API:", JSON.stringify(project));
+
       const response = await fetch("/api/projects", {
         method: "POST",
         headers: {
@@ -249,11 +460,42 @@ export default function UploadPage() {
         body: JSON.stringify(project),
       });
 
-      const data = await response.json();
+      if (!response.ok) {
+        console.error(
+          "API response error:",
+          response.status,
+          response.statusText
+        );
 
-      if (!response.ok && !data.isEdgeRuntime) {
-        throw new Error(data.error || "Failed to add project");
+        // Try to get error details
+        const errorData = await response.json().catch(() => ({}));
+
+        // Log the full error for debugging
+        console.error("Full error details:", errorData);
+
+        // If we got a 401 unauthorized, check auth credentials
+        if (response.status === 401) {
+          throw new Error(
+            "Authentication failed. Please check your admin credentials."
+          );
+        }
+
+        // If it's a validation error (422), show details
+        if (response.status === 422) {
+          throw new Error(
+            `Validation error: ${
+              errorData.error || "Please check all fields are correct"
+            }`
+          );
+        }
+
+        throw new Error(
+          errorData.error || `Failed to add project: ${response.statusText}`
+        );
       }
+
+      const data = await response.json();
+      console.log("Project saved successfully:", data);
 
       // If we got an edge runtime response
       if (data.isEdgeRuntime) {
@@ -264,8 +506,14 @@ export default function UploadPage() {
         }
       }
 
+      // Force refresh the projects data
+      await getProjects(true); // Add a forceRefresh parameter to getProjects in your implementation
+
       setSuccess(true);
-      setTimeout(() => router.push("/projects"), 2000);
+      setTimeout(() => {
+        // Force reload the page to ensure new data is fetched
+        window.location.href = "/projects";
+      }, 2000);
     } catch (error) {
       console.error("Error adding project:", error);
       setError(
@@ -525,6 +773,14 @@ export default function UploadPage() {
                           </div>
                         )}
                       </div>
+
+                      {file && uploading && (
+                        <div className="mt-3 text-blue-400 text-sm">
+                          <div className="animate-pulse">
+                            {uploadStatus || "Processing..."}
+                          </div>
+                        </div>
+                      )}
 
                       {/* OR divider */}
                       <div className="flex items-center my-4">

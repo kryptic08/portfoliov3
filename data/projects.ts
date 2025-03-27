@@ -15,65 +15,129 @@ export const projectsVersion = "2.0.0";
 
 // Enhanced fetch functions with better error handling
 
-// Enhance getProjects function with better link field handling
-export async function getProjects(): Promise<Project[]> {
+// Add this near the top of the file to identify issues early
+// Run this self-check function at startup to verify the environment
+(function checkEnvironment() {
+  // Check if Supabase URL and API key are available
+  const isMissingSupabaseCredentials = !process.env.NEXT_PUBLIC_SUPABASE_URL || 
+                                       !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  
+  if (isMissingSupabaseCredentials) {
+    console.error('🚨 CRITICAL ERROR: Missing Supabase credentials. Projects will not load.');
+    console.error('Make sure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are set in your environment.');
+  }
+  
+  // Log the Supabase URL domain for debugging (without exposing full URL)
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
+    try {
+      const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL);
+      console.log(`🔍 Supabase endpoint: ${url.hostname}`);
+    } catch (e) {
+      console.error('⚠️ Invalid Supabase URL format');
+    }
+  }
+})();
+
+// Cache for projects data
+let projectsCache: Project[] | null = null;
+let lastFetchTime = 0;
+const CACHE_TTL = 5 * 60 * 1000; // 5 minutes cache time
+
+// Add a more resilient getProjects function with better logging and error catching
+export async function getProjects(forceRefresh = false): Promise<Project[]> {
+  // Check if we have cached data and it's still fresh
+  const now = Date.now();
+  if (!forceRefresh && projectsCache && (now - lastFetchTime < CACHE_TTL)) {
+    console.log("Using cached projects data");
+    return projectsCache;
+  }
+
   console.log('🔍 Fetching all projects...');
   try {
-    // ATTEMPT 1: Standard query 
-    const { data, error } = await supabase
-      .from('projects')
-      .select('*')
-      .order('created_at', { ascending: false });
-    
-    if (!error && data && data.length > 0) {
-      console.log(`✅ Standard query successful, found ${data.length} projects`);
+    // ATTEMPT 1: Standard query with detailed error handling
+    try {
+      const { data, error, status } = await supabase
+        .from('projects')
+        .select('*')
+        .order('created_at', { ascending: false });
       
-      // Add column check/fix on load
-      await ensureLiveDemoColumns();
+      // Log the status code for debugging
+      console.log(`📊 Supabase query status: ${status}`);
       
-      // Process the data to ensure links are properly handled
+      if (error) {
+        console.error('❌ Supabase query error:', error);
+        // Include status code in the error message
+        console.error(`Status: ${status}, Error code: ${error.code}, Message: ${error.message}`);
+        throw error;
+      }
+      
+      if (!data || data.length === 0) {
+        console.warn('⚠️ Supabase returned empty data array');
+        return getFallbackProjects();
+      }
+      
+      console.log(`✅ Successfully retrieved ${data.length} projects`);
+      
+      // Process and fix the data
       const processedData = data.map(project => {
-        // Check raw live demo URL values for debugging
-        console.log(`Project ${project.id} raw URLs:`, {
-          title: project.title,
-          liveDemo: project.liveDemo, 
-          live_demo: project.live_demo,
-          type: {
-            liveDemo: typeof project.liveDemo,
-            live_demo: typeof project.live_demo
-          }
-        });
-        
-        // Make a copy to avoid modifying the original
+        // Make a safe copy
         const processedProject = { ...project };
         
-        // LINK SYNC LOGIC: Copy values between fields to ensure both are populated
+        // Fix links
         if (processedProject.live_demo && !processedProject.liveDemo) {
           processedProject.liveDemo = processedProject.live_demo;
-          console.log(`✏️ Copied snake_case live_demo to camelCase liveDemo for project ${processedProject.id}`);
-        } 
-        else if (processedProject.liveDemo && !processedProject.live_demo) {
+        } else if (processedProject.liveDemo && !processedProject.live_demo) {
           processedProject.live_demo = processedProject.liveDemo;
-          console.log(`✏️ Copied camelCase liveDemo to snake_case live_demo for project ${processedProject.id}`);
         }
         
-        // Convert null values to empty strings for consistency
-        if (processedProject.liveDemo === null) processedProject.liveDemo = '';
-        if (processedProject.live_demo === null) processedProject.live_demo = '';
-        if (processedProject.github === null) processedProject.github = '';
+        // Ensure tags is always an array
+        if (!processedProject.tags) {
+          processedProject.tags = [];
+        } else if (!Array.isArray(processedProject.tags)) {
+          try {
+            // Try to parse if it's a JSON string
+            if (typeof processedProject.tags === 'string') {
+              const parsed = JSON.parse(processedProject.tags);
+              processedProject.tags = Array.isArray(parsed) ? parsed : [];
+            } else {
+              processedProject.tags = [];
+            }
+          } catch (e) {
+            processedProject.tags = [];
+          }
+        }
+        
+        // Ensure technologies is always an array
+        if (!processedProject.technologies) {
+          processedProject.technologies = [];
+        } else if (!Array.isArray(processedProject.technologies)) {
+          try {
+            // Try to parse if it's a JSON string
+            if (typeof processedProject.technologies === 'string') {
+              const parsed = JSON.parse(processedProject.technologies);
+              processedProject.technologies = Array.isArray(parsed) ? parsed : [];
+            } else {
+              processedProject.technologies = [];
+            }
+          } catch (e) {
+            processedProject.technologies = [];
+          }
+        }
         
         return processedProject;
       });
-      
-      // Also send the updated data back to the database to repair any issues
-      await syncLinksBetweenFields(processedData);
+
+      // Update cache
+      projectsCache = processedData;
+      lastFetchTime = now;
       
       return processedData;
+    } catch (queryError) {
+      console.error('❌ Standard query execution error:', queryError);
+      // Continue to fallback methods
     }
     
-    if (error) console.error('❌ Standard query failed:', error);
-    else console.warn('⚠️ Standard query returned no data');
-    
+    // ATTEMPT 2-4: Fallback methods
     // ATTEMPT 2: Try RPC function
     try {
       console.log('🔄 Attempting RPC fallback with get_all_projects...');
@@ -115,6 +179,12 @@ export async function getProjects(): Promise<Project[]> {
     console.error('❌ Fatal exception in getProjects:', error);
     return getFallbackProjects();
   }
+}
+
+// Function to invalidate cache (useful after adding new projects)
+export function invalidateProjectsCache() {
+  projectsCache = null;
+  lastFetchTime = 0;
 }
 
 // New helper function to ensure both columns exist
@@ -203,19 +273,33 @@ async function syncLinksBetweenFields(projects: Project[]) {
   }
 }
 
-// Emergency fallback with hardcoded projects
+// Update the fallback projects to be more useful for debugging
 function getFallbackProjects(): Project[] {
   return [
     {
       id: 9999,
-      title: "Emergency Fallback Project",
-      description: "This is a fallback project that appears when database connection fails. Please check your Supabase connection and RLS policies.",
-      image: undefined, // Changed from null to undefined
+      title: "Database Connection Error",
+      description: "The application couldn't connect to the database. This could be due to:\n\n• Missing environment variables\n• Network connectivity issues\n• Database permissions/policy issues\n\nCheck the browser console for detailed error messages.",
+      image: "/images/fallback-project.jpg", // Add a fallback image in your public folder
       technologies: ["Next.js", "Supabase", "TypeScript"],
-      github: undefined, // Changed from null to undefined
-      liveDemo: undefined, // Changed from null to undefined
+      github: "https://github.com/your-username/portfolio-troubleshooting",
+      liveDemo: undefined,
+      live_demo: undefined,
       featured: true,
       tags: ["Coding"],
+      created_at: new Date().toISOString()
+    },
+    {
+      id: 9998, 
+      title: "Example Project (Fallback)",
+      description: "This is an example project that appears when database connection fails. It demonstrates what a properly formatted project would look like.",
+      image: "/images/example-project.jpg", // Add another fallback image
+      technologies: ["React", "TailwindCSS", "Framer Motion"],
+      github: "https://github.com/example/demo-project",
+      liveDemo: "https://example.com",
+      live_demo: "https://example.com",
+      featured: false,
+      tags: ["Design", "Coding"],
       created_at: new Date().toISOString()
     }
   ];
@@ -285,19 +369,180 @@ export async function getProjectsByTag(tag: string): Promise<Project[]> {
   }
 }
 
-// Add a new project
-export async function addProject(project: Omit<Project, 'id'>): Promise<Project | null> {
-  const { data, error } = await supabase
-    .from('projects')
-    .insert([project])
-    .select();
+// Add a helper function to fix image URLs
+function ensureValidImageUrl(url: string | undefined | null): string | undefined {
+  if (!url) return undefined;
   
-  if (error) {
-    console.error('Error adding project:', error);
-    return null;
+  // Handle local public directory paths
+  if (url.startsWith('/')) {
+    return url; // Keep relative paths as they are
   }
   
-  return data?.[0] || null;
+  // Already has a proper protocol
+  if (url.startsWith('http://') || url.startsWith('https://')) {
+    return url;
+  }
+  
+  // Is a data URL
+  if (url.startsWith('data:')) {
+    return url;
+  }
+  
+  // Is a protocol-relative URL
+  if (url.startsWith('//')) {
+    return `https:${url}`;
+  }
+  
+  // If it doesn't have a leading slash but looks like a local path
+  // (no dots or common domain identifiers), treat it as a local path
+  if (!url.includes('.') && !url.includes('://')) {
+    return `/${url}`;
+  }
+  
+  // No protocol, add https://
+  return `https://${url}`;
+}
+
+// Add a new project with improved image handling
+export async function addProject(project: Omit<Project, 'id'>): Promise<Project | null> {
+  try {
+    console.log('⏳ Attempting to add new project:', project.title);
+    
+    // Create a copy to avoid modifying the original
+    const newProject = { ...project };
+    
+    // Ensure both liveDemo fields are populated if one exists
+    if (newProject.liveDemo && !newProject.live_demo) {
+      newProject.live_demo = newProject.liveDemo;
+      console.log(`✏️ Copied camelCase liveDemo to snake_case live_demo for new project`);
+    } 
+    else if (newProject.live_demo && !newProject.liveDemo) {
+      newProject.liveDemo = newProject.live_demo;
+      console.log(`✏️ Copied snake_case live_demo to camelCase liveDemo for new project`);
+    }
+    
+    // Add media source information if not present
+    if (!newProject.source) {
+      if (project.image && project.image.includes('githubusercontent.com')) {
+        newProject.source = "uploaded_to_github";
+      } else if (project.video && project.video.includes('githubusercontent.com')) {
+        newProject.source = "uploaded_to_github";
+      } else if (project.image && project.image.includes('video.kirbycope.com')) {
+        newProject.source = "uploaded_to_github";
+        newProject.is_kirbycope_media = true;
+      } else if (project.video && project.video.includes('video.kirbycope.com')) {
+        newProject.source = "uploaded_to_github";
+        newProject.is_kirbycope_media = true;
+      } else if (project.image) {
+        newProject.source = "image_url";
+      } else if (project.video) {
+        newProject.source = "video_url";
+      }
+    }
+    
+    // Process URLs to ensure they're properly formatted
+    newProject.image = ensureValidImageUrl(newProject.image);
+    newProject.video = ensureValidImageUrl(newProject.video);
+    
+    // Add GitHub repo details if the media was uploaded there
+    if ((newProject.image || newProject.video) && 
+        (newProject.source === "uploaded_to_github" || 
+         (newProject.image && newProject.image.includes('raw.githubusercontent.com')) ||
+         (newProject.video && newProject.video.includes('raw.githubusercontent.com')))) {
+      
+      // Extract repo information from the URL for future reference
+      const mediaUrl = newProject.image || newProject.video;
+      if (mediaUrl && mediaUrl.includes('githubusercontent.com')) {
+        const urlParts = mediaUrl.split('/');
+        
+        // Find the owner/repo/branch parts from the URL
+        // Format: https://raw.githubusercontent.com/OWNER/REPO/BRANCH/path/to/file
+        if (urlParts.length >= 7) {
+          newProject.media_repo_owner = urlParts[3];
+          newProject.media_repo_name = urlParts[4];
+          newProject.media_repo_branch = urlParts[5];
+          
+          console.log(`📁 Detected GitHub-hosted media: ${newProject.media_repo_owner}/${newProject.media_repo_name}`);
+        }
+      }
+      // Add a flag for kirbycope storage
+      else if (mediaUrl && mediaUrl.includes('video.kirbycope.com')) {
+        newProject.is_kirbycope_media = true;
+        console.log(`🎬 Detected kirbycope video: ${mediaUrl}`);
+      }
+    }
+    
+    // First check if both columns exist, create them if they don't
+    await ensureLiveDemoColumns();
+    
+    // Set created_at timestamp if not already set
+    if (!newProject.created_at) {
+      newProject.created_at = new Date().toISOString();
+    }
+    
+    console.log('📝 Final project data being sent to Supabase:', newProject);
+    
+    // Insert the new project
+    const { data, error } = await supabase
+      .from('projects')
+      .insert([newProject])
+      .select();
+    
+    // Handle insertion error and provide useful fallback
+    if (error) {
+      console.error('❌ Error adding project:', error);
+      
+      // Add to client storage as fallback and mark for future sync
+      try {
+        const clientProject = { ...newProject, pendingSync: true } as any;
+        const { addClientProject, getClientProjects } = await import('@/lib/clientStorage');
+        addClientProject(clientProject as Project);
+        console.log('⚠️ Added to client storage as fallback. Will sync later.');
+        return clientProject;
+      } catch (clientError) {
+        console.error('❌ Client storage fallback failed:', clientError);
+      }
+      
+      // If the error is about a column not existing, try with essential fields only
+      if (error.code === '42703') {
+        console.log('🔄 Column not found error. Retrying with essential fields only...');
+        
+        // Create minimal version of the project
+        const essentialProject = {
+          title: newProject.title,
+          description: newProject.description,
+          image: newProject.image,
+          video: newProject.video,
+          technologies: newProject.technologies,
+          tags: newProject.tags,
+          github: newProject.github,
+          featured: newProject.featured,
+          created_at: newProject.created_at
+        };
+        
+        const { data: minimalData, error: minimalError } = await supabase
+          .from('projects')
+          .insert([essentialProject])
+          .select();
+        
+        if (minimalError) {
+          console.error('❌ Minimal project insertion also failed:', minimalError);
+          return null;
+        }
+        
+        console.log('✅ Project added with minimal fields:', minimalData?.[0]?.title);
+        return minimalData?.[0] || null;
+      }
+      
+      return null;
+    }
+    
+    console.log('✅ Project added successfully:', data?.[0]?.title);
+    return data?.[0] || null;
+  } catch (error) {
+    console.error('❌ Exception in addProject:', error);
+    return null;
+  }
 }
 
 // Update an existing project with improved live demo handling
@@ -343,8 +588,16 @@ export async function updateProject(id: number, projectData: Partial<Project>): 
     if (projectData.description) cleanData.description = projectData.description;
     
     // Add other fields if they exist
-    if ('image' in projectData) cleanData.image = projectData.image;
-    if ('video' in projectData) cleanData.video = projectData.video;
+    if ('image' in projectData) cleanData.image = ensureValidImageUrl(projectData.image);
+    if ('video' in projectData) cleanData.video = ensureValidImageUrl(projectData.video);
+    
+    // Process GitHub URLs to use raw content if they're blob URLs
+    if (cleanData.image && typeof cleanData.image === 'string' && 
+        cleanData.image.includes('github.com') && cleanData.image.includes('/blob/')) {
+      cleanData.image = cleanData.image.replace('github.com', 'raw.githubusercontent.com').replace('/blob/', '/');
+      console.log(`🔄 Converted GitHub blob URL to raw URL: ${cleanData.image}`);
+    }
+    
     if ('github' in projectData) cleanData.github = projectData.github;
     if (projectData.technologies) cleanData.technologies = projectData.technologies;
     if (projectData.tags) cleanData.tags = projectData.tags;
@@ -570,5 +823,50 @@ export async function debugProjectsAccess(): Promise<DebugResponse> {
     }
   } catch (error) {
     console.error('❌ Error checking columns:', error);
+  }
+
+  // Also set up a listener for online/offline status to sync projects when back online
+  try {
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', async () => {
+        console.log('🌐 Back online, syncing pending projects...');
+        const { getClientProjects, saveClientProjects } = await import('@/lib/clientStorage');
+        const projects = getClientProjects();
+        
+        // Find projects marked for syncing
+        const pendingProjects = projects.filter(p => (p as any).pendingSync === true);
+        
+        if (pendingProjects.length > 0) {
+          console.log(`🔄 Found ${pendingProjects.length} pending projects to sync`);
+          
+          // Try to sync each project
+          for (const project of pendingProjects) {
+            try {
+              // Remove sync flag before sending to server
+              const { pendingSync, ...cleanProject } = project as any;
+              
+              if (project.id) {
+                // Update existing project
+                await updateProject(project.id, cleanProject);
+              } else {
+                // Add as new project
+                await addProject(cleanProject);
+              }
+              
+              // Mark as synced in client storage
+              (project as any).pendingSync = false;
+              console.log(`✅ Synced project: ${project.title}`);
+            } catch (syncError) {
+              console.error(`❌ Failed to sync project ${project.title}:`, syncError);
+            }
+          }
+          
+          // Save updated sync status back to client storage
+          saveClientProjects(projects);
+        }
+      });
+    }
+  } catch (listenerError) {
+    console.warn('⚠️ Could not set up online listener:', listenerError);
   }
 })();
