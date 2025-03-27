@@ -44,6 +44,29 @@ export default function ProjectEditor() {
     setIsEditing(true);
   }
 
+  // Add the missing handleDelete function
+  async function handleDelete(id: number) {
+    if (!confirm("Are you sure you want to delete this project?")) {
+      return;
+    }
+
+    try {
+      const success = await deleteProject(id);
+      if (success) {
+        // Update the local state to remove the deleted project
+        setProjects((prevProjects) => prevProjects.filter((p) => p.id !== id));
+        console.log(`Project with ID ${id} deleted successfully`);
+      } else {
+        throw new Error(`Failed to delete project with ID ${id}`);
+      }
+    } catch (error) {
+      console.error("Error deleting project:", error);
+      alert(
+        error instanceof Error ? error.message : "An unknown error occurred"
+      );
+    }
+  }
+
   function resetForm() {
     setCurrentProject({
       title: "",
