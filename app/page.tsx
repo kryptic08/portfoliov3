@@ -36,6 +36,7 @@ import SkillsCards from "@/components/ui/skills-cards";
 import GlowingEffectDemoSecond from "@/components/GlowingEffectDemoSecond";
 import ImageWithPriority from "@/components/ImageWithPriority";
 import { FeaturedProjectsSection } from "@/components/featured-projects-section";
+import { Project } from "@/components/projects-grid"; // Add this import for the Project type
 
 // Preload Lanyard immediately rather than lazy-loading it
 import Lanyard from "@/components/Lanyard/Lanyard";
@@ -53,7 +54,7 @@ export default function Home() {
   const [assetsReady, setAssetsReady] = useState(false);
   const [startIntro, setStartIntro] = useState(false);
   const [navbarHeight, setNavbarHeight] = useState(70); // Default height in pixels
-  const [initialProjects, setInitialProjects] = useState([]);
+  const [initialProjects, setInitialProjects] = useState<Project[]>([]); // Fix the typing here
 
   // Check if critical assets are loaded before starting intro
   useEffect(() => {
