@@ -454,30 +454,40 @@ export async function testDatabaseConnection(): Promise<boolean> {
   }
 }
 
-// Add this debugging function to test the connection with the DB
-export async function debugProjectsAccess(): Promise<{
+interface PostgrestError {
+  message: string;
+  code?: string;
+  details?: string;
+  hint?: string;
+}
+
+// Add proper type for the debug response
+interface DebugResponse {
   status: string;
   message: string;
   count?: number;
   sample?: any;
-}> {
+}
+
+export async function debugProjectsAccess(): Promise<DebugResponse> {
   try {
     // Test basic connection
     console.log('Testing basic connection...');
     const { data, error, status } = await supabase
       .from('projects')
-      .select('count', { count: 'exact', head: true })
-      .throwOnError(); // Add throwOnError to ensure we get the right type
+      .select('count', { count: 'exact', head: true });
 
-    // Supabase returns count as a number directly for count queries
-    const count = data as unknown as number; // Cast to number since we're using count: 'exact'
-
+    // Handle Postgrest error
     if (error) {
+      const pgError = error as PostgrestError;
       return {
         status: 'error',
-        message: `Connection failed: ${error.message}, code: ${error.code}`
+        message: `Connection failed: ${pgError.message}${pgError.code ? `, code: ${pgError.code}` : ''}`
       };
     }
+
+    // Type assertion for count
+    const count = (data as unknown) as number;
     
     // Try to get one project
     const { data: sampleProject, error: sampleError } = await supabase
@@ -487,17 +497,18 @@ export async function debugProjectsAccess(): Promise<{
       .single();
     
     if (sampleError) {
+      const pgError = sampleError as PostgrestError;
       return {
         status: 'partial',
-        message: `Connected but can't get sample: ${sampleError.message}`,
-        count // Use the properly typed count value
+        message: `Connected but can't get sample: ${pgError.message}`,
+        count
       };
     }
     
     return {
       status: 'success',
       message: 'Full access confirmed',
-      count, // Use the properly typed count value
+      count,
       sample: sampleProject
     };
   } catch (error) {
