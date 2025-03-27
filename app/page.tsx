@@ -301,8 +301,8 @@ export default function Home() {
               </p>
             </div>
 
-            {/* Projects Grid Component */}
-            <ProjectsGrid projects={featuredProjects} />
+            {/* Projects Grid Component - Fixed to use filter prop instead of projects */}
+            <ProjectsGrid filter="featured" />
           </div>
         </section>
 
