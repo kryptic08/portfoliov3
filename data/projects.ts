@@ -466,8 +466,12 @@ export async function debugProjectsAccess(): Promise<{
     console.log('Testing basic connection...');
     const { data, error, status } = await supabase
       .from('projects')
-      .select('count', { count: 'exact', head: true });
-    
+      .select('count', { count: 'exact', head: true })
+      .throwOnError(); // Add throwOnError to ensure we get the right type
+
+    // Supabase returns count as a number directly for count queries
+    const count = data as unknown as number; // Cast to number since we're using count: 'exact'
+
     if (error) {
       return {
         status: 'error',
@@ -486,14 +490,14 @@ export async function debugProjectsAccess(): Promise<{
       return {
         status: 'partial',
         message: `Connected but can't get sample: ${sampleError.message}`,
-        count: data.count
+        count // Use the properly typed count value
       };
     }
     
     return {
       status: 'success',
       message: 'Full access confirmed',
-      count: data.count,
+      count, // Use the properly typed count value
       sample: sampleProject
     };
   } catch (error) {
