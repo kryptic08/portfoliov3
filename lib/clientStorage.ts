@@ -179,3 +179,48 @@ export async function uploadFileToGithub(file: File, authToken: string): Promise
     return null;
   }
 }
+
+/**
+ * Exports projects as a JSON string for sharing
+ */
+export function exportProjectsAsJson(): string {
+  const projects = getClientProjects();
+  return JSON.stringify(projects);
+}
+
+/**
+ * Imports projects from a JSON string
+ * @returns The number of projects imported
+ */
+export function importProjectsFromJson(jsonData: string): number {
+  try {
+    const projects = JSON.parse(jsonData) as Project[];
+    
+    if (!Array.isArray(projects)) {
+      throw new Error("Invalid project data format");
+    }
+    
+    // Merge with existing projects, avoiding duplicates
+    const existingProjects = getClientProjects();
+    const existingTitles = new Set(existingProjects.map(p => p.title));
+    
+    let importCount = 0;
+    for (const project of projects) {
+      // Basic validation
+      if (!project.title || !project.description) continue;
+      
+      // Skip duplicates
+      if (existingTitles.has(project.title)) continue;
+      
+      existingProjects.push(project);
+      importCount++;
+    }
+    
+    // Save the merged projects
+    saveClientProjects(existingProjects);
+    return importCount;
+  } catch (error) {
+    console.error("Error importing projects:", error);
+    throw new Error("Failed to import projects: Invalid data format");
+  }
+}

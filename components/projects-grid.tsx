@@ -1,22 +1,27 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { Github, ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
 import React from "react";
 import { ProjectCategory } from "@/components/filtered-projects-grid";
+import {
+  getProjects,
+  getProjectsByTag,
+  getFeaturedProjects,
+} from "@/data/projects";
 
 export interface Project {
+  id?: number;
   title: string;
   description: string;
   image?: string;
   video?: string;
-  videoAutoplay?: boolean;
   technologies: string[];
   github?: string;
   liveDemo?: string;
   featured?: boolean;
-  tags?: ProjectCategory[];
+  tags: string[];
 }
 
 interface ProjectCardProps {
@@ -152,26 +157,42 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
   );
 };
 
-interface ProjectsGridProps {
-  projects: Project[];
-  featuredOnly?: boolean;
-}
+export function ProjectsGrid({ filter = "all" }) {
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [loading, setLoading] = useState(true);
 
-export const ProjectsGrid = ({
-  projects,
-  featuredOnly = false,
-}: ProjectsGridProps) => {
-  const filteredProjects = featuredOnly
-    ? projects.filter((project) => project.featured)
-    : projects;
+  useEffect(() => {
+    async function loadProjects() {
+      setLoading(true);
+      let data: Project[] = [];
+
+      if (filter === "featured") {
+        data = await getFeaturedProjects();
+      } else if (filter === "all") {
+        data = await getProjects();
+      } else {
+        // Assume filter is a tag name
+        data = await getProjectsByTag(filter);
+      }
+
+      setProjects(data);
+      setLoading(false);
+    }
+
+    loadProjects();
+  }, [filter]);
+
+  if (loading) {
+    return <div>Loading projects...</div>;
+  }
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 py-8">
-      {filteredProjects.map((project, index) => (
+      {projects.map((project, index) => (
         <ProjectCard key={index} project={project} />
       ))}
     </div>
   );
-};
+}
 
 export default ProjectsGrid;

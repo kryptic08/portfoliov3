@@ -362,7 +362,39 @@ export default function UploadPage() {
           </motion.div>
         ) : (
           <>
-            {/* Add GitHub token input */}
+            {/* Add storage notice */}
+            {useClientStorage && (
+              <div className="bg-blue-900/30 border border-blue-500 rounded-lg p-4 mb-6">
+                <h3 className="font-medium text-blue-300 mb-1 flex items-center">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-5 w-5 mr-2"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                  </svg>
+                  Browser Storage Mode
+                </h3>
+                <p className="text-blue-100 text-sm mb-2">
+                  This site is running in browser storage mode. Projects you add
+                  will only be saved in <strong>this browser</strong> on{" "}
+                  <strong>this device</strong>.
+                </p>
+                <p className="text-blue-200 text-xs">
+                  To share projects across browsers and devices, use the
+                  Import/Export feature in the admin panel.
+                </p>
+              </div>
+            )}
+
+            {/* GitHub token input */}
             <GitHubTokenInput onTokenSaved={handleTokenSaved} />
 
             <form onSubmit={handleSubmit} className="space-y-8">
