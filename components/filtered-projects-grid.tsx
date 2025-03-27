@@ -1232,8 +1232,10 @@ export default function FilteredProjectsGrid({
                                 const demoUrl =
                                   project.liveDemo ||
                                   project.live_demo ||
-                                  project.liveDemoUrl ||
-                                  project.live_demo_url ||
+                                  // Use optional access with empty string fallback instead of directly accessing properties
+                                  // that might not exist in the Project interface
+                                  (project as any)?.liveDemoUrl ||
+                                  (project as any)?.live_demo_url ||
                                   "";
 
                                 // Log all link data in admin mode to help debugging
