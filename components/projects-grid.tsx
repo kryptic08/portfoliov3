@@ -17,11 +17,14 @@ export interface Project {
   description: string;
   image?: string;
   video?: string;
+  videoAutoplay?: boolean;
   technologies: string[];
   github?: string;
   liveDemo?: string;
+  live_demo?: string; // Add snake_case version for compatibility
   featured?: boolean;
   tags: string[];
+  created_at?: string;
 }
 
 interface ProjectCardProps {
