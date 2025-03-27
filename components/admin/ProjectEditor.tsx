@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
+import { Project } from "@/components/projects-grid"; // Fix import to get Project from here
 import {
-  Project,
   addProject,
   updateProject,
   deleteProject,
