@@ -156,7 +156,7 @@ export default function Home() {
 
       {/* Navbar - this stays fixed */}
       <div className="fixed top-0 left-0 right-0 w-full py-4 px-5 sm:px-10 z-50 bg-gray-950/60 backdrop-blur-md border-b border-gray-800/20 navbar-container">
-        <NavbarMenu />
+        <NavbarMenu title="Portfolio" />
       </div>
 
       {/* Add padding to prevent content from going under navbar */}

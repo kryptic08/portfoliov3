@@ -1007,12 +1007,12 @@ export default function FilteredProjectsGrid({
       {/* Main content area with improved mobile spacing */}
       <div
         className={cn(
-          "flex-1 min-h-screen transition-all duration-300 mt-[70px]",
+          "flex-1 min-h-screen transition-all duration-300 mt-[35px]",
           "md:ml-0",
           sidebarCollapsed ? "md:ml-16" : "md:ml-56"
         )}
       >
-        <div className="px-2 sm:px-4 py-6">
+        <div className="px-4 sm:px-4 py-1 sm:py-3">
           {" "}
           {/* Reduced side padding on mobile */}
           {/* Error display for operations */}
@@ -1055,46 +1055,58 @@ export default function FilteredProjectsGrid({
                 transition={{ duration: 0.4, ease: "easeInOut" }}
                 className="max-w-7xl mx-auto"
               >
-                {/* Improved header for mobile */}
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 border-b border-white/10 pb-3 gap-3">
-                  <h1 className="text-2xl font-bold text-white">
+                {/* Improved header for mobile with better spacing */}
+                <div className="flex flex-col sm:flex-row sm:justify-between items-start sm:items-center mb-2 sm:mb-1 border-b border-white/10 pb-0 sm:pb-1 gap-2 sm:gap-3">
+                  <h1 className="text-xl sm:text-2xl font-bold text-white">
                     {selectedCategory} Projects
                   </h1>
 
-                  {/* Mobile-friendly sort selector */}
-                  <div className="flex items-center gap-2 self-end sm:self-auto">
-                    <span className="text-sm text-gray-400">Sort:</span>
+                  {/* Repositioned sort selector for mobile */}
+                  <div className="flex items-center self-end ml-auto py-0">
+                    <span className="hidden sm:inline text-sm text-gray-400 mr-2">
+                      Sort:
+                    </span>
                     <div className="relative group z-10">
-                      <button className="flex items-center gap-1 text-sm px-2 py-1 bg-gray-900 rounded-md border border-white/10 text-gray-300 hover:border-white/20 transition-colors">
+                      <button
+                        className="flex items-center gap-1.5 text-xs sm:text-sm px-1.5 py-1 sm:px-2 sm:py-1 
+                        bg-gray-900/80 rounded-md border border-white/10 text-gray-300 
+                        hover:border-white/20 transition-colors"
+                      >
                         {sortOption === "A-Z" ? (
                           <>
-                            <SortAsc className="h-3.5 w-3.5" /> A-Z
+                            <SortAsc className="h-3 w-3" />
+                            <span className="hidden sm:inline">A-Z</span>
                           </>
                         ) : (
                           <>
-                            <Clock className="h-3.5 w-3.5" /> Recent
+                            <Clock className="h-3 w-3" />
+                            <span className="hidden sm:inline">Recent</span>
                           </>
                         )}
                       </button>
-                      <div className="absolute right-0 top-full mt-1 bg-gray-900 border border-white/10 rounded-md overflow-hidden shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all">
+                      <div
+                        className="absolute right-0 top-full mt-1 bg-gray-900/95 backdrop-blur-sm 
+                        border border-white/10 rounded-md overflow-hidden shadow-lg opacity-0 
+                        invisible group-hover:opacity-100 group-hover:visible transition-all"
+                      >
                         <button
                           onClick={() => setSortOption("A-Z")}
                           className={cn(
-                            "flex items-center gap-2 w-full px-3 py-2 text-sm text-left hover:bg-gray-800",
-                            sortOption === "A-Z" ? "bg-gray-800" : ""
+                            "flex items-center gap-2 w-full px-2 py-1.5 text-xs text-left hover:bg-gray-800/80",
+                            sortOption === "A-Z" ? "bg-gray-800/80" : ""
                           )}
                         >
-                          <SortAsc className="h-3.5 w-3.5" />
+                          <SortAsc className="h-3 w-3" />
                           <span>A-Z</span>
                         </button>
                         <button
                           onClick={() => setSortOption("Recent")}
                           className={cn(
-                            "flex items-center gap-2 w-full px-3 py-2 text-sm text-left hover:bg-gray-800",
-                            sortOption === "Recent" ? "bg-gray-800" : ""
+                            "flex items-center gap-2 w-full px-2 py-1.5 text-xs text-left hover:bg-gray-800/80",
+                            sortOption === "Recent" ? "bg-gray-800/80" : ""
                           )}
                         >
-                          <Clock className="h-3.5 w-3.5" />
+                          <Clock className="h-3 w-3" />
                           <span>Recent</span>
                         </button>
                       </div>
@@ -1102,8 +1114,8 @@ export default function FilteredProjectsGrid({
                   </div>
                 </div>
 
-                {/* Improved mobile grid layout with proper aspect ratios */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                {/* Optimized mobile grid layout with less wasted space */}
+                <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
                   {filteredProjects.map((project) => (
                     <div
                       key={project.id || project.title}
@@ -1133,89 +1145,105 @@ export default function FilteredProjectsGrid({
                       )}
 
                       {/* Media container with fixed aspect ratio */}
-                      <div className="relative aspect-video w-full overflow-hidden">
+                      <div className="relative aspect-video w-full overflow-hidden bg-gray-900">
                         {project.image && (
                           <div className="w-full h-full relative">
                             {/* Background blur version */}
-                            <ImageWithFallback
-                              src={project.image}
-                              alt={`${project.title} background`}
-                              className="absolute inset-0 w-full h-full"
-                              objectFit="cover"
-                              style={{
-                                filter: "blur(8px)",
-                                transform: "scale(1.1)",
-                              }}
-                              isGitHubHosted={
-                                project.source === "uploaded_to_github" ||
-                                (!!project.media_repo_owner &&
-                                  !!project.media_repo_name)
-                              }
-                            />
+                            <div className="absolute inset-0 w-full h-full">
+                              <ImageWithFallback
+                                src={project.image}
+                                alt=""
+                                className="w-full h-full object-cover blur-[2px] scale-110"
+                                isGitHubHosted={
+                                  project.source === "uploaded_to_github" ||
+                                  (!!project.media_repo_owner &&
+                                    !!project.media_repo_name)
+                                }
+                              />
+                              <div className="absolute inset-0 bg-black/20" />
+                            </div>
 
                             {/* Main image */}
-                            <ImageWithFallback
-                              src={project.image}
-                              alt={project.title}
-                              className="absolute inset-0 w-full h-full"
-                              objectFit="contain"
-                              isGitHubHosted={
-                                project.source === "uploaded_to_github" ||
-                                (!!project.media_repo_owner &&
-                                  !!project.media_repo_name)
-                              }
-                            />
+                            <div className="relative w-full h-full flex items-center justify-center">
+                              <ImageWithFallback
+                                src={project.image}
+                                alt={project.title}
+                                className="max-w-full max-h-full object-contain"
+                                isGitHubHosted={
+                                  project.source === "uploaded_to_github" ||
+                                  (!!project.media_repo_owner &&
+                                    !!project.media_repo_name)
+                                }
+                              />
+                            </div>
                           </div>
                         )}
                         {!project.image && project.video && (
-                          <div className="w-full h-full bg-gray-900 flex items-center justify-center">
-                            <video
-                              src={fixUrl(project.video)}
-                              autoPlay
-                              loop
-                              muted
-                              playsInline
-                              controls
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                // Show useful error message if video fails to load
-                                console.error(
-                                  `Failed to load video for project: ${project.title}, URL: ${project.video}`
-                                );
-                                e.currentTarget.style.display = "none";
+                          <div className="w-full h-full bg-gray-900 relative">
+                            {/* Video background blur */}
+                            <div className="absolute inset-0 w-full h-full">
+                              <video
+                                src={fixUrl(project.video)}
+                                className="w-full h-full object-cover blur-[2px] scale-110"
+                                autoPlay
+                                loop
+                                muted
+                                playsInline
+                              />
+                              <div className="absolute inset-0 bg-black/30" />
+                            </div>
 
-                                // Find parent container for the fallback
-                                const parent = e.currentTarget.closest(
-                                  ".w-full.h-full.bg-gray-900"
-                                );
-                                if (parent) {
-                                  // Create fallback content with more info for kirbycope URLs
-                                  const isKirbycopeUrl =
-                                    project.video?.includes("kirbycope");
-                                  parent.innerHTML = `
-                                    <div class="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex flex-col items-center justify-center">
-                                      <span class="text-4xl mb-2">🎬</span>
-                                      <p class="text-sm text-gray-400">Video failed to load</p>
+                            {/* Main video */}
+                            <div className="relative w-full h-full flex items-center justify-center">
+                              <video
+                                src={fixUrl(project.video)}
+                                className="max-w-full max-h-full object-contain"
+                                autoPlay
+                                loop
+                                muted
+                                playsInline
+                                controls
+                                onError={(e) => {
+                                  // Show useful error message if video fails to load
+                                  console.error(
+                                    `Failed to load video for project: ${project.title}, URL: ${project.video}`
+                                  );
+                                  e.currentTarget.style.display = "none";
+
+                                  // Find parent container for the fallback
+                                  const parent = e.currentTarget.closest(
+                                    ".w-full.h-full.bg-gray-900"
+                                  );
+                                  if (parent) {
+                                    // Create fallback content with more info for kirbycope URLs
+                                    const isKirbycopeUrl =
+                                      project.video?.includes("kirbycope");
+                                    parent.innerHTML = `
+                                    <div class="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex flex-col items-center justify-center text-center px-2 backdrop-blur-md">
+                                      <span class="text-3xl mb-2">🎬</span>
+                                      <p class="text-xs text-gray-400">Video failed to load
+                                      (still updating from the site)</p>
                                       ${
                                         isKirbycopeUrl
-                                          ? `<p class="text-xs text-amber-400 mt-1">Kirbycope URL: ${project.video}</p>`
+                                          ? `<p class="text-[10px] text-amber-400 mt-1 break-all">Media URL: ${project.video}</p>`
                                           : ""
                                       }
                                       <a href="${fixUrl(
                                         project.video
                                       )}" target="_blank" rel="noopener noreferrer" 
-                                         class="mt-2 text-xs bg-blue-900/50 hover:bg-blue-800 text-blue-200 px-2 py-1 rounded transition-colors">
-                                        Open video in new tab
+                                       class="mt-2 text-[10px] bg-blue-900/50 hover:bg-blue-800 text-blue-200 px-2 py-1 rounded transition-colors">
+                                      Open video in new tab
                                       </a>
                                     </div>
-                                  `;
-                                }
-                              }}
-                            ></video>
+                                    `;
+                                  }
+                                }}
+                              ></video>
+                            </div>
                           </div>
                         )}
                         {!project.image && !project.video && (
-                          <div className="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex flex-col items-center justify-center">
+                          <div className="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 backdrop-blur-md flex flex-col items-center justify-center">
                             <span className="text-4xl mb-2">🚀</span>
                             <p className="text-xs text-gray-400">
                               No media available

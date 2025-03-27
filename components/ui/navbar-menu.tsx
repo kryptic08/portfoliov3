@@ -110,9 +110,11 @@ export const MenuItem = ({
 export const Menu = ({
   setActive,
   children,
+  title = "Portfolio", // Add default title prop
 }: {
   setActive: (item: string | null) => void;
   children: React.ReactNode;
+  title?: string; // Make it optional with a default
 }) => {
   return (
     <nav
@@ -120,7 +122,7 @@ export const Menu = ({
       className="flex items-center justify-between px-4"
     >
       <Link href="/" className="mr-4 flex items-center space-x-3">
-        <div className="relative flex items-center justify-center w-[34px] h-[34px] p-2 bg-transparent rounded-md border border-white/50">
+        <div className="relative flex items-center justify-center w-[30px] h-[30px] sm:w-[34px] sm:h-[34px] p-1.5 sm:p-2 bg-transparent rounded-md border border-white/50">
           <Image
             src="/kirby-icon-logo.svg"
             alt="Kirby Logo"
@@ -130,9 +132,11 @@ export const Menu = ({
             priority
           />
         </div>
-        <div className="hidden md:flex items-center">
-          <span className={`${jetbrains.className} text-white text-2xl`}>
-            Portfolio
+        <div className="flex items-center">
+          <span
+            className={`${jetbrains.className} text-white text-xl sm:text-2xl`}
+          >
+            {title}
           </span>
         </div>
       </Link>
@@ -186,11 +190,12 @@ export const HoveredLink = ({ children, ...rest }: any) => {
   );
 };
 
-export const NavbarMenu = () => {
+export const NavbarMenu = ({ title = "Portfolio" }: { title?: string }) => {
+  // Add title prop
   const [active, setActive] = React.useState<string | null>(null);
 
   return (
-    <Menu setActive={setActive}>
+    <Menu setActive={setActive} title={title}>
       <MenuItem
         setActive={setActive}
         active={active}

@@ -19,7 +19,7 @@ interface NavBarProps {
   categories: NavCategory[];
   selectedCategory: string;
   onCategoryChange: (categoryId: string) => void;
-  orientation?: "vertical" | "horizontal";
+  orientation?: "horizontal" | "vertical";
   className?: string;
   collapsed?: boolean;
 }
@@ -35,8 +35,10 @@ export default function NavBar({
   return (
     <div
       className={cn(
-        "flex gap-2 py-3",
-        orientation === "vertical" ? "flex-col" : "flex-wrap justify-center",
+        "flex",
+        orientation === "horizontal"
+          ? "flex-row items-center space-x-1"
+          : "flex-col space-y-1",
         className
       )}
     >
@@ -47,7 +49,7 @@ export default function NavBar({
           isActive={selectedCategory === category.id}
           onClick={() => onCategoryChange(category.id)}
           orientation={orientation}
-          collapsed={collapsed && orientation === "vertical"}
+          collapsed={collapsed}
         />
       ))}
     </div>
@@ -58,7 +60,7 @@ interface NavButtonProps {
   category: NavCategory;
   isActive: boolean;
   onClick: () => void;
-  orientation?: "vertical" | "horizontal";
+  orientation?: "horizontal" | "vertical";
   collapsed?: boolean;
 }
 
@@ -74,26 +76,31 @@ function NavButton({
   const pressStartTimeRef = useRef<number>(0);
   const lastClickTimeRef = useRef<number>(0);
 
-  // Clear any existing timeouts
+  // Clear existing timeouts to avoid memory leaks
   const clearPressTimeout = useCallback(() => {
     if (pressTimeoutRef.current) {
       clearInterval(pressTimeoutRef.current);
       pressTimeoutRef.current = null;
     }
-    setIsPressed(false);
   }, []);
 
-  // Start long press detection
+  // Handle press start with both mouse and touch events
   const startPress = useCallback(
     (e: React.MouseEvent | React.TouchEvent) => {
-      e.preventDefault(); // Prevent default to avoid selection
-      const startTime = Date.now();
-      pressStartTimeRef.current = startTime;
-      setIsPressed(true);
+      // Prevent default only for touch events to avoid issues with scrolling
+      if (e.type === "touchstart") {
+        e.preventDefault();
+      }
 
+      setIsPressed(true);
+      pressStartTimeRef.current = Date.now();
+
+      clearPressTimeout();
       pressTimeoutRef.current = setInterval(() => {
         const elapsedTime = Date.now() - pressStartTimeRef.current;
+
         if (elapsedTime >= 5000) {
+          setIsPressed(false);
           clearPressTimeout();
           // Call the long press handler to show login form
           category.onLongPressStart?.();
@@ -133,6 +140,7 @@ function NavButton({
 
     if (!isPressed || Date.now() - pressStartTimeRef.current < 500) {
       onClick();
+      setIsPressed(false);
     }
   };
 
@@ -141,13 +149,10 @@ function NavButton({
       onMouseDown={startPress}
       onMouseUp={endPress}
       onMouseLeave={endPress}
-      onTouchStart={(e) => {
-        e.preventDefault();
-        startPress(e);
-      }}
-      onTouchEnd={(e) => {
-        e.preventDefault();
+      onTouchStart={startPress}
+      onTouchEnd={() => {
         endPress();
+        handleClick({} as React.MouseEvent);
       }}
       onTouchCancel={endPress}
       onClick={handleClick}

@@ -120,9 +120,9 @@ export default function ProjectsPage() {
     <main
       className={`${jetbrains.className} relative min-h-screen w-full bg-gray-950 flex flex-col scrollbar-hide overflow-x-hidden`}
     >
-      {/* Fixed navbar at top */}
+      {/* Fixed navbar at top with reduced bottom padding */}
       <motion.div
-        className="fixed top-0 left-0 right-0 w-full py-4 px-5 sm:px-10 z-50 bg-gray-950/80 backdrop-blur-md border-b border-white/10 shadow-md"
+        className="fixed top-0 left-0 right-0 w-full py-3 px-4 sm:py-4 sm:px-5 z-50 bg-gray-950/80 backdrop-blur-md border-b border-white/10 shadow-md"
         initial={{ y: -100, opacity: 0 }}
         animate={{
           y: navbarVisible ? 0 : -100,
@@ -133,11 +133,11 @@ export default function ProjectsPage() {
           ease: [0.25, 0.46, 0.45, 0.94],
         }}
       >
-        <NavbarMenu />
+        <NavbarMenu title="Projects" />
       </motion.div>
 
-      {/* Main content with proper spacing and z-index */}
-      <div className="container mx-auto">
+      {/* Main content with reduced padding */}
+      <div className="container mx-auto px-0 sm:px-4">
         <PageTransition onComplete={handleTransitionComplete} />
 
         <div id="top" className="flex-1">
@@ -173,8 +173,8 @@ export default function ProjectsPage() {
                   </div>
                 )}
 
-                {/* Projects grid */}
-                <div className="relative">
+                {/* Projects grid with reduced top spacing */}
+                <div className="relative pt-[70px] sm:pt-[80px]">
                   {isLoading ? (
                     <div className="flex justify-center items-center min-h-[50vh]">
                       <div className="animate-spin rounded-full h-16 w-16 border-4 border-gray-700 border-t-blue-500"></div>
