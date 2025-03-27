@@ -221,20 +221,48 @@ function getFallbackProjects(): Project[] {
   ];
 }
 
-// Get featured projects
+// Get featured projects directly from database
 export async function getFeaturedProjects(): Promise<Project[]> {
-  const { data, error } = await supabase
-    .from('projects')
-    .select('*')
-    .eq('featured', true)
-    .order('created_at', { ascending: false });
-  
-  if (error) {
-    console.error('Error fetching featured projects:', error);
-    return [];
+  console.log('🔍 Fetching featured projects from database...');
+  try {
+    // First try to get from database
+    const { data, error } = await supabase
+      .from('projects')
+      .select('*')
+      .eq('featured', true)
+      .order('created_at', { ascending: false });
+    
+    if (error) {
+      console.error('❌ Database error fetching featured projects:', error);
+      // Fall back to static list
+      console.log('⚠️ Falling back to static featured projects list');
+      // Import here to avoid circular dependencies
+      const { featuredProjects } = await import('@/data/featured-projects');
+      return featuredProjects;
+    }
+    
+    if (data && data.length > 0) {
+      console.log(`✅ Found ${data.length} featured projects in database`);
+      return data;
+    }
+    
+    // If no featured projects in DB, fall back to static list
+    console.log('⚠️ No featured projects found in database, using static list');
+    const { featuredProjects } = await import('@/data/featured-projects');
+    return featuredProjects;
+  } catch (error) {
+    console.error('❌ Error fetching featured projects:', error);
+    
+    // Always fall back to static list in case of any error
+    try {
+      console.log('⚠️ Falling back to static featured projects list');
+      const { featuredProjects } = await import('@/data/featured-projects');
+      return featuredProjects;
+    } catch (fallbackError) {
+      console.error('❌ Could not load static featured projects:', fallbackError);
+      return [];
+    }
   }
-  
-  return data || [];
 }
 
 // Add a fix for getProjectsByTag as well

@@ -10,6 +10,7 @@ export const featuredProjects: Project[] = [
     technologies: ["Illustrator", "After Effects"],
     videoAutoplay: true,
     featured: true,
+    tags: ["Animation", "Design"], // Added missing tags property
   },
   {
     title: "CSD Champion Pubmat",
@@ -18,6 +19,7 @@ export const featuredProjects: Project[] = [
     technologies: ["Photoshop", "Illustrator"],
     github: "https://github.com/kryptic08",
     featured: true,
+    tags: ["Design"], // Added missing tags property
   },
   {
     title: "The Inditers Yearbook Tracker",
@@ -27,5 +29,6 @@ export const featuredProjects: Project[] = [
     github: "https://github.com/kryptic08",
     liveDemo: "https://theinditerstracker.vercel.app",
     featured: true,
+    tags: ["Coding"], // Added missing tags property
   }
 ];

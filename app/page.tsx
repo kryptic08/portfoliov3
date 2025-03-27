@@ -120,8 +120,16 @@ export default function Home() {
   // Initialize with empty array, then fetch projects
   useEffect(() => {
     async function loadInitialProjects() {
-      const projectData = await getProjects();
-      setInitialProjects(projectData);
+      try {
+        // Fetch featured projects from database instead of using static import
+        const projectData = await getProjects();
+        setInitialProjects(projectData);
+
+        // No need to use the static featuredProjects import
+        // The FeaturedProjectsSection component will fetch directly from the database
+      } catch (error) {
+        console.error("Error loading projects:", error);
+      }
     }
 
     loadInitialProjects();
