@@ -39,7 +39,8 @@ export default function UploadPage() {
 
   // Initialize client storage with server data if needed
   useEffect(() => {
-    initializeClientStorage(projects);
+    // Initialize with empty array first, will be updated in fetchProjects
+    initializeClientStorage([]);
 
     // Check if we're in edge runtime by checking hostname
     const isEdgeRuntime =
@@ -78,7 +79,8 @@ export default function UploadPage() {
   useEffect(() => {
     async function fetchProjects() {
       const projectsData = await getProjects();
-      // Use projectsData as needed
+      // Initialize client storage with the fetched projects
+      initializeClientStorage(projectsData);
     }
 
     fetchProjects();
