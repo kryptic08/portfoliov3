@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AUTH_CREDENTIALS } from "@/lib/constants";
+import { isEdgeRuntime, getEdgeCompatibilityResponse } from '@/lib/edgeCompatUtils';
 
 // Basic authentication credentials
 const ADMIN_USERNAME = AUTH_CREDENTIALS.username;
@@ -33,6 +34,15 @@ const validateAuth = (request: NextRequest) => {
 };
 
 export async function POST(request: NextRequest) {
+  // If we're in the Edge Runtime, return an appropriate error since
+  // file uploads might not work the same way
+  if (isEdgeRuntime()) {
+    return NextResponse.json(
+      getEdgeCompatibilityResponse('File upload to CDN'),
+      { status: 400 }
+    );
+  }
+
   // First validate authentication
   if (!validateAuth(request)) {
     return NextResponse.json(

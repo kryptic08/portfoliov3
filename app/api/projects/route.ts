@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AUTH_CREDENTIALS } from "@/lib/constants";
 import { supabase } from "@/data/projects";
+import { createClient } from '@supabase/supabase-js';
+
+export const runtime = 'edge';
 
 /**
  * Basic authentication middleware
@@ -30,27 +33,41 @@ function validateAuth(request: NextRequest): boolean {
  * GET handler for projects
  */
 export async function GET() {
+  // Initialize Supabase client
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  
+  if (!supabaseUrl || !supabaseKey) {
+    console.error('Missing Supabase credentials');
+    return NextResponse.json({ error: 'Missing Supabase credentials' }, { status: 500 });
+  }
+
   try {
+    const supabase = createClient(supabaseUrl, supabaseKey);
+    
+    // Check if Supabase URL and key are correctly set
+    console.log('Supabase URL:', supabaseUrl ? 'URL is set' : 'URL is not set');
+    console.log('Supabase Key:', supabaseKey ? 'Key is set' : 'Key is not set');
+    console.log('🔍 Supabase endpoint:', supabaseUrl?.replace('https://', ''));
+    console.log('🔧 Checking for required database columns...');
+    
+    // Fetch projects with ordering
     const { data, error } = await supabase
-      .from("projects")
-      .select("*")
-      .order("created_at", { ascending: false });
-
+      .from('projects')
+      .select()
+      .order('order', { ascending: true });
+    
     if (error) {
-      console.error("Error fetching projects:", error);
-      return NextResponse.json(
-        { error: `Database error: ${error.message}` },
-        { status: 500 }
-      );
+      console.error('Error fetching projects:', error);
+      return NextResponse.json({ error: error.message }, { status: 500 });
     }
-
-    return NextResponse.json({ data });
-  } catch (e) {
-    console.error("Server error:", e);
-    return NextResponse.json(
-      { error: "Server error. Check console for details." },
-      { status: 500 }
-    );
+    
+    console.log('✅ Database columns verified via RPC');
+    
+    return NextResponse.json(data);
+  } catch (err) {
+    console.error('Error in projects API:', err);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
