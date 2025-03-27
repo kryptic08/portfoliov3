@@ -10,6 +10,7 @@ import { GlowingButton } from "@/components/ui/glowing-button";
 import { ArrowUpCircleIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import DatabaseDebug from "@/components/db-debug";
+import { Project } from "@/components/projects-grid"; // Add this import for the Project type
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -21,7 +22,7 @@ export default function ProjectsPage() {
   const [navbarVisible, setNavbarVisible] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isAdminMode, setIsAdminMode] = useState(false);
-  const [initialProjects, setInitialProjects] = useState([]);
+  const [initialProjects, setInitialProjects] = useState<Project[]>([]); // Properly type this state variable
 
   // Function to handle transition completion
   const handleTransitionComplete = () => {
