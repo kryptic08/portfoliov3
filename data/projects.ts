@@ -210,10 +210,10 @@ function getFallbackProjects(): Project[] {
       id: 9999,
       title: "Emergency Fallback Project",
       description: "This is a fallback project that appears when database connection fails. Please check your Supabase connection and RLS policies.",
-      image: null,
+      image: undefined, // Changed from null to undefined
       technologies: ["Next.js", "Supabase", "TypeScript"],
-      github: null,
-      liveDemo: null,
+      github: undefined, // Changed from null to undefined
+      liveDemo: undefined, // Changed from null to undefined
       featured: true,
       tags: ["Coding"],
       created_at: new Date().toISOString()
