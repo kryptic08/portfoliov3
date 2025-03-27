@@ -384,7 +384,7 @@ export default function FilteredProjectsGrid({
       image: project.image || "",
       video: project.video || "",
       featured: project.featured || false,
-      tags: project.tags || [],
+      tags: (project.tags || []) as ProjectCategory[], // Fixed casting syntax
     });
     setSaveError(null);
   };
@@ -465,7 +465,7 @@ export default function FilteredProjectsGrid({
         Array.isArray(updatedEditForm.tags) &&
         updatedEditForm.tags.length > 0
       ) {
-        updatedProject.tags = [...updatedEditForm.tags];
+        updatedProject.tags = [...updatedEditForm.tags] as unknown as string[]; // Cast back to string[] for the API
       } else {
         updatedProject.tags = [];
       }
