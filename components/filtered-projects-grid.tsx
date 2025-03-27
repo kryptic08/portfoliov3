@@ -475,8 +475,8 @@ export default function FilteredProjectsGrid({
 
       // Handle URL fields
       // For links, keep values in the local state regardless of API success
-      const githubValue = updatedEditForm.github?.trim() || null;
-      const liveDemoValue = updatedEditForm.liveDemo?.trim() || null;
+      const githubValue = updatedEditForm.github?.trim() || undefined; // Changed null to undefined
+      const liveDemoValue = updatedEditForm.liveDemo?.trim() || undefined; // Changed null to undefined
 
       updatedProject.github = githubValue;
       updatedProject.liveDemo = liveDemoValue;
@@ -486,8 +486,8 @@ export default function FilteredProjectsGrid({
       completeProject.liveDemo = liveDemoValue;
 
       // Handle image and video URLs
-      updatedProject.image = updatedEditForm.image?.trim() || null;
-      updatedProject.video = updatedEditForm.video?.trim() || null;
+      updatedProject.image = updatedEditForm.image?.trim() || undefined; // Changed null to undefined
+      updatedProject.video = updatedEditForm.video?.trim() || undefined; // Changed null to undefined
 
       // Boolean fields
       updatedProject.featured = Boolean(updatedEditForm.featured);
