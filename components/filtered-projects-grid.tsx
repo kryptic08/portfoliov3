@@ -222,6 +222,10 @@ export default function FilteredProjectsGrid({
     async function fetchProjectsByCategory() {
       setIsLoading(true);
       try {
+        // Add a small delay to make the loading state more noticeable
+        // when switching between categories (better UX feedback)
+        await new Promise((resolve) => setTimeout(resolve, 600));
+
         let data: Project[];
 
         if (selectedCategory === "All") {
@@ -944,11 +948,11 @@ export default function FilteredProjectsGrid({
                 {!sidebarCollapsed && (
                   <>
                     <Link
-                      href="/admin/projects"
+                      href="/admin/upload"
                       className="flex items-center gap-2 w-full text-xs text-gray-400 hover:text-gray-300 transition-colors"
                     >
                       <PlusCircle className="h-3 w-3" />
-                      <span>Manage Projects</span>
+                      <span>Add Project</span>
                     </Link>
 
                     <button
@@ -988,22 +992,34 @@ export default function FilteredProjectsGrid({
             </div>
           )}
 
-          {/* Loading indicator */}
+          {/* Enhanced loading spinner animation with better visibility */}
           {isLoading && (
-            <div className="flex justify-center items-center py-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-white"></div>
+            <div className="flex flex-col justify-center items-center py-16">
+              <div className="relative">
+                <div className="animate-spin rounded-full h-14 w-14 border-4 border-gray-700 border-t-blue-500 border-r-blue-500"></div>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="h-8 w-8 bg-gray-950 rounded-full"></div>
+                </div>
+              </div>
+              <p className="mt-4 text-gray-400 text-sm animate-pulse">
+                Loading{" "}
+                {selectedCategory === "All"
+                  ? "all"
+                  : selectedCategory.toLowerCase()}{" "}
+                projects...
+              </p>
             </div>
           )}
 
-          {/* Projects Grid with animation */}
+          {/* Projects Grid with enhanced animation */}
           {!isLoading && (
             <AnimatePresence mode="wait">
               <motion.div
                 key={selectedCategory}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                transition={{ duration: 0.4, ease: "easeInOut" }}
                 className="max-w-7xl mx-auto"
               >
                 <div className="flex justify-between items-center mb-6 border-b border-white/10 pb-3">

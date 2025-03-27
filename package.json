@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@cloudflare/next-on-pages": "^1.13.10",
+    "@dotlottie/react-player": "^1.6.19",
     "@lottiefiles/dotlottie-react": "^0.13.2",
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.18.0",
