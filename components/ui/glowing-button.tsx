@@ -164,7 +164,7 @@ const GlowingButton = memo(
     }, [handleMove, disabled, alwaysGlow]);
 
     const buttonClasses = cn(
-      "relative px-6 py-3 rounded-xl font-medium text-white transition-all duration-300",
+      "relative px-6 py-3 rounded-xl font-medium transition-all duration-300",
       "flex items-center justify-center gap-2",
       "hover:scale-105 active:scale-95",
       "border border-white/20",

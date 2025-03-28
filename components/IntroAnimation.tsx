@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { JetBrains_Mono } from "next/font/google";
 import PageTransition from "./page-transition";
+import { useTheme } from "@/context/ThemeProvider";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -15,6 +16,7 @@ interface IntroAnimationProps {
 const greetings = ["Hello", "Kumusta", "Bonjour", "Hola"];
 
 const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
+  const { theme } = useTheme();
   const [currentGreeting, setCurrentGreeting] = useState(0);
   const [showCurtain, setShowCurtain] = useState(false);
   const [curtainComplete, setCurtainComplete] = useState(false);
@@ -214,12 +216,20 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
 
   // If nothing has loaded yet, return an empty div to not flash content
   if (!criticalAssetsReady && !isReady) {
-    return <div className="fixed inset-0 bg-gray-950 z-[100]"></div>;
+    return (
+      <div
+        className={`fixed inset-0 ${
+          theme === "light" ? "bg-indigo-50" : "bg-gray-950"
+        } z-[100]`}
+      ></div>
+    );
   }
 
   return (
     <motion.div
-      className="fixed inset-0 flex items-center justify-center bg-gray-950 z-[100]"
+      className={`fixed inset-0 flex items-center justify-center ${
+        theme === "light" ? "bg-indigo-50" : "bg-gray-950"
+      } z-[100]`}
       animate={exitAnimation ? { opacity: 0 } : { opacity: 1 }}
       transition={{ duration: 0.4, delay: 0.3 }} // Faster fade - reduced timing
     >
@@ -228,7 +238,11 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
         {currentGreeting < greetings.length && (
           <motion.div
             key={currentGreeting}
-            className={`${jetbrains.className} text-white text-4xl sm:text-6xl md:text-7xl lg:text-8xl`}
+            className={`${jetbrains.className} ${
+              theme === "light"
+                ? "text-indigo-900 drop-shadow-md"
+                : "text-white"
+            } text-4xl sm:text-6xl md:text-7xl lg:text-8xl`}
             variants={textVariants}
             initial="hidden"
             animate="visible"
@@ -239,7 +253,7 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
         )}
       </AnimatePresence>
 
-      {/* IMPROVED stripe curtain animation - now with DARKER BLUE tint */}
+      {/* IMPROVED stripe curtain animation - with theme-appropriate colors */}
       {showCurtain && (
         <motion.div
           className="absolute inset-0 flex"
@@ -257,24 +271,39 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
                 position: "relative",
                 borderRight:
                   index < numberOfStripes - 1
-                    ? "1px solid rgba(60, 80, 120, 0.2)" // Darker, more subtle blue border
+                    ? theme === "light"
+                      ? "1px solid rgba(99, 102, 241, 0.3)" // Indigo border for light theme
+                      : "1px solid rgba(60, 80, 120, 0.2)" // Dark theme border
                     : "none",
                 zIndex: 100 - index,
-                // Changed to much darker blue colors
-                backgroundColor: index % 2 === 0 ? "#0a0f1d" : "#060a14",
+                backgroundColor:
+                  theme === "light"
+                    ? index % 2 === 0
+                      ? "#EEF2FF" // Indigo-50
+                      : "#E0E7FF" // Indigo-100
+                    : index % 2 === 0
+                    ? "#0a0f1d"
+                    : "#060a14",
               }}
             >
-              {/* Rectangle element that slides down - now with darker blue gradient */}
+              {/* Rectangle element that slides down - with theme-appropriate gradient */}
               <motion.div
                 className="absolute inset-0 w-full"
                 style={{
                   boxShadow:
                     index === 0
-                      ? "0px 0px 15px rgba(15, 30, 90, 0.4)" // Darker blue shadow
+                      ? theme === "light"
+                        ? "0px 0px 20px rgba(99, 102, 241, 0.35)" // Indigo shadow for light theme
+                        : "0px 0px 15px rgba(15, 30, 90, 0.4)" // Dark theme shadow
                       : "none",
-                  background: `linear-gradient(to bottom, ${
-                    index % 2 === 0 ? "#080d1a" : "#060a14"
-                  }, ${index % 2 === 0 ? "#0c1836" : "#091428"})`, // Darker gradient colors
+                  background:
+                    theme === "light"
+                      ? `linear-gradient(to bottom, ${
+                          index % 2 === 0 ? "#C7D2FE" : "#A5B4FC"
+                        }, ${index % 2 === 0 ? "#EEF2FF" : "#E0E7FF"})` // Indigo gradient for light mode
+                      : `linear-gradient(to bottom, ${
+                          index % 2 === 0 ? "#080d1a" : "#060a14"
+                        }, ${index % 2 === 0 ? "#0c1836" : "#091428"})`,
                 }}
               />
             </motion.div>

@@ -8,6 +8,7 @@ import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import Image from "next/image";
 import PageTransition from "@/components/page-transition";
 import { JetBrains_Mono } from "next/font/google";
+import { useTheme } from "@/context/ThemeProvider";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -15,6 +16,7 @@ const jetbrains = JetBrains_Mono({
 });
 
 export default function NotFound() {
+  const { theme } = useTheme();
   const [contentVisible, setContentVisible] = useState(false);
 
   // Set page title
@@ -103,8 +105,7 @@ export default function NotFound() {
                 href="/"
                 alwaysGlow={true}
                 glow={true}
-                spread={30}
-                blur={2}
+                className="shadow-lg hover:shadow-xl transition-shadow"
               />
             </motion.div>
           </div>
@@ -142,13 +143,19 @@ export default function NotFound() {
             transition={{ delay: 0.6, duration: 0.5 }}
             className="w-48 h-48 lg:w-64 lg:h-64 my-4"
           >
-            <DotLottieReact
-              src="https://lottie.host/198fc033-63f2-4c3b-809d-1e757c0e28e1/pbtSsgwAAG.lottie"
-              loop
-              autoplay
-              speed={1.95}
-              style={{ width: "100%", height: "100%" }}
-            />
+            <div
+              className={`w-full h-full ${
+                theme === "light" ? "invert" : ""
+              } transition-all duration-300`}
+            >
+              <DotLottieReact
+                src="https://lottie.host/198fc033-63f2-4c3b-809d-1e757c0e28e1/pbtSsgwAAG.lottie"
+                loop
+                autoplay
+                speed={1.95}
+                style={{ width: "100%", height: "100%" }}
+              />
+            </div>
           </motion.div>
         </div>
 

@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import DatabaseDebug from "@/components/db-debug";
 import { Project } from "@/components/projects-grid";
 import SyncProjectsButton from "@/components/SyncProjectsButton";
+import { useTheme } from "@/context/ThemeProvider";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -19,6 +20,7 @@ const jetbrains = JetBrains_Mono({
 });
 
 export default function ProjectsPage() {
+  const { theme } = useTheme();
   const [contentVisible, setContentVisible] = useState(false);
   const [navbarVisible, setNavbarVisible] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -118,11 +120,17 @@ export default function ProjectsPage() {
 
   return (
     <main
-      className={`${jetbrains.className} relative min-h-screen w-full bg-gray-950 flex flex-col scrollbar-hide overflow-x-hidden`}
+      className={`${jetbrains.className} relative min-h-screen w-full ${
+        theme === "light" ? "bg-gray-50" : "bg-gray-950"
+      } flex flex-col scrollbar-hide overflow-x-hidden transition-colors duration-300`}
     >
       {/* Fixed navbar at top with reduced bottom padding */}
       <motion.div
-        className="fixed top-0 left-0 right-0 w-full py-3 px-4 sm:py-4 sm:px-5 z-50 bg-gray-950/80 backdrop-blur-md border-b border-white/10 shadow-md"
+        className={`fixed top-0 left-0 right-0 w-full py-3 px-4 sm:py-4 sm:px-5 z-50 ${
+          theme === "light"
+            ? "bg-gray-50/80 backdrop-blur-md border-b border-gray-200/20 shadow-sm"
+            : "bg-gray-950/80 backdrop-blur-md border-b border-white/10 shadow-md"
+        } transition-colors duration-300`}
         initial={{ y: -100, opacity: 0 }}
         animate={{
           y: navbarVisible ? 0 : -100,
@@ -162,13 +170,37 @@ export default function ProjectsPage() {
 
                 {/* Error message with adjusted spacing */}
                 {loadError && (
-                  <div className="mt-4 mb-4 bg-amber-900/30 border border-amber-500/30 p-4 rounded-lg flex items-start gap-3">
-                    <AlertTriangle className="text-amber-400 h-5 w-5 mt-0.5 flex-shrink-0" />
+                  <div
+                    className={`mt-4 mb-4 ${
+                      theme === "light"
+                        ? "bg-amber-100/50 border border-amber-200/50 text-amber-800"
+                        : "bg-amber-900/30 border border-amber-500/30"
+                    } p-4 rounded-lg flex items-start gap-3 transition-colors duration-300`}
+                  >
+                    <AlertTriangle
+                      className={`${
+                        theme === "light" ? "text-amber-600" : "text-amber-400"
+                      } h-5 w-5 mt-0.5 flex-shrink-0 transition-colors duration-300`}
+                    />
                     <div>
-                      <h3 className="text-amber-300 font-medium">
+                      <h3
+                        className={`${
+                          theme === "light"
+                            ? "text-amber-800"
+                            : "text-amber-300"
+                        } font-medium transition-colors duration-300`}
+                      >
                         Loading Issue
                       </h3>
-                      <p className="text-amber-200 text-sm">{loadError}</p>
+                      <p
+                        className={`${
+                          theme === "light"
+                            ? "text-amber-700"
+                            : "text-amber-200"
+                        } text-sm transition-colors duration-300`}
+                      >
+                        {loadError}
+                      </p>
                     </div>
                   </div>
                 )}
@@ -177,7 +209,13 @@ export default function ProjectsPage() {
                 <div className="relative pt-[70px] sm:pt-[80px]">
                   {isLoading ? (
                     <div className="flex justify-center items-center min-h-[50vh]">
-                      <div className="animate-spin rounded-full h-16 w-16 border-4 border-gray-700 border-t-blue-500"></div>
+                      <div
+                        className={`animate-spin rounded-full h-16 w-16 border-4 ${
+                          theme === "light"
+                            ? "border-gray-200 border-t-blue-500"
+                            : "border-gray-700 border-t-blue-500"
+                        } transition-colors duration-300`}
+                      ></div>
                     </div>
                   ) : (
                     <FilteredProjectsGrid
@@ -195,7 +233,11 @@ export default function ProjectsPage() {
                     icon={<ArrowUpCircleIcon className="h-5 w-5" />}
                     href="#top"
                     variant="default"
-                    className="w-auto inline-flex bg-gray-950 border-white/10"
+                    className={`w-auto inline-flex ${
+                      theme === "light"
+                        ? "bg-white border-gray-200/50"
+                        : "bg-gray-950 border-white/10"
+                    } transition-colors duration-300`}
                     borderWidth={1}
                     blur={0}
                   />

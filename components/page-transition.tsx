@@ -1,12 +1,14 @@
 "use client";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTheme } from "@/context/ThemeProvider";
 
 interface PageTransitionProps {
   onComplete?: () => void;
 }
 
 export default function PageTransition({ onComplete }: PageTransitionProps) {
+  const { theme } = useTheme();
   const [showTransition, setShowTransition] = useState(true);
   const [exitAnimation, setExitAnimation] = useState(false);
 
@@ -78,8 +80,12 @@ export default function PageTransition({ onComplete }: PageTransitionProps) {
   if (!showTransition) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] pointer-events-none bg-gray-950">
-      {/* Stripe curtain animation with DARKER BLUE tint */}
+    <div
+      className={`fixed inset-0 z-[100] pointer-events-none ${
+        theme === "light" ? "bg-gray-100" : "bg-gray-950"
+      }`}
+    >
+      {/* Stripe curtain animation with theme-appropriate colors */}
       <motion.div
         className="absolute inset-0 flex"
         variants={containerVariants}
@@ -96,23 +102,39 @@ export default function PageTransition({ onComplete }: PageTransitionProps) {
               position: "relative",
               borderRight:
                 index < numberOfStripes - 1
-                  ? "1px solid rgba(60, 80, 120, 0.2)" // Darker, more subtle blue border
+                  ? theme === "light"
+                    ? "1px solid rgba(59, 130, 246, 0.2)" // Light theme border with blue tint
+                    : "1px solid rgba(60, 80, 120, 0.2)" // Dark theme border
                   : "none",
               zIndex: 100 - index,
-              backgroundColor: index % 2 === 0 ? "#0a0f1d" : "#060a14",
+              backgroundColor:
+                theme === "light"
+                  ? index % 2 === 0
+                    ? "#EEF2FF" // Indigo-50
+                    : "#E0E7FF" // Indigo-100
+                  : index % 2 === 0
+                  ? "#0a0f1d"
+                  : "#060a14",
             }}
           >
-            {/* Rectangle element that slides down - with darker blue gradient */}
+            {/* Rectangle element that slides down - with theme-appropriate gradient */}
             <motion.div
               className="absolute inset-0 w-full"
               style={{
                 boxShadow:
                   index === 0
-                    ? "0px 0px 15px rgba(15, 30, 90, 0.4)" // Darker blue shadow
+                    ? theme === "light"
+                      ? "0px 0px 20px rgba(99, 102, 241, 0.3)" // Light theme shadow with indigo glow
+                      : "0px 0px 15px rgba(15, 30, 90, 0.4)" // Dark theme shadow
                     : "none",
-                background: `linear-gradient(to bottom, ${
-                  index % 2 === 0 ? "#080d1a" : "#060a14"
-                }, ${index % 2 === 0 ? "#0c1836" : "#091428"})`, // Darker gradient colors
+                background:
+                  theme === "light"
+                    ? `linear-gradient(to bottom, ${
+                        index % 2 === 0 ? "#C7D2FE" : "#A5B4FC"
+                      }, ${index % 2 === 0 ? "#EEF2FF" : "#E0E7FF"})` // Indigo gradient for light mode
+                    : `linear-gradient(to bottom, ${
+                        index % 2 === 0 ? "#080d1a" : "#060a14"
+                      }, ${index % 2 === 0 ? "#0c1836" : "#091428"})`,
               }}
             />
           </motion.div>

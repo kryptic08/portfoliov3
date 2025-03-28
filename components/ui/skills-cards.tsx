@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CanvasRevealEffect } from "@/components/ui/canvas-reveal-effect";
 import { Cpu, Layout, Film } from "lucide-react";
 import { KirbyLoader } from "@/components/ui/kirby-loader";
+import { useTheme } from "@/context/ThemeProvider";
 
 export default function SkillsCards() {
   return (
@@ -75,6 +76,7 @@ const SkillCard = ({
   mediaType = "image",
   colors = [[255, 255, 255]],
 }: SkillCardProps) => {
+  const { theme } = useTheme();
   const [hovered, setHovered] = React.useState(false);
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const [isVisible, setIsVisible] = React.useState(false);
@@ -159,12 +161,32 @@ const SkillCard = ({
       ref={cardRef}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="border border-gray-700/30 group/skill-card flex flex-col items-center justify-center dark:border-white/[0.2] max-w-sm w-full p-6 relative h-[24rem] rounded-2xl overflow-hidden bg-gray-950/60 backdrop-blur-sm"
+      className={`border ${
+        theme === "light"
+          ? "border-gray-300/50 bg-gray-100/60"
+          : "border-gray-700/30 bg-gray-950/60"
+      } group/skill-card flex flex-col items-center justify-center max-w-sm w-full p-6 relative h-[24rem] rounded-2xl overflow-hidden backdrop-blur-sm transition-colors duration-300`}
     >
-      <Icon className="absolute h-6 w-6 -top-3 -left-3 text-gray-400" />
-      <Icon className="absolute h-6 w-6 -bottom-3 -left-3 text-gray-400" />
-      <Icon className="absolute h-6 w-6 -top-3 -right-3 text-gray-400" />
-      <Icon className="absolute h-6 w-6 -bottom-3 -right-3 text-gray-400" />
+      <Icon
+        className={`absolute h-6 w-6 -top-3 -left-3 ${
+          theme === "light" ? "text-gray-600" : "text-gray-400"
+        }`}
+      />
+      <Icon
+        className={`absolute h-6 w-6 -bottom-3 -left-3 ${
+          theme === "light" ? "text-gray-600" : "text-gray-400"
+        }`}
+      />
+      <Icon
+        className={`absolute h-6 w-6 -top-3 -right-3 ${
+          theme === "light" ? "text-gray-600" : "text-gray-400"
+        }`}
+      />
+      <Icon
+        className={`absolute h-6 w-6 -bottom-3 -right-3 ${
+          theme === "light" ? "text-gray-600" : "text-gray-400"
+        }`}
+      />
 
       <AnimatePresence>
         {hovered && (
@@ -186,8 +208,15 @@ const SkillCard = ({
               ) : (
                 <>
                   {isLoading && isVisible && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-sm">
-                      <KirbyLoader size="80px" color="#ffffff" />
+                    <div
+                      className={`absolute inset-0 flex items-center justify-center ${
+                        theme === "light" ? "bg-gray-200/30" : "bg-black/20"
+                      } backdrop-blur-sm`}
+                    >
+                      <KirbyLoader
+                        size="80px"
+                        color={theme === "light" ? "#333333" : "#ffffff"}
+                      />
                     </div>
                   )}
                   <video
@@ -214,13 +243,25 @@ const SkillCard = ({
       </AnimatePresence>
 
       <div className="relative z-20 flex flex-col items-center justify-center text-center w-full">
-        <div className="flex items-center justify-center group-hover/skill-card:-translate-y-4 group-hover/skill-card:opacity-0 transition duration-300 w-full mx-auto text-gray-300">
+        <div
+          className={`flex items-center justify-center group-hover/skill-card:-translate-y-4 group-hover/skill-card:opacity-0 transition duration-300 w-full mx-auto ${
+            theme === "light" ? "text-gray-700" : "text-gray-300"
+          }`}
+        >
           {icon}
         </div>
-        <h2 className="text-white text-2xl mt-6 font-bold group-hover/skill-card:text-white group-hover/skill-card:-translate-y-2 transition duration-300">
+        <h2
+          className={`${
+            theme === "light" ? "text-gray-900" : "text-white"
+          } text-2xl mt-6 font-bold group-hover/skill-card:-translate-y-2 transition duration-300`}
+        >
           {title}
         </h2>
-        <p className="text-gray-400 mt-3 text-center mx-auto max-w-xs group-hover/skill-card:opacity-0 transition duration-300">
+        <p
+          className={`${
+            theme === "light" ? "text-gray-600" : "text-gray-400"
+          } mt-3 text-center mx-auto max-w-xs group-hover/skill-card:opacity-0 transition duration-300`}
+        >
           {description}
         </p>
       </div>

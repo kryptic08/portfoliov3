@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { Github, ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
 import React from "react";
 import { ProjectCategory } from "@/components/filtered-projects-grid";
+import { useTheme } from "@/context/ThemeProvider";
 import {
   getProjects,
   getProjectsByTag,
@@ -32,6 +33,7 @@ interface ProjectCardProps {
 }
 
 export const ProjectCard = ({ project }: ProjectCardProps) => {
+  const { theme } = useTheme();
   const [videoError, setVideoError] = useState(false);
   const [expandedDescription, setExpandedDescription] = useState(false);
 
@@ -41,10 +43,22 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
   };
 
   return (
-    <div className="bg-gray-950 rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] border border-white/10">
+    <div
+      className={cn(
+        "rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] border",
+        theme === "light"
+          ? "bg-white border-gray-200"
+          : "bg-gray-950 border-white/10"
+      )}
+    >
       <div className="relative aspect-video w-full overflow-hidden">
         {project.video && !videoError ? (
-          <div className="w-full h-full bg-gray-900">
+          <div
+            className={cn(
+              "w-full h-full",
+              theme === "light" ? "bg-gray-100" : "bg-gray-900"
+            )}
+          >
             <video
               src={project.video}
               poster={project.image}
@@ -76,14 +90,28 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
             />
           </div>
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center">
+          <div
+            className={cn(
+              "w-full h-full flex items-center justify-center",
+              theme === "light"
+                ? "bg-gradient-to-br from-gray-100 to-gray-200"
+                : "bg-gradient-to-br from-gray-700 to-gray-900"
+            )}
+          >
             <span className="text-4xl">🚀</span>
           </div>
         )}
       </div>
 
       <div className="p-4">
-        <h3 className="text-lg font-bold text-white">{project.title}</h3>
+        <h3
+          className={cn(
+            "text-lg font-bold",
+            theme === "light" ? "text-gray-900" : "text-white"
+          )}
+        >
+          {project.title}
+        </h3>
 
         {/* Collapsible description */}
         <div className="mt-2">
@@ -94,16 +122,24 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
             <div className="flex-1">
               <p
                 className={cn(
-                  "text-gray-300 text-sm",
+                  "text-sm",
                   !expandedDescription
                     ? "line-clamp-2"
-                    : "whitespace-pre-wrap text-justify"
+                    : "whitespace-pre-wrap text-justify",
+                  theme === "light" ? "text-gray-600" : "text-gray-300"
                 )}
               >
                 {project.description}
               </p>
             </div>
-            <span className="ml-2 text-gray-400 group-hover:text-white transition-colors flex-shrink-0 mt-1">
+            <span
+              className={cn(
+                "ml-2 transition-colors flex-shrink-0 mt-1",
+                theme === "light"
+                  ? "text-gray-500 group-hover:text-gray-700"
+                  : "text-gray-400 group-hover:text-white"
+              )}
+            >
               {expandedDescription ? (
                 <ChevronUp className="w-4 h-4" />
               ) : (
@@ -118,13 +154,25 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
           {project.technologies.slice(0, 3).map((tech, index) => (
             <span
               key={index}
-              className="bg-gray-900 text-xs px-2 py-1 rounded-full text-gray-300 border border-white/5"
+              className={cn(
+                "text-xs px-2 py-1 rounded-full border",
+                theme === "light"
+                  ? "bg-gray-100 text-gray-700 border-gray-200"
+                  : "bg-gray-900 text-gray-300 border-white/5"
+              )}
             >
               {tech}
             </span>
           ))}
           {project.technologies.length > 3 && (
-            <span className="bg-gray-900 text-xs px-2 py-1 rounded-full text-gray-300 border border-white/5">
+            <span
+              className={cn(
+                "text-xs px-2 py-1 rounded-full border",
+                theme === "light"
+                  ? "bg-gray-100 text-gray-700 border-gray-200"
+                  : "bg-gray-900 text-gray-300 border-white/5"
+              )}
+            >
               +{project.technologies.length - 3} more
             </span>
           )}
@@ -137,7 +185,12 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
               href={project.github}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-white/70 hover:text-white p-2 bg-gray-900 rounded-full border border-white/5 hover:border-white/20 transition-all"
+              className={cn(
+                "p-2 rounded-full border transition-all",
+                theme === "light"
+                  ? "bg-gray-100 text-gray-700 hover:text-gray-900 border-gray-200 hover:border-gray-300"
+                  : "bg-gray-900 text-white/70 hover:text-white border-white/5 hover:border-white/20"
+              )}
               title="GitHub Repository"
             >
               <Github className="w-4 h-4" />
@@ -148,7 +201,12 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
               href={project.liveDemo}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-white/70 hover:text-white p-2 bg-gray-900 rounded-full border border-white/5 hover:border-white/20 transition-all"
+              className={cn(
+                "p-2 rounded-full border transition-all",
+                theme === "light"
+                  ? "bg-gray-100 text-gray-700 hover:text-gray-900 border-gray-200 hover:border-gray-300"
+                  : "bg-gray-900 text-white/70 hover:text-white border-white/5 hover:border-white/20"
+              )}
               title="Live Demo"
             >
               <ExternalLink className="w-4 h-4" />

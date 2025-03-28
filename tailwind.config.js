@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  darkMode: ["class"],
+  darkMode: ["class", '[data-theme="dark"]'],
   content: [
     "./pages/**/*.{ts,tsx}",
     "./components/**/*.{ts,tsx}",
@@ -72,6 +72,7 @@ module.exports = {
       },
       boxShadow: {
         'glow': '0 0 15px 1px rgba(255, 255, 255, 0.2)',
+        'glow-light': '0 0 15px 1px rgba(0, 0, 0, 0.1)',
       },
       screens: {
         'xs': '360px',

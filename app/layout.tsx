@@ -5,17 +5,21 @@ import "./globals.css";
 import PerformanceOptimizer from "@/components/PerformanceOptimizer";
 import { CriticalPreload } from "./critical-preload";
 import LoadingScreen from "@/components/LoadingScreen";
+import { ThemeProvider } from "@/context/ThemeProvider";
+import themeInitScript from "./theme-init";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
   variable: "--font-geist-sans",
   weight: "100 900",
 });
+
 const geistMono = localFont({
   src: "./fonts/GeistMonoVF.woff",
   variable: "--font-geist-mono",
   weight: "100 900",
 });
+
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   display: "swap",
@@ -87,6 +91,9 @@ export default function RootLayout({
     <html lang="en" prefix="og: https://ogp.me/ns#">
       <head>
         <title>Kirby Cope</title>
+        {/* Theme initialization script - must be at the top to prevent flicker */}
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+
         {/* Critical Preload & Early CSS */}
         <CriticalPreload />
         <link rel="preload" as="image" href="/BG.png" fetchPriority="high" />
@@ -103,10 +110,17 @@ export default function RootLayout({
         <style
           dangerouslySetInnerHTML={{
             __html: `
-              body { background-color: #030712; color: white; }
+              /* Base styles */
+              .light body { 
+                background-color: #f9fafb; 
+                color: #111827; 
+              }
+              .dark body { 
+                background-color: #030712; 
+                color: white; 
+              }
               .fixed { position: fixed; }
               .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
-              .bg-gray-950 { background-color: #030712; }
               .z-[100] { z-index: 100; }
             `,
           }}
@@ -156,9 +170,11 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${jetbrainsMono.variable} font-jetbrains-mono antialiased`}
       >
-        <LoadingScreen />
-        <PerformanceOptimizer />
-        {children}
+        <ThemeProvider>
+          <LoadingScreen />
+          <PerformanceOptimizer />
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

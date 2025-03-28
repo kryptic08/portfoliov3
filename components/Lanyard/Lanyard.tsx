@@ -20,9 +20,11 @@ import {
 import { MeshLineGeometry, MeshLineMaterial } from "meshline";
 import * as THREE from "three";
 import { motion } from "framer-motion";
+import { useTheme } from "../../context/ThemeProvider"; // Import useTheme hook
 
 // Remove direct imports and use string paths instead
-const cardGLBPath = "/models/HA.glb";
+const darkCardGLBPath = "/models/HA.glb";
+const lightCardGLBPath = "/models/HALight.glb";
 const lanyardPath = "/models/right.png";
 
 // Make sure meshline components are properly extended
@@ -45,6 +47,9 @@ export default function Lanyard({
   shouldAnimate = false, // Default to false so it doesn't animate right away
   navbarHeight = 70, // Default height if not provided
 }: LanyardProps) {
+  // Get current theme from context
+  const { theme } = useTheme();
+
   // Improved zoom handling
   const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
@@ -274,9 +279,83 @@ function Band({
   const j3 = useRef<any>(null);
   const card = useRef<any>(null);
 
+  // Get current theme from context
+  const { theme } = useTheme();
+
+  // Track previous theme to detect changes
+  const [prevTheme, setPrevTheme] = useState(theme);
+
+  // Dynamically select model based on theme
+  const cardGLBPath = theme === "light" ? lightCardGLBPath : darkCardGLBPath;
+
   // Track if the initial drop has occurred
   const [hasDropped, setHasDropped] = useState(false);
   const [initialPositionSet, setInitialPositionSet] = useState(false);
+
+  // Reset position when theme changes to trigger fall animation
+  useEffect(() => {
+    // Only process if theme actually changed and animation is allowed
+    if (theme !== prevTheme && shouldAnimate && initialPositionSet) {
+      // Store new theme
+      setPrevTheme(theme);
+
+      // Reset drop state to trigger animation again
+      setHasDropped(false);
+
+      // Reset positions of all elements to make them fall again
+      if (
+        fixed.current &&
+        j1.current &&
+        j2.current &&
+        j3.current &&
+        card.current
+      ) {
+        // Wake up all physics bodies
+        [j1, j2, j3, card].forEach((ref) => ref.current?.wakeUp());
+
+        // Get current fixed point position (anchor at navbar)
+        const fixedPos = fixed.current.translation();
+
+        // Position other elements above the fixed point to prepare for falling
+        const offsetY = 3; // Vertical offset for dramatic effect
+
+        // Set new positions above the fixed anchor point
+        j1.current.setTranslation({
+          x: fixedPos.x,
+          y: fixedPos.y + offsetY * 0.25,
+          z: fixedPos.z,
+        });
+        j2.current.setTranslation({
+          x: fixedPos.x,
+          y: fixedPos.y + offsetY * 0.5,
+          z: fixedPos.z,
+        });
+        j3.current.setTranslation({
+          x: fixedPos.x,
+          y: fixedPos.y + offsetY * 0.75,
+          z: fixedPos.z,
+        });
+        card.current.setTranslation({
+          x: fixedPos.x,
+          y: fixedPos.y + offsetY,
+          z: fixedPos.z,
+        });
+
+        // Apply a small random impulse for natural movement
+        card.current.applyImpulse(
+          {
+            x: (Math.random() - 0.5) * 5,
+            y: (Math.random() - 0.5) * 5,
+            z: 0,
+          },
+          true
+        );
+      }
+    } else if (theme !== prevTheme) {
+      // If theme changed but we're not animating yet, just update the stored theme
+      setPrevTheme(theme);
+    }
+  }, [theme, prevTheme, shouldAnimate, initialPositionSet]);
 
   // Setup physics effect only when shouldAnimate becomes true
   useEffect(() => {
@@ -307,7 +386,16 @@ function Band({
     linearDamping: 4,
   };
 
+  // Use dynamic model path that changes with theme
   const { nodes, materials } = useGLTF(cardGLBPath) as any;
+
+  // Force reload the model when theme changes
+  useEffect(() => {
+    // Invalidate the old model in cache to ensure fresh load
+    useGLTF.preload(cardGLBPath);
+    return () => useGLTF.clear(cardGLBPath);
+  }, [cardGLBPath, theme]);
+
   const texture = useTexture(lanyardPath);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;

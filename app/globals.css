@@ -59,6 +59,10 @@ body::-webkit-scrollbar {
     --chart-4: 43 74% 66%;
 
     --chart-5: 27 87% 67%;
+
+    /* Color scheme specific background colors */
+    --bg-light: 210 40% 98%;
+    --bg-dark: 222 47% 4%;
   }
 
   .dark {
@@ -114,10 +118,31 @@ body::-webkit-scrollbar {
   
   body {
     @apply bg-background text-foreground scrollbar-hide;
+    transition: background-color 0.3s ease, color 0.3s ease;
   }
   
   button {
     @apply active:outline-none;
+  }
+
+  /* Light mode overrides */
+  html.light {
+    @apply bg-gray-50;
+    color-scheme: light;
+  }
+
+  html.light body {
+    @apply bg-gray-50 text-gray-900;
+  }
+
+  /* Dark mode overrides - default state */
+  html.dark {
+    @apply bg-gray-950;
+    color-scheme: dark;
+  }
+
+  html.dark body {
+    @apply bg-gray-950 text-gray-50;
   }
 }
 
@@ -145,5 +170,18 @@ body::-webkit-scrollbar {
       background-size: 200% auto !important;
       transform: translateY(-5%); /* Changed from -15% to -5% to move image lower */
     }
+  }
+
+  /* Light mode specific utility classes */
+  .light-mode-bg {
+    @apply bg-white dark:bg-gray-950;
+  }
+
+  .light-mode-text {
+    @apply text-gray-900 dark:text-white;
+  }
+
+  .light-mode-border {
+    @apply border-gray-200 dark:border-gray-800;
   }
 }

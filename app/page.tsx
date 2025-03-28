@@ -37,6 +37,8 @@ import GlowingEffectDemoSecond from "@/components/GlowingEffectDemoSecond";
 import ImageWithPriority from "@/components/ImageWithPriority";
 import { FeaturedProjectsSection } from "@/components/featured-projects-section";
 import { Project } from "@/components/projects-grid"; // Add this import for the Project type
+import { useTheme } from "@/context/ThemeProvider";
+import ScrollReveal from "@/components/ScrollReveal";
 
 // Preload Lanyard immediately rather than lazy-loading it
 import Lanyard from "@/components/Lanyard/Lanyard";
@@ -47,6 +49,7 @@ const jetbrains = JetBrains_Mono({
 });
 
 export default function Home() {
+  const { theme } = useTheme();
   const [introComplete, setIntroComplete] = useState(false);
   const [startMainAnimations, setStartMainAnimations] = useState(false);
   const [startLanyardAnimation, setStartLanyardAnimation] = useState(false);
@@ -137,7 +140,11 @@ export default function Home() {
 
   return (
     <main
-      className={`${jetbrains.className} relative min-h-screen w-full bg-gray-950 flex flex-col scrollbar-hide`}
+      className={`${jetbrains.className} relative min-h-screen w-full ${
+        theme === "light"
+          ? "bg-gray-50 text-purple-900"
+          : "bg-gray-950 text-white"
+      } flex flex-col scrollbar-hide transition-colors duration-300`}
     >
       {/* Only show intro animation when assets are ready */}
       {startIntro && (
@@ -148,14 +155,24 @@ export default function Home() {
       {assetsReady && !introComplete && (
         <button
           onClick={() => setIntroComplete(true)}
-          className="fixed bottom-4 right-4 z-[100] bg-gray-800 text-white px-4 py-2 rounded-md text-sm"
+          className={`fixed bottom-4 right-4 z-[100] ${
+            theme === "light"
+              ? "bg-gray-200 text-purple-900 hover:bg-gray-300"
+              : "bg-gray-800 text-white hover:bg-gray-700"
+          } px-4 py-2 rounded-md text-sm transition-colors`}
         >
           Skip Intro
         </button>
       )}
 
       {/* Navbar - this stays fixed */}
-      <div className="fixed top-0 left-0 right-0 w-full py-4 px-5 sm:px-10 z-50 bg-gray-950/60 backdrop-blur-md border-b border-gray-800/20 navbar-container">
+      <div
+        className={`fixed top-0 left-0 right-0 w-full py-4 px-5 sm:px-10 z-50 ${
+          theme === "light"
+            ? "bg-gray-50/60 backdrop-blur-md border-b border-gray-200/20"
+            : "bg-gray-950/60 backdrop-blur-md border-b border-gray-800/20"
+        } navbar-container transition-colors duration-300`}
+      >
         <NavbarMenu title="Portfolio" />
       </div>
 
@@ -173,7 +190,7 @@ export default function Home() {
                 backgroundPosition: "center bottom",
                 backgroundSize: "120% auto",
                 backgroundRepeat: "no-repeat",
-                opacity: 0.5,
+                opacity: theme === "light" ? 0.3 : 0.5,
               }}
               aria-hidden="true"
             />
@@ -215,79 +232,141 @@ export default function Home() {
         </div>
 
         {/* Visual connector between sections - increased height for smoother transition */}
-        <div className="h-48 bg-gradient-to-b from-gray-950 to-gray-950/50 relative w-full">
+        <div
+          className={`h-48 ${
+            theme === "light"
+              ? "bg-gradient-to-b from-gray-50 to-gray-50/50"
+              : "bg-gradient-to-b from-gray-950 to-gray-950/50"
+          } relative w-full transition-colors duration-300`}
+        >
           {" "}
-          {/* Increased from h-36 to h-48 */}
           <div
             id="about"
-            className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gray-400/20 to-transparent"
+            className={`absolute inset-x-0 top-0 h-px ${
+              theme === "light"
+                ? "bg-gradient-to-r from-transparent via-gray-300/20 to-transparent"
+                : "bg-gradient-to-r from-transparent via-gray-400/20 to-transparent"
+            }`}
           ></div>
         </div>
 
         {/* About Me section - now properly structured with ID */}
-        <section className="w-full bg-gray-950/30 backdrop-blur-sm min-h-screen">
-          <div className="w-full text-center mb-16 pt-8">
-            <h1 className="text-4xl font-bold text-white flex items-center justify-center gap-2">
-              About Me
-              <InfoIcon className="h-8 w-8" />
-            </h1>
-          </div>
+        <section
+          className={`w-full ${
+            theme === "light" ? "bg-gray-50/30" : "bg-gray-950/30"
+          } backdrop-blur-sm min-h-screen transition-colors duration-300`}
+        >
+          {/* Section header with separator line */}
+          <ScrollReveal variant="slideUp" duration={0.7}>
+            <div className="w-full text-center mb-16 pt-8">
+              {/* Themed separator line above section heading */}
+              <div
+                className={`w-full h-px mb-8 ${
+                  theme === "light"
+                    ? "bg-gradient-to-r from-transparent via-purple-300 to-transparent"
+                    : "bg-gradient-to-r from-transparent via-gray-600 to-transparent"
+                } transition-colors duration-300`}
+              />
+              <h1
+                className={`text-4xl font-bold ${
+                  theme === "light" ? "text-purple-900" : "text-white"
+                } flex items-center justify-center gap-2 transition-colors duration-300`}
+              >
+                About Me
+                <InfoIcon className="h-8 w-8" />
+              </h1>
+            </div>
+          </ScrollReveal>
 
           <div className="max-w-7xl mx-auto px-5 sm:px-10">
-            <DecryptedText
-              text="Hello My Name is Kirby Cope I am currently a 2nd Year Computer Science Student, I am proficient both in design, animation, and has a deep/intermidiate understanding about coding, eagerly learning more every day and always updated to latest tech news"
-              speed={10}
-              maxIterations={45}
-              sequential={true}
-              revealDirection="start"
-              className="text-white text-7xl font-bold "
-              encryptedClassName="text-gray-500"
-              parentClassName="text-center mb-20"
-              showImageOnHover={true}
-              imageUrl="/b1.png"
-              textSize="1.2em"
-              hoverMedia={[
-                {
-                  word: "design",
-                  media: "/overall-champs.png",
-                  type: "image",
-                  alt: "Design work",
-                },
-                {
-                  word: "animation",
-                  media: "/wallpaper-parie.mp4",
-                  type: "video",
-                },
-                {
-                  word: "coding",
-                  media: "/TIT.png",
-                  type: "image",
-                  alt: "Code example",
-                },
-              ]}
-            />
-            <div className="relative w-full py-24">
-              {/* For images that appear later, mark them as belowFold */}
+            <ScrollReveal variant="fadeIn" delay={0.2}>
+              <DecryptedText
+                text="Hello My Name is Kirby Cope I am currently a 2nd Year Computer Science Student, I am proficient both in design, animation, and has a deep/intermidiate understanding about coding, eagerly learning more every day and always updated to latest tech news"
+                speed={10}
+                maxIterations={45}
+                sequential={true}
+                revealDirection="start"
+                className={`${
+                  theme === "light" ? "text-purple-900" : "text-white"
+                } text-7xl font-bold transition-colors duration-300`}
+                encryptedClassName={`${
+                  theme === "light" ? "text-purple-400" : "text-gray-500"
+                }`}
+                parentClassName="text-center mb-20"
+                showImageOnHover={true}
+                imageUrl="/b1.png"
+                textSize="1.2em"
+                hoverMedia={[
+                  {
+                    word: "design",
+                    media: "/overall-champs.png",
+                    type: "image",
+                    alt: "Design work",
+                  },
+                  {
+                    word: "animation",
+                    media: "/wallpaper-parie.mp4",
+                    type: "video",
+                  },
+                  {
+                    word: "coding",
+                    media: "/TIT.png",
+                    type: "image",
+                    alt: "Code example",
+                  },
+                ]}
+              />
+            </ScrollReveal>
 
-              {/* GlowingEffectDemoSecond component */}
-              <GlowingEffectDemoSecond />
+            <div className="relative w-full py-24">
+              <ScrollReveal variant="scale" threshold={0.2}>
+                {/* GlowingEffectDemoSecond component */}
+                <GlowingEffectDemoSecond />
+              </ScrollReveal>
+              {/* Themed separator line below GlowingEffectDemoSecond */}
+              <div
+                className={`w-full h-px my-8 ${
+                  theme === "light"
+                    ? "bg-gradient-to-r from-transparent via-purple-200 to-transparent"
+                    : "bg-gradient-to-r from-transparent via-gray-700 to-transparent"
+                } transition-colors duration-300`}
+              />
             </div>
+
             <div id="tech" className="relative w-full py-24">
               {/* Skills section with heading */}
-              <div className="w-full text-center mb-12">
-                <h1 className="text-4xl font-bold text-white flex items-center justify-center gap-2">
-                  My Skills
-                  <Cpu className="h-8 w-8" />
-                </h1>
-              </div>
+              <ScrollReveal variant="slideUp">
+                <div className="w-full text-center mb-12">
+                  {/* Themed separator line above skills heading */}
+                  <div
+                    className={`w-full h-px mb-8 ${
+                      theme === "light"
+                        ? "bg-gradient-to-r from-transparent via-purple-300 to-transparent"
+                        : "bg-gradient-to-r from-transparent via-gray-600 to-transparent"
+                    } transition-colors duration-300`}
+                  />
+                  <h1
+                    className={`text-4xl font-bold ${
+                      theme === "light" ? "text-purple-900" : "text-white"
+                    } flex items-center justify-center gap-2 transition-colors duration-300`}
+                  >
+                    My Skills
+                    <Cpu className="h-8 w-8" />
+                  </h1>
+                </div>
+              </ScrollReveal>
 
               {/* Tech Marquee - Insert before SkillsCards */}
-              <TechMarquee />
+              <ScrollReveal variant="fadeIn" delay={0.3}>
+                <TechMarquee />
+              </ScrollReveal>
 
               {/* Add skills cards with hover effect */}
-              <div id="skills" className="mt-16">
-                <SkillsCards />
-              </div>
+              <ScrollReveal variant="slideUp" delay={0.5} threshold={0.15}>
+                <div id="skills" className="mt-16">
+                  <SkillsCards />
+                </div>
+              </ScrollReveal>
             </div>
           </div>
         </section>
@@ -295,27 +374,78 @@ export default function Home() {
         {/* Projects Section */}
         <section
           id="projects"
-          className="w-full bg-gray-950/40 backdrop-blur-sm py-16"
+          className={`w-full ${
+            theme === "light" ? "bg-gray-100/40" : "bg-gray-950/40"
+          } backdrop-blur-sm py-16 transition-colors duration-300`}
         >
           <div className="max-w-7xl mx-auto px-5 sm:px-10">
-            <div className="w-full text-center mb-12">
-              <h1 className="text-4xl font-bold text-white flex items-center justify-center gap-2">
-                My Projects
-                <Briefcase className="h-8 w-8" />
-              </h1>
-              <p className="text-gray-400 mt-4 max-w-2xl mx-auto">
-                Here are some of my featured projects. Each represents a unique
-                challenge and showcases different skills.
-              </p>
-            </div>
+            <ScrollReveal variant="slideUp">
+              <div className="w-full text-center mb-12">
+                {/* Themed separator line above projects heading */}
+                <div
+                  className={`w-full h-px mb-8 ${
+                    theme === "light"
+                      ? "bg-gradient-to-r from-transparent via-purple-300 to-transparent"
+                      : "bg-gradient-to-r from-transparent via-gray-600 to-transparent"
+                  } transition-colors duration-300`}
+                />
+                <h1
+                  className={`text-4xl font-bold ${
+                    theme === "light" ? "text-purple-900" : "text-white"
+                  } flex items-center justify-center gap-2 transition-colors duration-300`}
+                >
+                  My Projects
+                  <Briefcase className="h-8 w-8" />
+                </h1>
+                <p
+                  className={`${
+                    theme === "light" ? "text-purple-600" : "text-gray-400"
+                  } mt-4 max-w-2xl mx-auto transition-colors duration-300`}
+                >
+                  Here are some of my featured projects. Each represents a
+                  unique challenge and showcases different skills.
+                </p>
+              </div>
+            </ScrollReveal>
 
             {/* Projects Grid Component - Fixed to use filter prop instead of projects */}
-            <ProjectsGrid filter="featured" />
+            <ScrollReveal variant="scale" threshold={0.1} delay={0.2}>
+              <ProjectsGrid filter="featured" />
+            </ScrollReveal>
+
+            {/* Add Glowing Button to view all projects */}
+            <ScrollReveal variant="fadeIn" delay={0.4}>
+              <div className="w-full flex justify-center mt-12">
+                <GlowingButton
+                  title="View All Projects"
+                  href="/projects"
+                  icon={<FileCode size={18} />}
+                  alwaysGlow={true}
+                  className={`${
+                    theme === "light"
+                      ? "bg-white text-purple-900"
+                      : "bg-gray-950 text-white"
+                  } transition-colors duration-300`}
+                  borderWidth={1}
+                />
+              </div>
+            </ScrollReveal>
           </div>
         </section>
 
+        {/* Themed separator between projects and contact sections */}
+        <div
+          className={`w-full h-px my-8 ${
+            theme === "light"
+              ? "bg-gradient-to-r from-transparent via-purple-200 to-transparent"
+              : "bg-gradient-to-r from-transparent via-gray-700 to-transparent"
+          } transition-colors duration-300`}
+        />
+
         <section id="contact">
-          <Footer />
+          <ScrollReveal variant="fadeIn" delay={0.1}>
+            <Footer />
+          </ScrollReveal>
         </section>
       </div>
     </main>

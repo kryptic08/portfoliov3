@@ -2,6 +2,7 @@ import React from "react";
 import localFont from "next/font/local";
 import { JetBrains_Mono } from "next/font/google";
 import { motion } from "framer-motion";
+import { useTheme } from "@/context/ThemeProvider";
 
 const playfair = localFont({
   src: "/Fraunces[SOFT,WONK,opsz,wght].ttf", // Ensure this path is correct
@@ -83,6 +84,7 @@ const portfolioVariants = {
 
 // Separate COPE component that can be positioned independently
 export const CopeText = ({ shouldAnimate = true }) => {
+  const { theme } = useTheme();
   const lastNameLetters = "Portfolio".split("");
 
   return (
@@ -91,7 +93,7 @@ export const CopeText = ({ shouldAnimate = true }) => {
     >
       <div className="flex items-center justify-center">
         <div
-          className="text-white
+          className={`${theme === "light" ? "text-purple-800" : "text-white"}
                      /* Size text appropriately for different screens */
                      text-[2.5rem] xs:text-[3rem] sm:text-[4rem] md:text-[5rem] 
                      /* Preserve desktop sizing */
@@ -107,7 +109,8 @@ export const CopeText = ({ shouldAnimate = true }) => {
                      lg:left-auto lg:right-auto
                      text-center lg:text-left
                      /* Preserve desktop positioning exactly */
-                     lg:translate-x-[280px] xl:translate-x-[370px]"
+                     lg:translate-x-[280px] xl:translate-x-[370px]
+                     transition-colors duration-300`}
         >
           <motion.div
             className="overflow-hidden"
@@ -140,7 +143,11 @@ export const CopeText = ({ shouldAnimate = true }) => {
                 >
                   <motion.path
                     d="M0,3 Q30,0 50,5 T100,3"
-                    stroke="rgba(255,255,255,0.4)"
+                    stroke={
+                      theme === "light"
+                        ? "rgba(0,0,0,0.3)"
+                        : "rgba(255,255,255,0.4)"
+                    }
                     strokeWidth="1.5"
                     fill="none"
                     initial={{ pathLength: 0, opacity: 0 }}
@@ -167,6 +174,7 @@ export const CopeText = ({ shouldAnimate = true }) => {
 
 // Main component with just KIRBY
 const Text = ({ shouldAnimate = true }) => {
+  const { theme } = useTheme();
   const firstNameLetters = "Kirby\u00A0Cope's".split("");
 
   return (
@@ -175,8 +183,10 @@ const Text = ({ shouldAnimate = true }) => {
     >
       {/* PortfolioV3 positioned closer to the center at the top */}
       <motion.div
-        className={`${jetbrains.className} text-white text-sm sm:text-base md:text-lg 
-                   absolute top-[4%] xs:top-[3%] sm:top-[2%] left-0 right-0 text-center z-10`}
+        className={`${jetbrains.className} ${
+          theme === "light" ? "text-purple-800" : "text-white"
+        } text-sm sm:text-base md:text-lg 
+                   absolute top-[4%] xs:top-[3%] sm:top-[2%] left-0 right-0 text-center z-10 transition-colors duration-300`}
         initial={{ opacity: 0, y: -10 }}
         animate={shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: -10 }}
         transition={{ delay: 0.2, duration: 0.5 }}
@@ -186,9 +196,11 @@ const Text = ({ shouldAnimate = true }) => {
 
       {/* Welcome text with narrow width for wrapping */}
       <motion.div
-        className={`${jetbrains.className} text-white/50 text-xs sm:text-s
+        className={`${jetbrains.className} ${
+          theme === "light" ? "text-purple-600" : "text-white/50"
+        } text-xs sm:text-s
                    absolute top-[9%] xs:top-[8%] sm:top-[7%] left-0 right-0 mx-auto text-center z-10
-                   max-w-[90%] xs:max-w-[26rem] px-2`}
+                   max-w-[90%] xs:max-w-[26rem] px-2 transition-colors duration-300`}
         initial={{ opacity: 0, y: -10 }}
         animate={shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: -10 }}
         transition={{ delay: 0.4, duration: 0.5 }}
@@ -201,7 +213,7 @@ const Text = ({ shouldAnimate = true }) => {
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <div className="flex items-center justify-center">
           <div
-            className="text-white
+            className={`${theme === "light" ? "text-purple-800" : "text-white"}
                text-[2.5rem] xs:text-[3rem] sm:text-[4rem] md:text-[5rem]
                /* Keep desktop sizing */
                lg:text-[7.5rem] xl:text-[12rem]
@@ -213,7 +225,8 @@ const Text = ({ shouldAnimate = true }) => {
                /* Ensure perfect horizontal centering on mobile */
                left-1/2 -translate-x-1/2
                /* Desktop positioning preserved exactly */
-               lg:top-[25%] lg:left-[35%] lg:transform lg:-translate-x-1/2 lg:-translate-y-1/2 whitespace-nowrap"
+               lg:top-[25%] lg:left-[35%] lg:transform lg:-translate-x-1/2 lg:-translate-y-1/2 whitespace-nowrap
+               transition-colors duration-300`}
           >
             <motion.div
               className="overflow-hidden"
@@ -246,7 +259,11 @@ const Text = ({ shouldAnimate = true }) => {
                   >
                     <motion.path
                       d="M0,3 Q25,6 50,3 T100,3"
-                      stroke="rgba(255,255,255,0.4)"
+                      stroke={
+                        theme === "light"
+                          ? "rgba(0,0,0,0.3)"
+                          : "rgba(255,255,255,0.4)"
+                      }
                       strokeWidth="1.5"
                       fill="none"
                       initial={{ pathLength: 0, opacity: 0 }}
@@ -271,10 +288,12 @@ const Text = ({ shouldAnimate = true }) => {
 
       {/* Description text positioned closer to the center */}
       <motion.div
-        className={`${jetbrains.className} text-white text-xs sm:text-sm md:text-base 
+        className={`${jetbrains.className} ${
+          theme === "light" ? "text-purple-700" : "text-white"
+        } text-xs sm:text-sm md:text-base 
            /* Adjusted position to maintain spacing with Portfolio text */
            absolute bottom-[15%] xs:bottom-[15%] sm:bottom-[15%] md:bottom-[20%] lg:bottom-[20%] 
-           left-0 right-0 text-center z-10 px-4 max-w-[95%] xs:max-w-full mx-auto`}
+           left-0 right-0 text-center z-10 px-4 max-w-[95%] xs:max-w-full mx-auto transition-colors duration-300`}
         initial={{ opacity: 0, y: 40 }}
         animate={shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: 40 }}
         transition={{ delay: 1.2, duration: 0.5 }}

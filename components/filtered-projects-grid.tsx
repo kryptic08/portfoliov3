@@ -36,6 +36,7 @@ import {
   deleteProject,
 } from "@/data/projects";
 import ImageWithFallback from "@/components/ImageWithFallback";
+import { useTheme } from "@/context/ThemeProvider";
 
 // Define possible categories for filtering
 export type ProjectCategory = "All" | "Design" | "Animation" | "Coding";
@@ -116,6 +117,7 @@ export default function FilteredProjectsGrid({
   initialSidebarState = false,
   onSidebarStateChange,
 }: FilteredProjectsGridProps) {
+  const { theme } = useTheme(); // Add this hook to get current theme
   const [selectedCategory, setSelectedCategory] =
     useState<ProjectCategory>("All");
   const [filteredProjects, setFilteredProjects] = useState<Project[]>(projects);
@@ -834,7 +836,12 @@ export default function FilteredProjectsGrid({
       {!isMobileNavOpen && (
         <button
           onClick={handleSidebarToggle}
-          className="md:hidden fixed top-[74px] right-4 z-40 p-2.5 bg-gray-900 rounded-lg border border-white/10 text-white/70 hover:text-white shadow-md"
+          className={cn(
+            `md:hidden fixed top-[74px] right-4 z-40 p-2.5 rounded-lg transition-colors duration-300`,
+            theme === "light"
+              ? "bg-gray-100 border-gray-300/50 text-gray-700 hover:text-gray-900 shadow-md"
+              : "bg-gray-900 border border-white/10 text-white/70 hover:text-white shadow-md"
+          )}
           aria-label="Open menu"
         >
           <Menu className="h-5 w-5" />
@@ -844,7 +851,11 @@ export default function FilteredProjectsGrid({
       {/* Sidebar with improved mobile layout */}
       <div
         className={cn(
-          "fixed top-[70px] h-[calc(100vh-70px)] bg-gray-950/95 backdrop-blur-sm border-r border-white/10 transition-all duration-300 z-30",
+          "fixed top-[70px] h-[calc(100vh-70px)] backdrop-blur-sm border-r transition-all duration-300 z-30",
+          // Light/dark mode styling
+          theme === "light"
+            ? "bg-gray-50/95 border-gray-300/30"
+            : "bg-gray-950/95 border-white/10",
           // Mobile: full width when open, hidden when closed
           "md:left-0 md:w-auto",
           isMobileNavOpen ? "left-0 w-full" : "-left-full",
@@ -858,7 +869,12 @@ export default function FilteredProjectsGrid({
           {/* Mobile close button */}
           {isMobileNavOpen && (
             <button
-              className="md:hidden fixed top-[5px] right-4 p-2.5 z-40 bg-gray-900 rounded-lg border border-white/10 text-gray-300 hover:text-white shadow-md"
+              className={cn(
+                "md:hidden fixed top-[5px] right-4 p-2.5 z-40 rounded-lg shadow-md",
+                theme === "light"
+                  ? "bg-gray-100 border-gray-300/50 text-gray-700 hover:text-gray-900"
+                  : "bg-gray-900 border border-white/10 text-gray-300 hover:text-white"
+              )}
               onClick={handleSidebarToggle}
               aria-label="Close menu"
             >
@@ -868,7 +884,12 @@ export default function FilteredProjectsGrid({
 
           {/* Desktop collapse button */}
           <button
-            className="hidden md:flex text-gray-300 hover:text-white self-start p-4 mt-0"
+            className={cn(
+              "hidden md:flex self-start p-4 mt-0",
+              theme === "light"
+                ? "text-black hover:text-black/55"
+                : "text-gray-300 hover:text-white"
+            )}
             onClick={handleSidebarToggle}
             aria-label="Toggle sidebar"
           >
@@ -896,7 +917,9 @@ export default function FilteredProjectsGrid({
           {/* Admin section with hidden login - only show when activated */}
           <div
             className={cn(
-              "mt-auto border-t border-white/5 p-4",
+              "mt-auto border-t",
+              theme === "light" ? "border-gray-200" : "border-white/5",
+              "p-4",
               sidebarCollapsed && !isMobileNavOpen ? "hidden md:block" : "",
               !showAdminForm && !isAdminMode ? "hidden" : ""
             )}
@@ -912,7 +935,10 @@ export default function FilteredProjectsGrid({
                     </div>
                   )}
                   <button
-                    onClick={() => setShowAdminForm(false)}
+                    onClick={() => {
+                      setShowAdminForm(false);
+                      setAdminLongPress(false);
+                    }}
                     className="text-gray-500 hover:text-gray-400 text-xs"
                   >
                     <X className="h-3 w-3" />
@@ -934,7 +960,12 @@ export default function FilteredProjectsGrid({
                         placeholder="Username"
                         value={adminUsername}
                         onChange={(e) => setAdminUsername(e.target.value)}
-                        className="w-full bg-gray-900 text-white border border-gray-800 rounded px-2 py-1 text-xs"
+                        className={cn(
+                          "w-full rounded px-2 py-1 text-xs",
+                          theme === "light"
+                            ? "bg-gray-100 text-gray-900 border border-gray-300"
+                            : "bg-gray-900 text-white border border-gray-800"
+                        )}
                         required
                       />
                       <input
@@ -942,7 +973,12 @@ export default function FilteredProjectsGrid({
                         placeholder="Password"
                         value={adminPassword}
                         onChange={(e) => setAdminPassword(e.target.value)}
-                        className="w-full bg-gray-900 text-white border border-gray-800 rounded px-2 py-1 text-xs"
+                        className={cn(
+                          "w-full rounded px-2 py-1 text-xs",
+                          theme === "light"
+                            ? "bg-gray-100 text-gray-900 border border-gray-300"
+                            : "bg-gray-900 text-white border border-gray-800"
+                        )}
                         required
                       />
                       {adminError && (
@@ -973,11 +1009,18 @@ export default function FilteredProjectsGrid({
               <div className="space-y-3">
                 <div
                   className={cn(
-                    "flex items-center gap-2 text-xs text-green-500/70 mb-2",
+                    "flex items-center gap-2 text-xs mb-2",
+                    // Improved colors for both modes
+                    theme === "light" ? "text-green-600" : "text-green-500/70",
                     sidebarCollapsed && "justify-center"
                   )}
                 >
-                  <div className="h-1.5 w-1.5 rounded-full bg-green-500/70"></div>
+                  <div
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full",
+                      theme === "light" ? "bg-green-600" : "bg-green-500/70"
+                    )}
+                  ></div>
                   {!sidebarCollapsed && <span>Admin Active</span>}
                 </div>
 
@@ -985,14 +1028,24 @@ export default function FilteredProjectsGrid({
                   <>
                     <Link
                       href="/admin/upload"
-                      className="flex items-center gap-2 w-full text-xs text-gray-400 hover:text-gray-300 transition-colors"
+                      className={cn(
+                        "flex items-center gap-2 w-full text-xs transition-colors",
+                        theme === "light"
+                          ? "text-gray-600 hover:text-gray-900"
+                          : "text-gray-400 hover:text-gray-300"
+                      )}
                     >
                       <PlusCircle className="h-3 w-3" />
                       <span>Add Project</span>
                     </Link>
                     <button
                       onClick={handleAdminLogout}
-                      className="w-full bg-gray-900 hover:bg-gray-800 text-gray-400 text-xs py-1 px-2 rounded mt-2"
+                      className={cn(
+                        "w-full text-xs py-1 px-2 rounded mt-2 transition-colors",
+                        theme === "light"
+                          ? "bg-gray-100 hover:bg-gray-200 text-gray-600 border border-gray-300"
+                          : "bg-gray-900 hover:bg-gray-800 text-gray-400"
+                      )}
                     >
                       Exit Admin Mode
                     </button>
@@ -1017,12 +1070,28 @@ export default function FilteredProjectsGrid({
           {/* Reduced side padding on mobile */}
           {/* Error display for operations */}
           {deleteError && (
-            <div className="bg-red-900/30 border border-red-500 text-red-200 p-3 mb-6 rounded-md">
+            <div
+              className={cn(
+                "p-3 mb-6 rounded-md",
+                theme === "light"
+                  ? "bg-red-100/70 border-red-300 text-red-800"
+                  : "bg-red-900/30 border-red-500 text-red-200",
+                "transition-colors duration-300"
+              )}
+            >
               {deleteError}
             </div>
           )}
           {saveError && (
-            <div className="bg-red-900/30 border border-red-500 text-red-200 p-3 mb-6 rounded-md">
+            <div
+              className={cn(
+                "p-3 mb-6 rounded-md",
+                theme === "light"
+                  ? "bg-red-100/70 border-red-300 text-red-800"
+                  : "bg-red-900/30 border-red-500 text-red-200",
+                "transition-colors duration-300"
+              )}
+            >
               {saveError}
             </div>
           )}
@@ -1030,12 +1099,29 @@ export default function FilteredProjectsGrid({
           {isLoading && (
             <div className="flex flex-col justify-center items-center py-16">
               <div className="relative">
-                <div className="animate-spin rounded-full h-14 w-14 border-4 border-gray-700 border-t-blue-500 border-r-blue-500"></div>
+                <div
+                  className={cn(
+                    "animate-spin rounded-full h-14 w-14 border-4 transition-colors duration-300",
+                    theme === "light"
+                      ? "border-gray-300 border-t-blue-500 border-r-blue-500"
+                      : "border-gray-700 border-t-blue-500 border-r-blue-500"
+                  )}
+                ></div>
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="h-8 w-8 bg-gray-950 rounded-full"></div>
+                  <div
+                    className={cn(
+                      "h-8 w-8 rounded-full",
+                      theme === "light" ? "bg-gray-50" : "bg-gray-950"
+                    )}
+                  ></div>
                 </div>
               </div>
-              <p className="mt-4 text-gray-400 text-sm animate-pulse">
+              <p
+                className={cn(
+                  "mt-4 text-sm animate-pulse",
+                  theme === "light" ? "text-gray-600" : "text-gray-400"
+                )}
+              >
                 Loading{" "}
                 {selectedCategory === "All"
                   ? "all"
@@ -1056,21 +1142,42 @@ export default function FilteredProjectsGrid({
                 className="max-w-7xl mx-auto"
               >
                 {/* Improved header for mobile with better spacing */}
-                <div className="flex flex-col sm:flex-row sm:justify-between items-start sm:items-center mb-2 sm:mb-1 border-b border-white/10 pb-0 sm:pb-1 gap-2 sm:gap-3">
-                  <h1 className="text-xl sm:text-2xl font-bold text-white">
+                <div
+                  className="flex flex-col sm:flex-row sm:justify-between items-start sm:items-center mb-2 sm:mb-1 border-b pb-0 sm:pb-1 gap-2 sm:gap-3"
+                  style={{
+                    borderColor:
+                      theme === "light"
+                        ? "#e5e7eb"
+                        : "rgba(255, 255, 255, 0.1)",
+                  }}
+                >
+                  <h1
+                    className={cn(
+                      "text-xl sm:text-2xl font-bold",
+                      theme === "light" ? "text-gray-900" : "text-white"
+                    )}
+                  >
                     {selectedCategory} Projects
                   </h1>
 
                   {/* Repositioned sort selector for mobile */}
                   <div className="flex items-center self-end ml-auto py-0">
-                    <span className="hidden sm:inline text-sm text-gray-400 mr-2">
+                    <span
+                      className={cn(
+                        "hidden sm:inline text-sm mr-2",
+                        theme === "light" ? "text-gray-600" : "text-gray-400"
+                      )}
+                    >
                       Sort:
                     </span>
                     <div className="relative group z-10">
                       <button
-                        className="flex items-center gap-1.5 text-xs sm:text-sm px-1.5 py-1 sm:px-2 sm:py-1 
-                        bg-gray-900/80 rounded-md border border-white/10 text-gray-300 
-                        hover:border-white/20 transition-colors"
+                        className={cn(
+                          "flex items-center gap-1.5 text-xs sm:text-sm px-1.5 py-1 sm:px-2 sm:py-1 rounded-md border transition-colors",
+                          theme === "light"
+                            ? "bg-gray-50 border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-100"
+                            : "bg-gray-900/80 border-white/10 text-gray-300 hover:border-white/20"
+                        )}
                       >
                         {sortOption === "A-Z" ? (
                           <>
@@ -1085,15 +1192,27 @@ export default function FilteredProjectsGrid({
                         )}
                       </button>
                       <div
-                        className="absolute right-0 top-full mt-1 bg-gray-900/95 backdrop-blur-sm 
-                        border border-white/10 rounded-md overflow-hidden shadow-lg opacity-0 
-                        invisible group-hover:opacity-100 group-hover:visible transition-all"
+                        className={cn(
+                          "absolute right-0 top-full mt-1 backdrop-blur-sm rounded-md overflow-hidden shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all",
+                          theme === "light"
+                            ? "bg-white border border-gray-200"
+                            : "bg-gray-900/95 border border-white/10"
+                        )}
                       >
                         <button
                           onClick={() => setSortOption("A-Z")}
                           className={cn(
-                            "flex items-center gap-2 w-full px-2 py-1.5 text-xs text-left hover:bg-gray-800/80",
-                            sortOption === "A-Z" ? "bg-gray-800/80" : ""
+                            "flex items-center gap-2 w-full px-2 py-1.5 text-xs text-left",
+                            theme === "light"
+                              ? sortOption === "A-Z"
+                                ? "bg-gray-100"
+                                : "hover:bg-gray-50"
+                              : sortOption === "A-Z"
+                              ? "bg-gray-800/80"
+                              : "hover:bg-gray-800/80",
+                            theme === "light"
+                              ? "text-gray-700"
+                              : "text-gray-300"
                           )}
                         >
                           <SortAsc className="h-3 w-3" />
@@ -1102,8 +1221,17 @@ export default function FilteredProjectsGrid({
                         <button
                           onClick={() => setSortOption("Recent")}
                           className={cn(
-                            "flex items-center gap-2 w-full px-2 py-1.5 text-xs text-left hover:bg-gray-800/80",
-                            sortOption === "Recent" ? "bg-gray-800/80" : ""
+                            "flex items-center gap-2 w-full px-2 py-1.5 text-xs text-left",
+                            theme === "light"
+                              ? sortOption === "Recent"
+                                ? "bg-gray-100"
+                                : "hover:bg-gray-50"
+                              : sortOption === "Recent"
+                              ? "bg-gray-800/80"
+                              : "hover:bg-gray-800/80",
+                            theme === "light"
+                              ? "text-gray-700"
+                              : "text-gray-300"
                           )}
                         >
                           <Clock className="h-3 w-3" />
@@ -1119,7 +1247,12 @@ export default function FilteredProjectsGrid({
                   {filteredProjects.map((project) => (
                     <div
                       key={project.id || project.title}
-                      className="bg-gray-950 rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] border border-white/10"
+                      className={cn(
+                        "rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02]",
+                        theme === "light"
+                          ? "bg-gray-50 border border-gray-200"
+                          : "bg-gray-950 border border-white/10"
+                      )}
                     >
                       {/* Admin controls overlay at the very top of the card */}
                       {isAdminMode && (
@@ -1145,7 +1278,7 @@ export default function FilteredProjectsGrid({
                       )}
 
                       {/* Media container with fixed aspect ratio */}
-                      <div className="relative aspect-video w-full overflow-hidden bg-gray-900">
+                      <div className="relative aspect-video w-full overflow-hidden">
                         {project.image && (
                           <div className="w-full h-full relative">
                             {/* Background blur version */}
@@ -1212,7 +1345,7 @@ export default function FilteredProjectsGrid({
 
                                   // Find parent container for the fallback
                                   const parent = e.currentTarget.closest(
-                                    ".w-full.h-full.bg-gray-900"
+                                    ".w-full.h.full.bg-gray-900"
                                   );
                                   if (parent) {
                                     // Create fallback content with more info for kirbycope URLs
@@ -1257,11 +1390,17 @@ export default function FilteredProjectsGrid({
                         {editingProject === project.title ? (
                           renderEditForm(project)
                         ) : (
-                          // Normal view
                           <>
                             {/* Project title with mobile optimization */}
                             <div className="flex justify-between items-start">
-                              <h3 className="text-base sm:text-lg font-bold text-white break-words hyphens-auto">
+                              <h3
+                                className={cn(
+                                  "text-base sm:text-lg font-bold break-words hyphens-auto",
+                                  theme === "light"
+                                    ? "text-gray-900"
+                                    : "text-white"
+                                )}
+                              >
                                 {project.title}
                               </h3>
                             </div>
@@ -1273,13 +1412,25 @@ export default function FilteredProjectsGrid({
                                   <span
                                     key={tag}
                                     className={cn(
-                                      "text-xs py-0.5 px-1.5 rounded text-white/70",
-                                      tag === "Coding" &&
-                                        "bg-blue-900/30 border border-blue-500/30",
-                                      tag === "Design" &&
-                                        "bg-purple-900/30 border border-purple-500/30",
-                                      tag === "Animation" &&
-                                        "bg-amber-900/30 border border-amber-500/30"
+                                      "text-xs py-0.5 px-1.5 rounded transition-colors",
+                                      // Light mode styles
+                                      theme === "light" && {
+                                        "bg-blue-50 text-blue-700 border border-blue-200":
+                                          tag === "Coding",
+                                        "bg-purple-50 text-purple-700 border border-purple-200":
+                                          tag === "Design",
+                                        "bg-amber-50 text-amber-700 border border-amber-200":
+                                          tag === "Animation",
+                                      },
+                                      // Dark mode styles
+                                      theme === "dark" && {
+                                        "bg-blue-900/30 text-white/70 border border-blue-500/30":
+                                          tag === "Coding",
+                                        "bg-purple-900/30 text-white/70 border border-purple-500/30":
+                                          tag === "Design",
+                                        "bg-amber-900/30 text-white/70 border border-amber-500/30":
+                                          tag === "Animation",
+                                      }
                                     )}
                                   >
                                     {tag}
@@ -1297,7 +1448,10 @@ export default function FilteredProjectsGrid({
                                 <div className="flex-1">
                                   <p
                                     className={cn(
-                                      "text-gray-300 text-xs sm:text-sm", // Smaller text on mobile
+                                      "text-xs sm:text-sm", // Smaller text on mobile
+                                      theme === "light"
+                                        ? "text-gray-600"
+                                        : "text-gray-300",
                                       !expandedDescriptions[project.title]
                                         ? "line-clamp-2"
                                         : "whitespace-pre-wrap text-justify"
@@ -1324,13 +1478,25 @@ export default function FilteredProjectsGrid({
                                   .map((tech, i) => (
                                     <span
                                       key={i}
-                                      className="bg-gray-900 text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full text-gray-300 border border-white/5"
+                                      className={cn(
+                                        "px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs border transition-colors",
+                                        theme === "light"
+                                          ? "bg-gray-100 text-gray-700 border-gray-300"
+                                          : "bg-gray-900 text-gray-300 border-white/5"
+                                      )}
                                     >
                                       {tech}
                                     </span>
                                   ))}
                                 {project.technologies.length > 3 && (
-                                  <span className="bg-gray-900 text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full text-gray-300 border border-white/5">
+                                  <span
+                                    className={cn(
+                                      "px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs border transition-colors",
+                                      theme === "light"
+                                        ? "bg-gray-100 text-gray-700 border-gray-300"
+                                        : "bg-gray-900 text-gray-300 border-white/5"
+                                    )}
+                                  >
                                     +{project.technologies.length - 3} more
                                   </span>
                                 )}
@@ -1346,7 +1512,12 @@ export default function FilteredProjectsGrid({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   title="GitHub Repository"
-                                  className="text-white/70 hover:text-white p-2 bg-gray-900 rounded-full border border-white/5 hover:border-white/20 transition-all"
+                                  className={cn(
+                                    "p-2 rounded-full transition-all",
+                                    theme === "light"
+                                      ? "text-gray-700 hover:text-gray-900 bg-gray-100 border border-gray-300 hover:border-gray-400"
+                                      : "text-white/70 hover:text-white bg-gray-900 border border-white/5 hover:border-white/20"
+                                  )}
                                 >
                                   <Github className="w-4 h-4" />
                                 </a>
@@ -1385,7 +1556,12 @@ export default function FilteredProjectsGrid({
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       title="View Live Demo"
-                                      className="text-white/70 hover:text-white p-2 bg-gray-900 rounded-full border border-blue-500/30 hover:border-blue-400/50 hover:bg-blue-800/90 transition-all"
+                                      className={cn(
+                                        "p-2 rounded-full transition-all",
+                                        theme === "light"
+                                          ? "text-gray-700 hover:text-gray-900 bg-gray-100 border border-gray-300 hover:border-blue-400"
+                                          : "text-white/70 hover:text-white bg-gray-900 border border-blue-500/30 hover:border-blue-400/50 hover:bg-blue-800/90"
+                                      )}
                                     >
                                       <ExternalLink className="w-4 h-4" />
                                     </a>
@@ -1429,14 +1605,27 @@ export default function FilteredProjectsGrid({
           }}
         >
           <motion.div
-            className="bg-gray-900 p-6 rounded-lg shadow-xl max-w-md w-full border border-white/10 admin-login-form"
+            className={cn(
+              "p-6 rounded-lg shadow-xl max-w-md w-full admin-login-form",
+              theme === "light" ? "bg-gray-100" : "bg-gray-900",
+              theme === "light"
+                ? "border border-gray-300"
+                : "border border-white/10"
+            )}
             initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.9, opacity: 0 }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-lg font-medium text-white">Admin Access</h2>
+              <h2
+                className={cn(
+                  "text-lg font-medium",
+                  theme === "light" ? "text-gray-900" : "text-white"
+                )}
+              >
+                Admin Access
+              </h2>
               <button
                 onClick={() => {
                   setShowAdminForm(false);
@@ -1454,7 +1643,12 @@ export default function FilteredProjectsGrid({
                   placeholder="Username"
                   value={adminUsername}
                   onChange={(e) => setAdminUsername(e.target.value)}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className={cn(
+                    "w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500",
+                    theme === "light"
+                      ? "bg-gray-50 border border-gray-300 text-gray-900"
+                      : "bg-gray-800 border border-gray-700 text-white"
+                  )}
                   required
                 />
               </div>
@@ -1464,7 +1658,12 @@ export default function FilteredProjectsGrid({
                   placeholder="Password"
                   value={adminPassword}
                   onChange={(e) => setAdminPassword(e.target.value)}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className={cn(
+                    "w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500",
+                    theme === "light"
+                      ? "bg-gray-50 border border-gray-300 text-gray-900"
+                      : "bg-gray-800 border border-gray-700 text-white"
+                  )}
                   required
                 />
               </div>

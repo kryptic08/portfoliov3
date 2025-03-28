@@ -17,6 +17,7 @@ import {
   SiBlender,
 } from "react-icons/si";
 import { FaJava } from "react-icons/fa";
+import { useTheme } from "@/context/ThemeProvider";
 
 // Define the Tech item interface
 interface TechItem {
@@ -26,6 +27,7 @@ interface TechItem {
 }
 
 const TechMarquee = () => {
+  const { theme } = useTheme();
   // Add state to track screen size
   const [isMobile, setIsMobile] = useState(false);
 
@@ -82,7 +84,7 @@ const TechMarquee = () => {
     {
       name: "Next.js",
       icon: <SiNextdotjs className="w-8 h-8" />,
-      color: "text-white",
+      color: theme === "light" ? "text-black" : "text-white",
     },
     {
       name: "React",
@@ -139,15 +141,33 @@ const TechMarquee = () => {
         className="flex flex-col items-center mx-4 md:mx-8 group"
       >
         <div
-          className={`p-2 md:p-4 rounded-xl bg-gray-800/60 backdrop-blur-sm border border-gray-700/50 
-                     transition-all duration-300 ease-in-out transform group-hover:scale-110 
-                     group-hover:border-gray-500 group-hover:shadow-glow ${tech.color}`}
+          className={`p-2 md:p-4 rounded-xl ${
+            theme === "light"
+              ? "bg-gray-200/70 backdrop-blur-sm border border-gray-300/50"
+              : "bg-gray-800/60 backdrop-blur-sm border border-gray-700/50"
+          } transition-all duration-300 ease-in-out transform group-hover:scale-110 
+                     ${
+                       theme === "light"
+                         ? "group-hover:border-gray-400"
+                         : "group-hover:border-gray-500"
+                     } 
+                     ${
+                       theme === "light"
+                         ? "group-hover:shadow-glow-light"
+                         : "group-hover:shadow-glow"
+                     } ${tech.color}`}
         >
           {React.cloneElement(tech.icon as React.ReactElement, {
             className: isMobile ? "w-6 h-6" : "w-8 h-8",
           })}
         </div>
-        <span className="mt-2 text-xs md:text-sm font-medium text-gray-400 group-hover:text-white transition-colors duration-300">
+        <span
+          className={`mt-2 text-xs md:text-sm font-medium ${
+            theme === "light"
+              ? "text-gray-600 group-hover:text-gray-900"
+              : "text-gray-400 group-hover:text-white"
+          } transition-colors duration-300`}
+        >
           {tech.name}
         </span>
       </div>
@@ -155,9 +175,23 @@ const TechMarquee = () => {
   };
 
   return (
-    <div className="relative w-full overflow-hidden py-6 md:py-10 before:absolute before:left-0 before:top-0 before:z-[2] before:h-full before:w-[50px] md:before:w-[100px] before:bg-gradient-to-r before:from-gray-950 before:to-transparent after:absolute after:right-0 after:top-0 after:z-[2] after:h-full after:w-[50px] md:after:w-[100px] after:bg-gradient-to-l after:from-gray-950 after:to-transparent">
+    <div
+      className={`relative w-full overflow-hidden py-6 md:py-10 before:absolute before:left-0 before:top-0 before:z-[2] before:h-full before:w-[50px] md:before:w-[100px] ${
+        theme === "light"
+          ? "before:bg-gradient-to-r before:from-gray-50 before:to-transparent"
+          : "before:bg-gradient-to-r before:from-gray-950 before:to-transparent"
+      } after:absolute after:right-0 after:top-0 after:z-[2] after:h-full after:w-[50px] md:after:w-[100px] ${
+        theme === "light"
+          ? "after:bg-gradient-to-l after:from-gray-50 after:to-transparent"
+          : "after:bg-gradient-to-l after:from-gray-950 after:to-transparent"
+      } transition-colors duration-300`}
+    >
       <div className="w-full text-center mb-4 md:mb-8">
-        <h2 className="text-xl md:text-2xl font-bold text-white">
+        <h2
+          className={`text-xl md:text-2xl font-bold ${
+            theme === "light" ? "text-purple-900" : "text-white"
+          } transition-colors duration-300`}
+        >
           My Tech/Software I Use!
         </h2>
       </div>

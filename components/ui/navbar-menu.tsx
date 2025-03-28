@@ -15,6 +15,8 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import { JetBrains_Mono } from "next/font/google";
+import { ThemeToggle } from "./theme-toggle";
+import { useTheme } from "@/context/ThemeProvider";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -53,12 +55,16 @@ export const MenuItem = ({
   badgeColor?: string;
   badgeTooltip?: string;
 }) => {
+  const { theme } = useTheme();
+
   return (
     <div onMouseEnter={() => children && setActive(item)} className="relative">
       <Link href={href} target={target}>
         <motion.div
           transition={{ duration: 0.3 }}
-          className={`${jetbrains.className} cursor-pointer text-white hover:opacity-[0.9] flex items-center gap-1 xs:gap-2`}
+          className={`${jetbrains.className} cursor-pointer ${
+            theme === "light" ? "text-gray-800" : "text-white"
+          } hover:opacity-[0.9] flex items-center gap-1 xs:gap-2 transition-colors duration-300`}
         >
           <span className="sm:inline-block relative">
             {icon}
@@ -68,7 +74,13 @@ export const MenuItem = ({
               >
                 {badge}
                 {badgeTooltip && (
-                  <span className="absolute invisible group-hover:visible bg-gray-900 text-white text-[8px] py-1 px-2 rounded-md whitespace-nowrap top-5 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10">
+                  <span
+                    className={`absolute invisible group-hover:visible ${
+                      theme === "light"
+                        ? "bg-gray-200 text-gray-800"
+                        : "bg-gray-900 text-white"
+                    } text-[8px] py-1 px-2 rounded-md whitespace-nowrap top-5 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10`}
+                  >
                     {badgeTooltip}
                   </span>
                 )}
@@ -83,14 +95,19 @@ export const MenuItem = ({
               >
                 {badge}
                 {badgeTooltip && (
-                  <span className="absolute invisible group-hover:visible bg-gray-900 text-white text-[8px] py-1 px-2 rounded-md whitespace-nowrap top-5 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10">
+                  <span
+                    className={`absolute invisible group-hover:visible ${
+                      theme === "light"
+                        ? "bg-gray-200 text-gray-800"
+                        : "bg-gray-900 text-white"
+                    } text-[8px] py-1 px-2 rounded-md whitespace-nowrap top-5 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10`}
+                  >
                     {badgeTooltip}
                   </span>
                 )}
               </span>
             )}
           </span>
-          <span className="sm:hidden relative"></span>
         </motion.div>
       </Link>
       {active !== null && children && (
@@ -105,7 +122,11 @@ export const MenuItem = ({
               <motion.div
                 transition={transition}
                 layoutId="active"
-                className={`${jetbrains.className} bg-gray-950/80 backdrop-blur-[180px] rounded-2xl overflow-hidden border border-white/30`}
+                className={`${jetbrains.className} ${
+                  theme === "light"
+                    ? "bg-gray-100/80 border-gray-300/30"
+                    : "bg-gray-950/80 border-white/30"
+                } backdrop-blur-[180px] rounded-2xl overflow-hidden border transition-colors duration-300`}
               >
                 <motion.div layout className="w-max h-full p-4">
                   {children}
@@ -128,6 +149,8 @@ export const Menu = ({
   children: React.ReactNode;
   title?: string;
 }) => {
+  const { theme } = useTheme();
+
   return (
     <nav
       onMouseLeave={() => setActive(null)}
@@ -137,26 +160,38 @@ export const Menu = ({
         href="/"
         className="flex-shrink-0 flex items-center space-x-1.5 xs:space-x-2 sm:space-x-3"
       >
-        <div className="relative flex items-center justify-center w-[24px] h-[24px] xs:w-[28px] xs:h-[28px] sm:w-[34px] sm:h-[34px] p-1 xs:p-1.5 sm:p-2 bg-transparent rounded-md border border-white/50">
+        <div
+          className={`relative flex items-center justify-center w-[24px] h-[24px] xs:w-[28px] xs:h-[28px] sm:w-[34px] sm:h-[34px] p-1 xs:p-1.5 sm:p-2 bg-transparent rounded-md border ${
+            theme === "light" ? "border-purple-800" : "border-white/50"
+          } transition-colors duration-300`}
+        >
           <Image
             src="/kirby-icon-logo.svg"
             alt="Kirby Logo"
             width={22}
             height={22}
-            className="w-full h-full brightness-0 invert"
+            className={`w-full h-full ${
+              theme === "light"
+                ? "brightness-0 invert-0 "
+                : "brightness-0 invert"
+            }`}
             priority
           />
         </div>
         <div className="flex items-center">
           <span
-            className={`${jetbrains.className} text-white text-sm xs:text-lg sm:text-2xl truncate`}
+            className={`${jetbrains.className} ${
+              theme === "light" ? "text-gray-800" : "text-white"
+            } text-sm xs:text-lg sm:text-2xl truncate transition-colors duration-300`}
           >
             {title}
           </span>
         </div>
       </Link>
-      <div className="flex justify-end space-x-1 xs:space-x-2 sm:space-x-4 items-center ml-auto">
+
+      <div className="flex items-center justify-end gap-2">
         {children}
+        <ThemeToggle className="ml-4" />
       </div>
     </nav>
   );
@@ -173,6 +208,8 @@ export const ProductItem = ({
   href: string;
   src: string;
 }) => {
+  const { theme } = useTheme();
+
   return (
     <Link href={href} className="flex space-x-2">
       <Image
@@ -183,10 +220,18 @@ export const ProductItem = ({
         className="shrink-0 rounded-md shadow-2xl"
       />
       <div>
-        <h4 className="text-xl font-bold mb-1 text-black dark:text-white">
+        <h4
+          className={`text-xl font-bold mb-1 ${
+            theme === "light" ? "text-gray-800" : "text-white"
+          } transition-colors duration-300`}
+        >
           {title}
         </h4>
-        <p className="text-neutral-700 text-sm max-w-[10rem] dark:text-neutral-300">
+        <p
+          className={`${
+            theme === "light" ? "text-gray-600" : "text-neutral-300"
+          } text-sm max-w-[10rem] transition-colors duration-300`}
+        >
           {description}
         </p>
       </div>
@@ -195,10 +240,16 @@ export const ProductItem = ({
 };
 
 export const HoveredLink = ({ children, ...rest }: any) => {
+  const { theme } = useTheme();
+
   return (
     <Link
       {...rest}
-      className="text-white hover:text-white/70 transition-colors"
+      className={`${
+        theme === "light"
+          ? "text-gray-800 hover:text-gray-600"
+          : "text-white hover:text-white/70"
+      } transition-colors duration-300`}
     >
       {children}
     </Link>

@@ -2,9 +2,10 @@
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
+import { useTheme } from "@/context/ThemeProvider";
 
 export default function LoadingScreen() {
-  // Use true as initial state to show immediately
+  const { theme } = useTheme();
   const [progress, setProgress] = useState(5); // Start with 5% instead of 0
   const [isVisible, setIsVisible] = useState(true);
   const [loadingText, setLoadingText] = useState("Loading assets");
@@ -119,7 +120,9 @@ export default function LoadingScreen() {
 
   return (
     <motion.div
-      className="fixed inset-0 bg-gray-950 z-[1000] flex flex-col justify-center items-center"
+      className={`fixed inset-0 ${
+        theme === "light" ? "bg-indigo-50" : "bg-gray-950"
+      } z-[1000] flex flex-col justify-center items-center transition-colors duration-300`}
       initial={{ opacity: 1 }} // Start fully visible
       animate={{ opacity: progress === 100 ? 0 : 1 }}
       transition={{ duration: 0.3 }} // Reduced from 0.5s
@@ -131,13 +134,19 @@ export default function LoadingScreen() {
             isMobile ? "w-40 h-40" : "w-64 h-64"
           } flex items-center justify-center`}
         >
-          <DotLottieReact
-            src="https://lottie.host/198fc033-63f2-4c3b-809d-1e757c0e28e1/pbtSsgwAAG.lottie"
-            loop
-            autoplay
-            speed={1.75} // Speed up the animation by 1.75x
-            style={{ width: "100%", height: "100%" }}
-          />
+          <div
+            className={`w-full h-full ${
+              theme === "light" ? "invert" : ""
+            } transition-all duration-300`}
+          >
+            <DotLottieReact
+              src="https://lottie.host/198fc033-63f2-4c3b-809d-1e757c0e28e1/pbtSsgwAAG.lottie"
+              loop
+              autoplay
+              speed={1.75} // Speed up the animation by 1.75x
+              style={{ width: "100%", height: "100%" }}
+            />
+          </div>
         </div>
 
         {/* Loading text with animation - smaller margins on mobile */}
@@ -153,7 +162,9 @@ export default function LoadingScreen() {
           {/* Simplified text animation for mobile */}
           {isMobile ? (
             <motion.p
-              className="text-gray-300 text-xs font-medium"
+              className={`${
+                theme === "light" ? "text-indigo-800" : "text-gray-300"
+              } text-xs font-medium transition-colors duration-300`}
               key={loadingText} // Key ensures animation triggers on text change
               initial={{ opacity: 0.7, y: 5 }}
               animate={{ opacity: 1, y: 0 }}
@@ -170,7 +181,9 @@ export default function LoadingScreen() {
           ) : (
             // Full letter animation for desktop
             <motion.p
-              className="text-gray-300 text-sm md:text-base font-medium"
+              className={`${
+                theme === "light" ? "text-indigo-800" : "text-gray-300"
+              } text-sm md:text-base font-medium transition-colors duration-300`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.17 }} // Reduced from 0.3s
@@ -204,9 +217,11 @@ export default function LoadingScreen() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.29 }} // Reduced from 0.5s
-              className={`text-gray-500 ${
+              className={`${
+                theme === "light" ? "text-indigo-500" : "text-gray-500"
+              } ${
                 isMobile ? "text-[10px] mt-1" : "text-xs mt-2"
-              }`}
+              } transition-colors duration-300`}
             >
               Still working on it... hang tight!
               {!isMobile && (
@@ -232,9 +247,11 @@ export default function LoadingScreen() {
             initial={isMobile ? { opacity: 1 } : { scale: 0.8, opacity: 0.7 }}
             animate={isMobile ? { opacity: 1 } : { scale: 1, opacity: 1 }}
             transition={{ duration: isMobile ? 0.06 : 0.17 }} // Reduced from 0.1/0.3s
-            className={`${
-              isMobile ? "text-[10px]" : "text-xs"
-            } text-white font-medium`}
+            className={`${isMobile ? "text-[10px]" : "text-xs"} ${
+              theme === "light"
+                ? "text-indigo-900 font-semibold"
+                : "text-white font-medium"
+            } transition-colors duration-300`}
           >
             {Math.round(progress)}%
           </motion.span>
