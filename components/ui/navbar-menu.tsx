@@ -64,9 +64,9 @@ export const MenuItem = ({
           transition={{ duration: 0.3 }}
           className={`${jetbrains.className} cursor-pointer ${
             theme === "light" ? "text-gray-800" : "text-white"
-          } hover:opacity-[0.9] flex items-center gap-1 xs:gap-2 transition-colors duration-300`}
+          } hover:opacity-[0.9] flex items-center gap-2 xs:gap-3 sm:gap-3 px-1.5 xs:px-2 sm:px-3 transition-colors duration-300`}
         >
-          <span className="sm:inline-block relative">
+          <span className="inline-block relative">
             {icon}
             {badge && (
               <span
@@ -182,16 +182,16 @@ export const Menu = ({
           <span
             className={`${jetbrains.className} ${
               theme === "light" ? "text-gray-800" : "text-white"
-            } text-sm xs:text-lg sm:text-2xl truncate transition-colors duration-300`}
+            } text-sm xs:text-lg sm:text-2xl truncate transition-colors duration-300 hidden sm:inline-block`}
           >
             {title}
           </span>
         </div>
       </Link>
 
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-end gap-2 xs:gap-3 sm:gap-5">
         {children}
-        <ThemeToggle className="ml-4" />
+        <ThemeToggle className="ml-2 xs:ml-3 sm:ml-4" />
       </div>
     </nav>
   );
@@ -262,66 +262,68 @@ export const NavbarMenu = ({ title = "Portfolio" }: { title?: string }) => {
 
   return (
     <Menu setActive={setActive} title={title}>
-      <MenuItem
-        setActive={setActive}
-        active={active}
-        item="About"
-        href="/#about"
-        icon={<User size={18} />}
-      >
-        <div className="flex flex-col space-y-4 p-2">
-          <HoveredLink href="/#about">My Background</HoveredLink>
-          <HoveredLink href="/#tech">Skills</HoveredLink>
-          <HoveredLink href="/#skills">Experience</HoveredLink>
-        </div>
-      </MenuItem>
+      <div className="flex items-center space-x-1 xs:space-x-2 sm:space-x-4">
+        <MenuItem
+          setActive={setActive}
+          active={active}
+          item="About"
+          href="/#about"
+          icon={<User size={18} />}
+        >
+          <div className="flex flex-col space-y-4 p-2">
+            <HoveredLink href="/#about">My Background</HoveredLink>
+            <HoveredLink href="/#tech">Skills</HoveredLink>
+            <HoveredLink href="/#skills">Experience</HoveredLink>
+          </div>
+        </MenuItem>
 
-      <MenuItem
-        setActive={setActive}
-        active={active}
-        item="Projects"
-        href="/#projects"
-        icon={<Code size={18} />}
-      >
-        <div className="flex flex-col space-y-4 p-2 min-w-[200px]">
-          <HoveredLink href="/projects">More Projects</HoveredLink>
-        </div>
-      </MenuItem>
+        <MenuItem
+          setActive={setActive}
+          active={active}
+          item="Projects"
+          href="/#projects"
+          icon={<Code size={18} />}
+        >
+          <div className="flex flex-col space-y-4 p-2 min-w-[200px]">
+            <HoveredLink href="/projects">More Projects</HoveredLink>
+          </div>
+        </MenuItem>
 
-      <MenuItem
-        setActive={setActive}
-        active={active}
-        item="Contact"
-        href="/#contact"
-        icon={<Mail size={18} />}
-        badge={<ThumbsUp size={13} />}
-        badgeColor="bg-green-500"
-      >
-        <div className="flex flex-col space-y-4 p-2">
-          <HoveredLink href="#contact">Get in Touch</HoveredLink>
-          <HoveredLink
-            href="https://www.facebook.com/kirby.cope.37"
-            target="_blank"
-          >
-            Facebook
-          </HoveredLink>
-          <HoveredLink href="https://github.com/kryptic08" target="_blank">
-            GitHub
-          </HoveredLink>
-        </div>
-      </MenuItem>
+        <MenuItem
+          setActive={setActive}
+          active={active}
+          item="Contact"
+          href="/#contact"
+          icon={<Mail size={18} />}
+          badge={<ThumbsUp size={13} />}
+          badgeColor="bg-green-500"
+        >
+          <div className="flex flex-col space-y-4 p-2">
+            <HoveredLink href="#contact">Get in Touch</HoveredLink>
+            <HoveredLink
+              href="https://www.facebook.com/kirby.cope.37"
+              target="_blank"
+            >
+              Facebook
+            </HoveredLink>
+            <HoveredLink href="https://github.com/kryptic08" target="_blank">
+              GitHub
+            </HoveredLink>
+          </div>
+        </MenuItem>
 
-      <MenuItem
-        setActive={setActive}
-        active={active}
-        item="Blog"
-        href="https://blog.kirbycope.com/"
-        icon={<BookOpen size={18} />}
-        target="_blank"
-        badge={<Construction size={13} />}
-        badgeColor="bg-yellow-500"
-        badgeTooltip="Undder Construction"
-      />
+        <MenuItem
+          setActive={setActive}
+          active={active}
+          item="Blog"
+          href="https://blog.kirbycope.com/"
+          icon={<BookOpen size={18} />}
+          target="_blank"
+          badge={<Construction size={13} />}
+          badgeColor="bg-yellow-500"
+          badgeTooltip="Undder Construction"
+        />
+      </div>
     </Menu>
   );
 };

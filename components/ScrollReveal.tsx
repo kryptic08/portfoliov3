@@ -114,7 +114,12 @@ export default function ScrollReveal({
   withBlur = true, // Default to true for the new blur effect
 }: ScrollRevealProps) {
   const [isVisible, setIsVisible] = useState(false);
+  const [hasAnimated, setHasAnimated] = useState(false);
+  const [scrollDirection, setScrollDirection] = useState<"up" | "down" | null>(
+    null
+  );
   const ref = useRef<HTMLDivElement>(null);
+  const lastScrollY = useRef(0);
 
   // Determine which variant to use based on the variant and direction props
   const getVariant = () => {
@@ -131,16 +136,41 @@ export default function ScrollReveal({
     return variant;
   };
 
+  // Track scroll direction
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+      if (currentScrollY > lastScrollY.current) {
+        setScrollDirection("down");
+      } else if (currentScrollY < lastScrollY.current) {
+        setScrollDirection("up");
+      }
+      lastScrollY.current = currentScrollY;
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   useEffect(() => {
     const currentRef = ref.current;
     if (!currentRef) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        // If we want to animate only once and it's already visible, do nothing
-        if (once && isVisible) return;
-
-        setIsVisible(entry.isIntersecting);
+        // Always animate based on visibility, regardless of once value
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+          if (once) {
+            setHasAnimated(true);
+          }
+        } else {
+          // When element leaves viewport, reset visibility state
+          // This allows for reverse animation when scrolling up
+          setIsVisible(false);
+        }
       },
       {
         threshold, // Percentage of element visibility needed to trigger
@@ -155,23 +185,26 @@ export default function ScrollReveal({
         observer.unobserve(currentRef);
       }
     };
-  }, [isVisible, once, threshold]);
+  }, [once, threshold]);
 
   const selectedVariant = getVariant();
   const selectedVariants = withBlur ? variants : variantsWithoutBlur;
+
+  // Calculate animation state based on visibility and once parameter
+  const animationState = isVisible ? "visible" : "hidden";
 
   return (
     <motion.div
       ref={ref}
       className={className}
       initial="hidden"
-      animate={isVisible ? "visible" : "hidden"}
+      animate={animationState}
       variants={
         selectedVariants[selectedVariant as keyof typeof selectedVariants]
       }
       transition={{
         duration,
-        delay,
+        delay: isVisible ? delay : 0, // Apply delay only on entrance
         ease: "easeOut",
       }}
     >

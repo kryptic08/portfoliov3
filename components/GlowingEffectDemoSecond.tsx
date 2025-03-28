@@ -90,7 +90,7 @@ const GridItem = ({ area, icon, title, description, image }: GridItemProps) => {
             <div className="space-y-2 sm:space-y-3">
               {/* Add text shadow to improve readability over images */}
               <h3
-                className={`pt-0.5 text-lg/[1.2rem] sm:text-xl/[1.375rem] font-semibold -tracking-4 md:text-2xl/[1.875rem] text-balance ${
+                className={`pt-0.5 text-base/[1.1rem] sm:text-lg/[1.275rem] font-semibold -tracking-4 md:text-xl/[1.675rem] text-balance ${
                   theme === "light" ? "text-white" : "text-purple-300"
                 } ${
                   theme === "light"
@@ -101,8 +101,8 @@ const GridItem = ({ area, icon, title, description, image }: GridItemProps) => {
                 {title}
               </h3>
               <h2
-                className={`[&_b]:md:font-semibold [&_strong]:md:font-semibold text-xs/[1rem] sm:text-sm/[1.125rem] 
-                md:text-base/[1.375rem] ${
+                className={`[&_b]:md:font-semibold [&_strong]:md:font-semibold text-xs/[0.9rem] sm:text-xs/[1rem] 
+                md:text-sm/[1.175rem] ${
                   theme === "light" ? "text-white" : "text-purple-300"
                 } ${
                   theme === "light"

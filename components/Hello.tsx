@@ -95,15 +95,15 @@ export const CopeText = ({ shouldAnimate = true }) => {
         <div
           className={`${theme === "light" ? "text-purple-800" : "text-white"}
                      /* Size text appropriately for different screens */
-                     text-[2.5rem] xs:text-[3rem] sm:text-[4rem] md:text-[5rem] 
+                     text-[2.2rem] xs:text-[2.6rem] sm:text-[3.5rem] md:text-[4.8rem] 
                      /* Preserve desktop sizing */
                      lg:text-[7.5rem] xl:text-[12rem]
                      absolute 
-                     /* Improved mobile vertical position - moved to exact center */
-                     bottom-auto top-[55%] xs:top-[55%] sm:top-[55%] md:top-[55%]
+                     /* Improved mobile positioning - adjusted for balance with main name */
+                     top-[58%] xs:top-[57%] sm:top-[56%] md:top-[55%]
                      /* Preserve desktop positioning */
                      lg:bottom-[25%] lg:top-auto
-                     /* Improved horizontal alignment - centered on all small screens */
+                     /* Center on all screen sizes */
                      left-1/2 -translate-x-1/2
                      /* Preserve desktop positioning */
                      lg:left-auto lg:right-auto
@@ -214,14 +214,15 @@ const Text = ({ shouldAnimate = true }) => {
         <div className="flex items-center justify-center">
           <div
             className={`${theme === "light" ? "text-purple-800" : "text-white"}
-               text-[2.5rem] xs:text-[3rem] sm:text-[4rem] md:text-[5rem]
+               /* Adjusted font sizes for better mobile proportions */
+               text-[2.2rem] xs:text-[2.6rem] sm:text-[3.5rem] md:text-[4.8rem]
                /* Keep desktop sizing */
                lg:text-[7.5rem] xl:text-[12rem]
                pointer-events-none
                text-center
                mt-0 sm:mt-5
-               /* Improved mobile vertical position - moved to exact center */
-               absolute top-[45%] -translate-y-1/2
+               /* Improved mobile vertical position - adjusted to balance with portfolio text */
+               absolute top-[42%] -translate-y-1/2
                /* Ensure perfect horizontal centering on mobile */
                left-1/2 -translate-x-1/2
                /* Desktop positioning preserved exactly */
@@ -292,7 +293,7 @@ const Text = ({ shouldAnimate = true }) => {
           theme === "light" ? "text-purple-700" : "text-white"
         } text-xs sm:text-sm md:text-base 
            /* Adjusted position to maintain spacing with Portfolio text */
-           absolute bottom-[15%] xs:bottom-[15%] sm:bottom-[15%] md:bottom-[20%] lg:bottom-[20%] 
+           absolute bottom-[10%] xs:bottom-[12%] sm:bottom-[15%] md:bottom-[20%] lg:bottom-[20%] 
            left-0 right-0 text-center z-10 px-4 max-w-[95%] xs:max-w-full mx-auto transition-colors duration-300`}
         initial={{ opacity: 0, y: 40 }}
         animate={shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: 40 }}

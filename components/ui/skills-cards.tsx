@@ -165,7 +165,7 @@ const SkillCard = ({
         theme === "light"
           ? "border-gray-300/50 bg-gray-100/60"
           : "border-gray-700/30 bg-gray-950/60"
-      } group/skill-card flex flex-col items-center justify-center max-w-sm w-full p-6 relative h-[24rem] rounded-2xl overflow-hidden backdrop-blur-sm transition-colors duration-300`}
+      } group/skill-card flex flex-col items-center justify-center max-w-sm w-full p-6 relative aspect-square rounded-2xl overflow-hidden backdrop-blur-sm transition-colors duration-300`}
     >
       <Icon
         className={`absolute h-6 w-6 -top-3 -left-3 ${
@@ -245,21 +245,21 @@ const SkillCard = ({
       <div className="relative z-20 flex flex-col items-center justify-center text-center w-full">
         <div
           className={`flex items-center justify-center group-hover/skill-card:-translate-y-4 group-hover/skill-card:opacity-0 transition duration-300 w-full mx-auto ${
-            theme === "light" ? "text-gray-700" : "text-gray-300"
+            theme === "light" ? "text-purple-600" : "text-gray-300"
           }`}
         >
           {icon}
         </div>
         <h2
           className={`${
-            theme === "light" ? "text-gray-900" : "text-white"
+            theme === "light" ? "text-purple-800" : "text-white"
           } text-2xl mt-6 font-bold group-hover/skill-card:-translate-y-2 transition duration-300`}
         >
           {title}
         </h2>
         <p
           className={`${
-            theme === "light" ? "text-gray-600" : "text-gray-400"
+            theme === "light" ? "text-purple-600" : "text-gray-400"
           } mt-3 text-center mx-auto max-w-xs group-hover/skill-card:opacity-0 transition duration-300`}
         >
           {description}
