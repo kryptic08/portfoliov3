@@ -4,7 +4,8 @@ import { motion } from "framer-motion";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 
 export default function LoadingScreen() {
-  const [progress, setProgress] = useState(0);
+  // Use true as initial state to show immediately
+  const [progress, setProgress] = useState(5); // Start with 5% instead of 0
   const [isVisible, setIsVisible] = useState(true);
   const [loadingText, setLoadingText] = useState("Loading assets");
   const [loadingTooLong, setLoadingTooLong] = useState(false);
@@ -13,14 +14,16 @@ export default function LoadingScreen() {
   // Track if animation is playing to avoid performance issues
   const animatingRef = useRef(false);
 
-  // Detect mobile devices
+  // Detect mobile devices immediately
   useEffect(() => {
-    setIsMobile(
+    // Run this immediately before first render
+    const checkMobile = () =>
       window.innerWidth < 768 ||
-        /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-          navigator.userAgent
-        )
-    );
+      /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+        navigator.userAgent
+      );
+
+    setIsMobile(checkMobile());
 
     const handleResize = () => {
       setIsMobile(window.innerWidth < 768);
@@ -31,12 +34,10 @@ export default function LoadingScreen() {
   }, []);
 
   useEffect(() => {
-    // Initial fast progress to show something is happening
-    const timer = setTimeout(() => {
-      setProgress(30); // Jump to 30% quickly
-    }, 300);
+    // Show progress immediately - no delay
+    setProgress(30);
 
-    // Simulate loading progress
+    // Simulate loading progress - 1.75x faster and start immediately
     const interval = setInterval(
       () => {
         setProgress((prev) => {
@@ -44,15 +45,15 @@ export default function LoadingScreen() {
             clearInterval(interval);
             return 90; // Cap at 90% until actual load completes
           }
-          return prev + Math.random() * 10;
+          return prev + Math.random() * 15; // Increased progress rate (from 10 to 15)
         });
 
         // Only update text if we're not currently animating (for performance)
         if (!animatingRef.current) {
           animatingRef.current = true;
 
-          // Update loading text faster on mobile (500ms vs 1000ms)
-          const updateInterval = isMobile ? 500 : 1000;
+          // Update loading text faster - 1.75x faster
+          const updateInterval = isMobile ? 285 : 571; // Reduced from 500/1000ms
 
           // More efficient text updates to avoid performance issues
           setTimeout(() => {
@@ -76,39 +77,38 @@ export default function LoadingScreen() {
           }, updateInterval);
         }
       },
-      isMobile ? 600 : 1000
-    ); // Faster interval on mobile
+      isMobile ? 343 : 571 // Reduced from 600/1000ms - 1.75x faster
+    );
 
     // Listen for the criticalAssetsLoaded event
     const handleAssetsLoaded = () => {
       setProgress(100);
       setTimeout(() => {
         setIsVisible(false);
-      }, 500);
+      }, 285); // Reduced from 500ms - 1.75x faster
     };
 
     window.addEventListener("criticalAssetsLoaded", handleAssetsLoaded);
 
-    // Check if loading is taking too long - faster on mobile
+    // Check if loading is taking too long - 1.75x faster
     const longLoadTimer = setTimeout(
       () => {
         setLoadingTooLong(true);
       },
-      isMobile ? 3000 : 4000
+      isMobile ? 1714 : 2285 // Reduced from 3000/4000ms
     );
 
-    // Failsafe - hide after 8 seconds max even if assets aren't loaded
+    // Failsafe - hide after shorter max time even if assets aren't loaded - 1.75x faster
     const failsafe = setTimeout(
       () => {
         setProgress(100);
-        setTimeout(() => setIsVisible(false), 500);
+        setTimeout(() => setIsVisible(false), 285); // Reduced from 500ms
       },
-      isMobile ? 6000 : 8000
-    ); // Faster timeout on mobile
+      isMobile ? 3429 : 4571 // Reduced from 6000/8000ms
+    );
 
     return () => {
       clearInterval(interval);
-      clearTimeout(timer);
       clearTimeout(longLoadTimer);
       clearTimeout(failsafe);
       window.removeEventListener("criticalAssetsLoaded", handleAssetsLoaded);
@@ -120,27 +120,32 @@ export default function LoadingScreen() {
   return (
     <motion.div
       className="fixed inset-0 bg-gray-950 z-[1000] flex flex-col justify-center items-center"
-      initial={{ opacity: 1 }}
+      initial={{ opacity: 1 }} // Start fully visible
       animate={{ opacity: progress === 100 ? 0 : 1 }}
-      transition={{ duration: 0.5 }}
+      transition={{ duration: 0.3 }} // Reduced from 0.5s
     >
-      <div className="relative flex flex-col items-center justify-center">
-        {/* Lottie Animation - adjusted for visibility */}
-        <div className="mb-6 w-64 h-64 flex items-center justify-center">
+      <div className="relative flex flex-col items-center justify-center px-4">
+        {/* Lottie Animation - smaller on mobile */}
+        <div
+          className={`mb-4 ${
+            isMobile ? "w-40 h-40" : "w-64 h-64"
+          } flex items-center justify-center`}
+        >
           <DotLottieReact
             src="https://lottie.host/198fc033-63f2-4c3b-809d-1e757c0e28e1/pbtSsgwAAG.lottie"
             loop
             autoplay
+            speed={1.75} // Speed up the animation by 1.75x
             style={{ width: "100%", height: "100%" }}
           />
         </div>
 
-        {/* Loading text with animation - simplified for mobile */}
+        {/* Loading text with animation - smaller margins on mobile */}
         <motion.div
-          className="mt-4 text-center"
+          className={`${isMobile ? "mt-2" : "mt-4"} text-center`}
           animate={{ opacity: [0.8, 1, 0.8] }}
           transition={{
-            duration: isMobile ? 1 : 1.5,
+            duration: isMobile ? 0.57 : 0.86, // Reduced from 1/1.5s
             repeat: Infinity,
             ease: "easeInOut",
           }}
@@ -148,16 +153,16 @@ export default function LoadingScreen() {
           {/* Simplified text animation for mobile */}
           {isMobile ? (
             <motion.p
-              className="text-gray-300 text-sm md:text-base font-medium"
+              className="text-gray-300 text-xs font-medium"
               key={loadingText} // Key ensures animation triggers on text change
               initial={{ opacity: 0.7, y: 5 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
+              transition={{ duration: 0.11 }} // Reduced from 0.2s
             >
               {loadingText}
               <motion.span
                 animate={{ opacity: [0, 1, 0] }}
-                transition={{ duration: 0.8, repeat: Infinity }}
+                transition={{ duration: 0.46, repeat: Infinity }} // Reduced from 0.8s
               >
                 ...
               </motion.span>
@@ -168,7 +173,7 @@ export default function LoadingScreen() {
               className="text-gray-300 text-sm md:text-base font-medium"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.3 }}
+              transition={{ duration: 0.17 }} // Reduced from 0.3s
             >
               {loadingText.split("").map((char, i) => (
                 <motion.span
@@ -176,8 +181,8 @@ export default function LoadingScreen() {
                   initial={{ opacity: 0, y: 5 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{
-                    duration: 0.2,
-                    delay: i * 0.02,
+                    duration: 0.11, // Reduced from 0.2s
+                    delay: i * 0.01, // Reduced from 0.02s
                     ease: "easeOut",
                   }}
                 >
@@ -186,40 +191,50 @@ export default function LoadingScreen() {
               ))}
               <motion.span
                 animate={{ opacity: [0, 1, 0] }}
-                transition={{ duration: 0.8, repeat: Infinity }}
+                transition={{ duration: 0.46, repeat: Infinity }} // Reduced from 0.8s
               >
                 ...
               </motion.span>
             </motion.p>
           )}
 
-          {/* Show additional message if loading takes too long */}
+          {/* Show additional message if loading takes too long - smaller on mobile */}
           {loadingTooLong && (
             <motion.p
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="text-gray-500 text-xs mt-2"
+              transition={{ duration: 0.29 }} // Reduced from 0.5s
+              className={`text-gray-500 ${
+                isMobile ? "text-[10px] mt-1" : "text-xs mt-2"
+              }`}
             >
               Still working on it... hang tight!
-              <br />
-              This might take a moment on slower connections.
+              {!isMobile && (
+                <>
+                  <br />
+                  This might take a moment on slower connections.
+                </>
+              )}
             </motion.p>
           )}
         </motion.div>
 
-        {/* Progress percentage with optimized animation */}
+        {/* Progress percentage - smaller on mobile */}
         <motion.div
-          className="mt-2 flex items-center justify-center gap-1"
+          className={`${
+            isMobile ? "mt-1" : "mt-2"
+          } flex items-center justify-center gap-1`}
           animate={{ opacity: isMobile ? 1 : [0.7, 1, 0.7] }}
-          transition={isMobile ? {} : { duration: 2, repeat: Infinity }}
+          transition={isMobile ? {} : { duration: 1.14, repeat: Infinity }} // Reduced from 2s
         >
           <motion.span
             key={Math.round(progress)}
             initial={isMobile ? { opacity: 1 } : { scale: 0.8, opacity: 0.7 }}
             animate={isMobile ? { opacity: 1 } : { scale: 1, opacity: 1 }}
-            transition={{ duration: isMobile ? 0.1 : 0.3 }}
-            className="text-xs text-white font-medium"
+            transition={{ duration: isMobile ? 0.06 : 0.17 }} // Reduced from 0.1/0.3s
+            className={`${
+              isMobile ? "text-[10px]" : "text-xs"
+            } text-white font-medium`}
           >
             {Math.round(progress)}%
           </motion.span>

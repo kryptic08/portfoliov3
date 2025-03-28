@@ -40,6 +40,7 @@ export const MenuItem = ({
   target,
   badge,
   badgeColor = "bg-yellow-500", // default color
+  badgeTooltip,
 }: {
   setActive: (item: string) => void;
   active: string | null;
@@ -50,35 +51,46 @@ export const MenuItem = ({
   target?: string;
   badge?: React.ReactNode;
   badgeColor?: string;
+  badgeTooltip?: string;
 }) => {
   return (
     <div onMouseEnter={() => children && setActive(item)} className="relative">
       <Link href={href} target={target}>
         <motion.div
           transition={{ duration: 0.3 }}
-          className={`${jetbrains.className} cursor-pointer text-white hover:opacity-[0.9] flex items-center gap-2`}
+          className={`${jetbrains.className} cursor-pointer text-white hover:opacity-[0.9] flex items-center gap-1 xs:gap-2`}
         >
-          {icon && <span className="hidden sm:inline-block">{icon}</span>}
+          <span className="sm:inline-block relative">
+            {icon}
+            {badge && (
+              <span
+                className={`sm:hidden absolute -top-1 -right-1 ${badgeColor} text-white text-[3px] px-0.5 py-0.25 rounded-full font-bold flex items-center justify-center min-w-[8px] min-h-[8px] group`}
+              >
+                {badge}
+                {badgeTooltip && (
+                  <span className="absolute invisible group-hover:visible bg-gray-900 text-white text-[8px] py-1 px-2 rounded-md whitespace-nowrap top-5 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10">
+                    {badgeTooltip}
+                  </span>
+                )}
+              </span>
+            )}
+          </span>
           <span className="hidden sm:inline-block relative">
             {item}
             {badge && (
               <span
-                className={`absolute -top-2 -right-3 ${badgeColor} text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold`}
+                className={`absolute -top-1 -right-1 ${badgeColor} text-white text-[3px] px-1 py-0.5 rounded-full font-bold flex items-center justify-center min-w-[12px] min-h-[12px] group`}
               >
                 {badge}
+                {badgeTooltip && (
+                  <span className="absolute invisible group-hover:visible bg-gray-900 text-white text-[8px] py-1 px-2 rounded-md whitespace-nowrap top-5 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10">
+                    {badgeTooltip}
+                  </span>
+                )}
               </span>
             )}
           </span>
-          <span className="sm:hidden relative p-1">
-            {icon}
-            {badge && (
-              <span
-                className={`absolute -top-1 -right-1 ${badgeColor} text-white text-[0px] px-1 py-0.5 rounded-full font-bold`}
-              >
-                {badge}
-              </span>
-            )}
-          </span>
+          <span className="sm:hidden relative"></span>
         </motion.div>
       </Link>
       {active !== null && children && (
@@ -110,19 +122,22 @@ export const MenuItem = ({
 export const Menu = ({
   setActive,
   children,
-  title = "Portfolio", // Add default title prop
+  title = "Portfolio",
 }: {
   setActive: (item: string | null) => void;
   children: React.ReactNode;
-  title?: string; // Make it optional with a default
+  title?: string;
 }) => {
   return (
     <nav
       onMouseLeave={() => setActive(null)}
-      className="flex items-center justify-between px-4"
+      className="flex items-center justify-between px-1.5 xs:px-3 sm:px-4 w-full"
     >
-      <Link href="/" className="mr-4 flex items-center space-x-3">
-        <div className="relative flex items-center justify-center w-[30px] h-[30px] sm:w-[34px] sm:h-[34px] p-1.5 sm:p-2 bg-transparent rounded-md border border-white/50">
+      <Link
+        href="/"
+        className="flex-shrink-0 flex items-center space-x-1.5 xs:space-x-2 sm:space-x-3"
+      >
+        <div className="relative flex items-center justify-center w-[24px] h-[24px] xs:w-[28px] xs:h-[28px] sm:w-[34px] sm:h-[34px] p-1 xs:p-1.5 sm:p-2 bg-transparent rounded-md border border-white/50">
           <Image
             src="/kirby-icon-logo.svg"
             alt="Kirby Logo"
@@ -134,13 +149,13 @@ export const Menu = ({
         </div>
         <div className="flex items-center">
           <span
-            className={`${jetbrains.className} text-white text-xl sm:text-2xl`}
+            className={`${jetbrains.className} text-white text-sm xs:text-lg sm:text-2xl truncate`}
           >
             {title}
           </span>
         </div>
       </Link>
-      <div className="flex justify-center space-x-4 items-center">
+      <div className="flex justify-end space-x-1 xs:space-x-2 sm:space-x-4 items-center ml-auto">
         {children}
       </div>
     </nav>
@@ -213,12 +228,12 @@ export const NavbarMenu = ({ title = "Portfolio" }: { title?: string }) => {
       <MenuItem
         setActive={setActive}
         active={active}
-        item="Projects Page"
-        href="/projects"
+        item="Projects"
+        href="/#projects"
         icon={<Code size={18} />}
       >
         <div className="flex flex-col space-y-4 p-2 min-w-[200px]">
-          <HoveredLink href="/#projects">Projects</HoveredLink>
+          <HoveredLink href="/projects">More Projects</HoveredLink>
         </div>
       </MenuItem>
 
@@ -254,6 +269,7 @@ export const NavbarMenu = ({ title = "Portfolio" }: { title?: string }) => {
         target="_blank"
         badge={<Construction size={13} />}
         badgeColor="bg-yellow-500"
+        badgeTooltip="Undder Construction"
       />
     </Menu>
   );

@@ -39,12 +39,26 @@ export const metadata: Metadata = {
     follow: true,
   },
   openGraph: {
-    title: "Kirby Cope's Portfolio",
+    title: "Kirby Cope",
     description: "A Computer Science student's small corner of the internet",
     type: "website",
     url: "https://kirbycope.com",
-    siteName: "Kirby Cope Portfolio",
+    siteName: "Kirby Cope",
     locale: "en_US",
+    images: [
+      {
+        url: "https://kirbycope.com/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Kirby Cope's Portfolio",
+        type: "image/png",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Kirby Cope",
+    description: "A computer science student's small corner of the internet",
     images: [
       {
         url: "https://kirbycope.com/og-image.png",
@@ -53,13 +67,8 @@ export const metadata: Metadata = {
         alt: "Kirby Cope's Portfolio",
       },
     ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Kirby Cope's Portfolio",
-    description: "A computer science student's small corner of the internet",
-    images: ["https://kirbycope.com/og-image.png"],
     creator: "@kirbycope",
+    site: "@kirbycope",
   },
   alternates: {
     canonical: "https://kirbycope.com",
@@ -98,21 +107,6 @@ export default function RootLayout({
               .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
               .bg-gray-950 { background-color: #030712; }
               .z-[100] { z-index: 100; }
-              @keyframes pulse {
-                0%, 100% { opacity: 0.6; }
-                50% { opacity: 1; }
-              }
-              .loading-indicator {
-                position: fixed;
-                top: 50%;
-                left: 50%;
-                transform: translate(-50%, -50%);
-                z-index: 1000;
-                animation: pulse 1.5s ease-in-out infinite;
-              }
-              .critical-assets-ready .loading-indicator {
-                display: none;
-              }
             `,
           }}
         />
@@ -129,56 +123,39 @@ export default function RootLayout({
         <link rel="manifest" href="/manifest.webmanifest" />
 
         {/* Open Graph Meta Tags */}
+        <meta property="og:url" content="https://kirbycope.com" />
+        <meta property="og:type" content="website" />
         <meta property="og:title" content="Kirby Cope's Portfolio" />
         <meta
           property="og:description"
           content="A computer science student's small corner of the internet"
         />
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://kirbycope.com" />
         <meta
           property="og:image"
           content="https://kirbycope.com/og-image.png"
         />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-        <meta property="og:image:alt" content="Kirby Cope's Portfolio" />
-        <meta property="og:site_name" content="Kirby Cope Portfolio" />
+        <meta property="og:site_name" content="Kirby Cope" />
         <meta property="og:locale" content="en_US" />
+
+        {/* Twitter Meta Tags */}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta property="twitter:url" content="https://kirbycope.com" />
+        <meta name="twitter:title" content="Kirby Cope's Portfolio" />
         <meta
-          property="og:image:secure_url"
+          name="twitter:description"
+          content="A computer science student's small corner of the internet"
+        />
+        <meta
+          name="twitter:image"
           content="https://kirbycope.com/og-image.png"
         />
+        <meta name="twitter:site" content="@kirbycope" />
+        <meta name="twitter:creator" content="@kirbycope" />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${jetbrainsMono.variable} font-jetbrains-mono antialiased`}
       >
         <LoadingScreen />
-        <div className="loading-indicator" style={{ display: "none" }}>
-          <svg
-            width="38"
-            height="38"
-            viewBox="0 0 38 38"
-            xmlns="http://www.w3.org/2000/svg"
-            stroke="#fff"
-          >
-            <g fill="none" fillRule="evenodd">
-              <g transform="translate(1 1)" strokeWidth="2">
-                <circle strokeOpacity=".5" cx="18" cy="18" r="18" />
-                <path d="M36 18c0-9.94-8.06-18-18-18">
-                  <animateTransform
-                    attributeName="transform"
-                    type="rotate"
-                    from="0 18 18"
-                    to="360 18 18"
-                    dur="1s"
-                    repeatCount="indefinite"
-                  />
-                </path>
-              </g>
-            </g>
-          </svg>
-        </div>
         <PerformanceOptimizer />
         {children}
       </body>

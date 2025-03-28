@@ -48,7 +48,7 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
             <video
               src={project.video}
               poster={project.image}
-              autoPlay={project.videoAutoplay}
+              autoPlay={true}
               loop
               muted
               playsInline

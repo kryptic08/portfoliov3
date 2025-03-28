@@ -14,12 +14,17 @@ import Link from "next/link";
 
 export default function Footer() {
   const [copySuccess, setCopySuccess] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
   const email = "copeduturtle30@gmail.com"; // Replace with your actual email
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(email);
     setCopySuccess(true);
-    setTimeout(() => setCopySuccess(false), 2000);
+    setShowConfetti(true);
+    setTimeout(() => {
+      setCopySuccess(false);
+      setShowConfetti(false);
+    }, 2000);
   };
 
   return (
@@ -102,18 +107,38 @@ export default function Footer() {
               label="GitHub"
             />
 
-            <button
-              onClick={copyToClipboard}
-              className="relative h-10 w-10 flex items-center justify-center rounded-md border border-white/20 bg-gray-900/50 text-white transition-all hover:bg-white/10"
-              aria-label="Copy email"
-            >
-              <Mail className="h-5 w-5" />
-              {copySuccess && (
-                <span className="absolute -top-10 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-xs py-1 px-2 rounded whitespace-nowrap">
-                  Email copied!
-                </span>
+            <div className="relative">
+              {showConfetti && (
+                <div
+                  className="absolute z-50 pointer-events-none"
+                  style={{
+                    top: "-30px",
+                    left: "50%",
+                    transform: "translateX(-50%)",
+                    width: "100px",
+                    height: "100px",
+                  }}
+                >
+                  <img
+                    src="/confetti.gif"
+                    alt="Confetti"
+                    className="w-full h-full object-contain"
+                  />
+                </div>
               )}
-            </button>
+              <button
+                onClick={copyToClipboard}
+                className="relative h-10 w-10 flex items-center justify-center rounded-md border border-white/20 bg-gray-900/50 text-white transition-all hover:bg-white/10"
+                aria-label="Copy email"
+              >
+                <Mail className="h-5 w-5" />
+                {copySuccess && (
+                  <span className="absolute -top-10 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-xs py-1 px-2 rounded whitespace-nowrap z-40">
+                    Email copied!
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
         </div>
 

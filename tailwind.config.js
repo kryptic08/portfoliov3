@@ -73,6 +73,9 @@ module.exports = {
       boxShadow: {
         'glow': '0 0 15px 1px rgba(255, 255, 255, 0.2)',
       },
+      screens: {
+        'xs': '360px',
+      },
     },
   },
   plugins: [],
