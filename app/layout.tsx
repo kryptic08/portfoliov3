@@ -86,6 +86,7 @@ export default function RootLayout({
   return (
     <html lang="en" prefix="og: https://ogp.me/ns#">
       <head>
+        <title>Kirby Cope</title>
         {/* Critical Preload & Early CSS */}
         <CriticalPreload />
         <link rel="preload" as="image" href="/BG.png" fetchPriority="high" />
