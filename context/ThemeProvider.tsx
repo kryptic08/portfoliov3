@@ -95,6 +95,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // Provide a default value for server-side rendering
   const value = {
     theme,
     toggleTheme,
@@ -109,8 +110,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 // Custom hook to use the theme context
 export function useTheme() {
   const context = useContext(ThemeContext);
+
+  // During server-side rendering, provide a default context
+  if (context === undefined && typeof window === "undefined") {
+    return { theme: "dark", toggleTheme: () => {}, setTheme: () => {} };
+  }
+
   if (context === undefined) {
     throw new Error("useTheme must be used within a ThemeProvider");
   }
+
   return context;
 }

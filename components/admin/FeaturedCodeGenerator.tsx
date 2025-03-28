@@ -1,6 +1,9 @@
+"use client";
+
 import { useRef, useState } from "react";
 import { Project } from "@/components/projects-grid";
 import { Copy, Check, X } from "lucide-react";
+import { useTheme } from "@/context/ThemeProvider";
 
 interface FeaturedCodeGeneratorProps {
   project: Partial<Project>;
@@ -11,6 +14,7 @@ export default function FeaturedCodeGenerator({
   project,
   onClose,
 }: FeaturedCodeGeneratorProps) {
+  const { theme } = useTheme();
   const [codeCopied, setCodeCopied] = useState(false);
   const codeRef = useRef<HTMLTextAreaElement>(null);
 

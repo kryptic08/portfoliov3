@@ -1,3 +1,5 @@
+"use client";
+
 import { useState, useEffect, useRef } from "react";
 import { Project } from "@/components/projects-grid";
 import {
@@ -40,8 +42,10 @@ import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { uploadFileToGithub } from "@/lib/clientStorage";
 import { ProjectCategory } from "@/components/filtered-projects-grid";
+import { useTheme } from "@/context/ThemeProvider";
 
 export default function ProjectEditor() {
+  const { theme } = useTheme();
   const [projects, setProjects] = useState<Project[]>([]);
   const [filteredProjects, setFilteredProjects] = useState<Project[]>([]);
   const [currentProject, setCurrentProject] = useState<Partial<Project>>({
