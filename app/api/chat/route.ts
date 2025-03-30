@@ -5,6 +5,9 @@ import { getChatPrompt } from './prompt';
 // Initialize the Google AI with your API key
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
 
+// Add this line to specify Edge Runtime
+export const runtime = 'edge';
+
 export async function POST(req: NextRequest) {
   try {
     const { messages, needsResearch, theme, themeChanged } = await req.json();
