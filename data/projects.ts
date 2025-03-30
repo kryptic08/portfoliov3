@@ -31,7 +31,7 @@ export const projectsVersion = "2.0.0";
   if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
     try {
       const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL);
-      console.log(`🔍 Supabase endpoint: ${url.hostname}`);
+      // console.log(`🔍 Supabase endpoint: ${url.hostname}`);
     } catch (e) {
       console.error('⚠️ Invalid Supabase URL format');
     }

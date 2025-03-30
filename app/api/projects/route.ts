@@ -48,7 +48,7 @@ export async function GET() {
     // Check if Supabase URL and key are correctly set
     console.log('Supabase URL:', supabaseUrl ? 'URL is set' : 'URL is not set');
     console.log('Supabase Key:', supabaseKey ? 'Key is set' : 'Key is not set');
-    console.log('🔍 Supabase endpoint:', supabaseUrl?.replace('https://', ''));
+    // console.log('🔍 Supabase endpoint:', supabaseUrl?.replace('https://', ''));
     console.log('🔧 Checking for required database columns...');
     
     // Fetch projects with ordering

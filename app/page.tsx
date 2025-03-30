@@ -39,6 +39,7 @@ import { FeaturedProjectsSection } from "@/components/featured-projects-section"
 import { Project } from "@/components/projects-grid"; // Add this import for the Project type
 import { useTheme } from "@/context/ThemeProvider";
 import ScrollReveal from "@/components/ScrollReveal";
+import ChatBot from "@/components/ChatBot/ChatBot";
 
 // Preload Lanyard immediately rather than lazy-loading it
 import Lanyard from "@/components/Lanyard/Lanyard";
@@ -441,6 +442,9 @@ export default function Home() {
           </ScrollReveal>
         </section>
       </div>
+
+      {/* Add ChatBot component */}
+      {introComplete && <ChatBot />}
     </main>
   );
 }
