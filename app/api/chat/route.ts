@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
     if (needsResearch) {
       return NextResponse.json({ 
         role: "assistant", 
-        content: "Let me search for that information...",
+        content: "Let me look it up on google real quick...",
         isResearching: true
       });
     }

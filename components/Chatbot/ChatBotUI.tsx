@@ -428,7 +428,7 @@ export function ChatBotUI({
             }}
             placeholder={
               activeTheme === "light"
-                ? "Ask about my secret identity..."
+                ? "What is happening, who am I?"
                 : "Type a message..."
             }
             className="flex-1 bg-transparent border-none outline-none text-xs text-gray-700 dark:text-white placeholder:text-gray-400"

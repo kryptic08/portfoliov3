@@ -13,6 +13,7 @@ import DatabaseDebug from "@/components/db-debug";
 import { Project } from "@/components/projects-grid";
 import SyncProjectsButton from "@/components/SyncProjectsButton";
 import { useTheme } from "@/context/ThemeProvider";
+import ChatBot from "@/components/ChatBot/ChatBot";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -250,6 +251,9 @@ export default function ProjectsPage() {
           </div>
         </div>
       </div>
+
+      {/* Add ChatBot component when content is visible, positioned on the right */}
+      {contentVisible && <ChatBot position="left" />}
     </main>
   );
 }

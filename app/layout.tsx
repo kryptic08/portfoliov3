@@ -7,6 +7,7 @@ import { CriticalPreload } from "./critical-preload";
 import LoadingScreen from "@/components/LoadingScreen";
 import { ThemeProvider } from "@/context/ThemeProvider";
 import themeInitScript from "./theme-init";
+import { ChatProvider } from "@/context/ChatProvider";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -88,7 +89,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" prefix="og: https://ogp.me/ns#">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <title>Kirby Cope</title>
         {/* Theme initialization script - must be at the top to prevent flicker */}
@@ -170,10 +171,17 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${jetbrainsMono.variable} font-jetbrains-mono antialiased`}
       >
-        <ThemeProvider>
-          <LoadingScreen />
-          <PerformanceOptimizer />
-          {children}
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <ChatProvider>
+            <LoadingScreen />
+            <PerformanceOptimizer />
+            {children}
+          </ChatProvider>
         </ThemeProvider>
       </body>
     </html>

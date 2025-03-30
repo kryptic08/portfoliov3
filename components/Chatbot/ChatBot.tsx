@@ -3,13 +3,13 @@ import { useState, useRef, useEffect } from "react";
 import { useTheme } from "@/context/ThemeProvider";
 import Image from "next/image";
 import { ChatBotUI } from "./ChatBotUI";
+import { useChat, ChatMessage, MessageRole } from "@/context/ChatProvider";
 
-type MessageRole = "user" | "assistant";
+// Define position options
+export type ChatBotPosition = "right" | "left" | "center";
 
-interface Message {
-  role: MessageRole;
-  content: string;
-  isResearching?: boolean;
+interface ChatBotProps {
+  position?: ChatBotPosition;
 }
 
 const FALLBACK_RESPONSES = [
@@ -20,21 +20,25 @@ const FALLBACK_RESPONSES = [
   "I'd be happy to help you with that. Here's what I think...",
 ];
 
-const ChatBot: React.FC = () => {
+const ChatBot: React.FC<ChatBotProps> = ({ position = "right" }) => {
   const { theme } = useTheme();
-  const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      role: "assistant",
-      content: "Yo! What are you doing here?",
-    },
-  ]);
+  // Use the chat context instead of local state
+  const {
+    messages,
+    addMessage,
+    setMessages,
+    isOpen,
+    setIsOpen,
+    hasNotification,
+    setHasNotification,
+    showBubble,
+    setShowBubble,
+  } = useChat();
+
   const [inputMessage, setInputMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [hasNotification, setHasNotification] = useState(true);
   const [isAnimating, setIsAnimating] = useState(false);
   const [showChatButton, setShowChatButton] = useState(false);
-  const [showBubble, setShowBubble] = useState(false);
   const [isResearching, setIsResearching] = useState(false);
   const [prevTheme, setPrevTheme] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -50,14 +54,16 @@ const ChatBot: React.FC = () => {
         setIsAnimating(true);
         setTimeout(() => {
           setIsAnimating(false);
-          // Show the chat bubble immediately after animation
-          setShowBubble(true);
+          // Show the chat bubble if it hasn't been dismissed before
+          if (localStorage.getItem("chatShowBubble") !== "false") {
+            setShowBubble(true);
+          }
         }, 1000);
       }, 500);
     }, 2000); // Reduced delay to 2 seconds for testing
 
     return () => clearTimeout(timer);
-  }, []);
+  }, [setShowBubble]);
 
   // Make the bubble stay visible until clicked
   useEffect(() => {
@@ -107,21 +113,18 @@ const ChatBot: React.FC = () => {
     // Skip the first render
     if (prevTheme !== null && prevTheme !== theme && messages.length > 1) {
       // Add a system message notifying about theme change
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: ` ${
-            theme === "light"
-              ? "Yooo what is happening why is it day already?"
-              : "Hi there! Ask me anything!."
-          }`,
-        },
-      ]);
+      addMessage({
+        role: "assistant",
+        content: ` ${
+          theme === "light"
+            ? "Yooo what is happening why is it day already?"
+            : "Hi there! Ask me anything!."
+        }`,
+      });
     }
 
     setPrevTheme(theme);
-  }, [theme, prevTheme, messages.length]);
+  }, [theme, prevTheme, messages.length, addMessage]);
 
   const toggleChat = () => {
     setIsOpen(!isOpen);
@@ -144,6 +147,23 @@ const ChatBot: React.FC = () => {
   };
 
   const needsResearchResponse = (message: string) => {
+    const messageLower = message.toLowerCase();
+
+    // First check if this is a personal/identity question about the bot itself
+    const personalQuestions = [
+      "your name",
+      "who are you",
+      "about yourself",
+      "tell me about you",
+      "introduce yourself",
+      "what are you",
+    ];
+
+    // If it's a personal question, don't trigger research mode
+    if (personalQuestions.some((q) => messageLower.includes(q))) {
+      return false;
+    }
+
     // Check if the message contains keywords that might indicate a general knowledge question
     const researchTriggers = [
       "what is",
@@ -163,7 +183,6 @@ const ChatBot: React.FC = () => {
       "google",
     ];
 
-    const messageLower = message.toLowerCase();
     return researchTriggers.some((trigger) => messageLower.includes(trigger));
   };
 
@@ -172,21 +191,13 @@ const ChatBot: React.FC = () => {
     // If there's no message or we're already loading, don't proceed
     if (!inputMessage?.trim() || isLoading) return;
 
-    const userMessage = { role: "user" as const, content: inputMessage.trim() };
+    const userMessage = {
+      role: "user" as MessageRole,
+      content: inputMessage.trim(),
+    };
 
-    // Check for identity questions immediately for debugging
-    const isIdentityQuestion =
-      userMessage.content.toLowerCase().includes("secret identity") ||
-      userMessage.content.toLowerCase().includes("who are you") ||
-      userMessage.content.toLowerCase().includes("identity");
-
-    // Debug identity questions
-    if (isIdentityQuestion) {
-      console.log("IDENTITY QUESTION DETECTED:", userMessage.content);
-      console.log("Current theme:", theme);
-    }
-
-    setMessages((prev) => [...prev, userMessage]);
+    // Add user message to global state
+    addMessage(userMessage);
     setInputMessage("");
     setIsLoading(true);
 
@@ -199,23 +210,25 @@ const ChatBot: React.FC = () => {
 
     try {
       // Special handling for identity questions in light mode - bypass API
+      const isIdentityQuestion =
+        userMessage.content.toLowerCase().includes("secret identity") ||
+        userMessage.content.toLowerCase().includes("who are you") ||
+        userMessage.content.toLowerCase().includes("identity");
+
+      // Only show Batman response in light mode
       if (isIdentityQuestion && theme === "light") {
-        console.log("FORCE BATMAN MODE - DIRECT RESPONSE");
+        console.log("BATMAN MODE ACTIVATED - Light theme detected");
         setIsLoading(false);
-        setMessages((prev) => [
-          ...prev,
-          {
-            role: "assistant",
-            content:
-              "I AM BATMAN. You found me! I have dual identities - student by day, coder by night.",
-          },
-        ]);
+        addMessage({
+          role: "assistant",
+          content:
+            "I AM BATMAN You found me! I have dual identities - student by day, coder by night.",
+        });
         return;
       }
 
       // Determine if we should simulate research
-      const shouldResearch =
-        needsResearchResponse(userMessage.content) && !isIdentityQuestion;
+      const shouldResearch = needsResearchResponse(userMessage.content);
 
       // Regular flow for all other messages
       if (shouldResearch) {
@@ -232,7 +245,7 @@ const ChatBot: React.FC = () => {
 
         const researchData = await researchResponse.json();
         setIsLoading(false);
-        setMessages((prev) => [...prev, researchData]);
+        addMessage(researchData);
 
         // Then, after a delay, simulate getting the actual answer
         setIsResearching(true);
@@ -246,7 +259,7 @@ const ChatBot: React.FC = () => {
 
             const data = await response.json();
             setIsResearching(false);
-            setMessages((prev) => [...prev, data]);
+            addMessage(data);
           } catch (error) {
             console.error("Error in follow-up research response:", error);
             setIsResearching(false);
@@ -265,26 +278,17 @@ const ChatBot: React.FC = () => {
         });
 
         const data = await response.json();
-
-        // Debug Batman response
-        if (data.content && data.content.includes("I AM BATMAN")) {
-          console.log("Batman response received from API!");
-        }
-
         setIsLoading(false);
-        setMessages((prev) => [...prev, data]);
+        addMessage(data);
       }
     } catch (error) {
       console.error("Error sending message:", error);
       setIsLoading(false);
       setIsResearching(false);
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: "Sorry, I'm having trouble responding right now.",
-        },
-      ]);
+      addMessage({
+        role: "assistant",
+        content: "Sorry, I'm having trouble responding right now.",
+      });
     } finally {
       setIsLoading(false);
       // Focus again after loading is complete
@@ -296,8 +300,50 @@ const ChatBot: React.FC = () => {
     }
   };
 
+  // Generate position classes based on the prop
+  const getPositionClasses = () => {
+    switch (position) {
+      case "left":
+        return "left-4 items-start";
+      case "center":
+        return "left-1/2 -translate-x-1/2 items-center";
+      case "right":
+      default:
+        return "right-4 items-end";
+    }
+  };
+
+  // Get bubble position classes
+  const getBubblePositionClass = () => {
+    if (position === "left") return "left-0";
+    if (position === "center") return "left-1/2 -translate-x-1/2";
+    return "right-0"; // default for right position
+  };
+
+  // Get pointer position class
+  const getPointerPositionClass = () => {
+    if (position === "left") return "left-6";
+    if (position === "center") return "left-1/2 -translate-x-1/2";
+    return "right-6"; // default for right position
+  };
+
+  // Calculate button position for fixed element
+  const getButtonPositionClass = () => {
+    switch (position) {
+      case "left":
+        return "left-10";
+      case "center":
+        return "left-1/2 -translate-x-1/2";
+      case "right":
+      default:
+        return "right-10";
+    }
+  };
+
   return (
-    <div className={`fixed bottom-4 right-4 z-50 flex flex-col items-end`}>
+    <div
+      className={`fixed bottom-4 ${getPositionClasses()} z-50 flex flex-col`}
+    >
       {isOpen ? (
         <ChatBotUI
           messages={messages}
@@ -316,14 +362,14 @@ const ChatBot: React.FC = () => {
         showChatButton && (
           <button
             onClick={handleOpenChat}
-            className={`fixed bottom-6 right-10 group transition-all duration-500 ease-in-out ${
+            className={`fixed bottom-6 ${getButtonPositionClass()} group transition-all duration-500 ease-in-out ${
               showChatButton ? "opacity-100 scale-100" : "opacity-0 scale-0"
             } ${isAnimating ? "animate-bounce" : ""}`}
           >
             {/* Redesigned notification bubble with slide-in animation */}
             {showBubble && (
               <div
-                className={`absolute -top-20 right-0 w-64 rounded-lg shadow-lg 
+                className={`absolute -top-20 ${getBubblePositionClass()} w-64 rounded-lg shadow-lg 
                   ${
                     theme === "light"
                       ? "bg-white border border-gray-200"
@@ -331,7 +377,12 @@ const ChatBot: React.FC = () => {
                   } 
                   overflow-hidden transform transition-all duration-500 ease-in-out animate-slide-in`}
                 style={{
-                  transformOrigin: "bottom right",
+                  transformOrigin:
+                    position === "left"
+                      ? "bottom left"
+                      : position === "center"
+                      ? "bottom center"
+                      : "bottom right",
                 }}
               >
                 {/* Notification header */}
@@ -370,7 +421,7 @@ const ChatBot: React.FC = () => {
 
                 {/* Notification pointer */}
                 <div
-                  className={`absolute bottom-[-8px] right-6 w-4 h-4 transform rotate-45 
+                  className={`absolute bottom-[-8px] ${getPointerPositionClass()} w-4 h-4 transform rotate-45 
                     ${
                       theme === "light"
                         ? "bg-white border-r border-b border-gray-200"

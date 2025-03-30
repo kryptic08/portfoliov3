@@ -444,7 +444,7 @@ export default function Home() {
       </div>
 
       {/* Add ChatBot component */}
-      {introComplete && <ChatBot />}
+      {introComplete && <ChatBot position="right" />}
     </main>
   );
 }
