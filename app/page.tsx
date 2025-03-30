@@ -39,7 +39,7 @@ import { FeaturedProjectsSection } from "@/components/featured-projects-section"
 import { Project } from "@/components/projects-grid"; // Add this import for the Project type
 import { useTheme } from "@/context/ThemeProvider";
 import ScrollReveal from "@/components/ScrollReveal";
-import ChatBot from "@/components/ChatBot/ChatBot";
+import ChatBot from "@/components/Chatbot/ChatBot";
 
 // Preload Lanyard immediately rather than lazy-loading it
 import Lanyard from "@/components/Lanyard/Lanyard";

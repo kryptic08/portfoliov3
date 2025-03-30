@@ -13,7 +13,7 @@ import DatabaseDebug from "@/components/db-debug";
 import { Project } from "@/components/projects-grid";
 import SyncProjectsButton from "@/components/SyncProjectsButton";
 import { useTheme } from "@/context/ThemeProvider";
-import ChatBot from "@/components/ChatBot/ChatBot";
+import ChatBot from "@/components/Chatbot/ChatBot";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
