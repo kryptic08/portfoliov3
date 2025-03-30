@@ -252,8 +252,8 @@ export default function ProjectsPage() {
         </div>
       </div>
 
-      {/* Add ChatBot component when content is visible, positioned on the right */}
-      {contentVisible && <ChatBot position="left" />}
+      {/* Add ChatBot component - positioned at bottom right */}
+      {contentVisible && <ChatBot position="right" />}
     </main>
   );
 }

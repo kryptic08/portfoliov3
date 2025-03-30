@@ -2,7 +2,7 @@ import { useTheme } from "@/context/ThemeProvider";
 import { SendHorizontal, X, MessageCircleMore } from "lucide-react";
 import Image from "next/image";
 import ReactMarkdown from "react-markdown";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 
@@ -41,6 +41,27 @@ export function ChatBotUI({
 
   // Use passed theme if available, otherwise use context theme
   const activeTheme = currentTheme || theme;
+
+  // Add state to track if keyboard is visible (for mobile)
+  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+
+  // Add effect to detect keyboard visibility on mobile
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const handleResize = () => {
+        // A simple heuristic: if window height changes significantly on mobile, keyboard is likely visible
+        const isMobile = window.innerWidth < 768;
+        if (isMobile) {
+          // Approximate way to detect keyboard - if window height is less than 85% of screen height
+          const isKeyboard = window.innerHeight < window.screen.height * 0.85;
+          setIsKeyboardVisible(isKeyboard);
+        }
+      };
+
+      window.addEventListener("resize", handleResize);
+      return () => window.removeEventListener("resize", handleResize);
+    }
+  }, []);
 
   // Simplified Batman detection - much more lenient to catch any Batman response
   const isBatmanResponse = (content: string): boolean => {
@@ -234,17 +255,52 @@ export function ChatBotUI({
   return (
     <div
       className={`${
-        activeTheme === "light" ? "bg-white shadow-lg" : "bg-gray-900 shadow-lg"
-      } rounded-lg mb-2 w-[340px] sm:w-[380px] max-h-[600px] h-[75vh] flex flex-col overflow-hidden transition-all duration-300`}
-      style={{ boxShadow: "0 2px 20px rgba(0,0,0,0.15)" }}
+        activeTheme === "light" ? "bg-white" : "bg-gray-900"
+      } rounded-lg mb-2 flex flex-col overflow-hidden transition-all duration-300`}
+      style={{
+        // Mobile styles - centered in screen
+        ...(typeof window !== "undefined" && window.innerWidth < 768
+          ? {
+              position: "fixed",
+              width: "92%", // Wider for mobile
+              maxWidth: "420px", // Increased max width
+              height: isKeyboardVisible ? "65vh" : "80vh", // Taller chat window
+              maxHeight: isKeyboardVisible ? "450px" : "650px", // Increased max height
+              bottom: isKeyboardVisible ? "45%" : "50%", // More centered vertically
+              left: "50%",
+              transform: "translate(-50%, 50%)", // Center in both directions
+              zIndex: 50,
+              boxShadow:
+                activeTheme === "light"
+                  ? "0 10px 25px rgba(0,0,0,0.2)"
+                  : "0 10px 25px rgba(0,0,0,0.4)",
+            }
+          : // Desktop styles - positioned at the side (not centered)
+            {
+              position: "fixed",
+              width: "380px", // Standard width for desktop
+              height: "75vh",
+              maxHeight: "600px",
+              bottom: "20px", // Position at bottom
+              right: "20px", // Position at right
+              boxShadow:
+                activeTheme === "light"
+                  ? "0 4px 12px rgba(0,0,0,0.1)"
+                  : "0 4px 12px rgba(0,0,0,0.3)",
+              zIndex: 50,
+            }),
+      }}
     >
-      {/* Chat header with theme-aware styling */}
+      {/* Chat header with simplified styling - removed neumorphic effect */}
       <div
         className={`py-3 px-4 flex items-center justify-between ${
           activeTheme === "light"
             ? "bg-gradient-to-r from-purple-500 to-purple-700 text-white"
             : "bg-gradient-to-r from-gray-800 to-gray-900 text-white"
         }`}
+        style={{
+          borderRadius: "0.5rem 0.5rem 0 0",
+        }}
       >
         <div className="flex items-center space-x-3">
           <div className="relative h-10 w-10">
@@ -282,8 +338,14 @@ export function ChatBotUI({
         </div>
       </div>
 
-      {/* Messages area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-pattern">
+      {/* Messages area with simplified bubbles - removed neumorphic effect */}
+      <div
+        className="flex-1 overflow-y-auto p-4 space-y-3 bg-pattern"
+        style={{
+          background: activeTheme === "light" ? "#f0f0f0" : "#1a1a1a",
+          overscrollBehavior: "contain",
+        }}
+      >
         {messages.map((message, index) => (
           <div
             key={index}
@@ -291,14 +353,13 @@ export function ChatBotUI({
               message.role === "user" ? "justify-end" : "justify-start"
             }`}
           >
-            {/* Avatar for assistant messages - improved visibility with Batman easter egg */}
             {message.role === "assistant" && (
-              <div className="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden ring-2 ring-purple-300 dark:ring-purple-700 shadow-md">
+              <div className="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden shadow-sm">
                 <div className="relative w-full h-full bg-white dark:bg-gray-800">
                   <Image
                     src={
                       isBatmanResponse(message.content)
-                        ? "/we.png" // Make sure this image exists in your public folder
+                        ? "/we.png"
                         : "/profile.jpg"
                     }
                     alt={
@@ -314,7 +375,6 @@ export function ChatBotUI({
                 </div>
               </div>
             )}
-            {/* Message bubble with enhanced content rendering */}
             <div
               className={`max-w-[75%] px-3 py-2 text-xs overflow-hidden ${
                 message.role === "user"
@@ -323,11 +383,18 @@ export function ChatBotUI({
                     : "bg-purple-600 text-white rounded-t-lg rounded-bl-lg"
                   : activeTheme === "light"
                   ? isBatmanResponse(message.content)
-                    ? "bg-black text-white rounded-t-lg rounded-br-lg" // Changed to black for Batman
+                    ? "bg-black text-white rounded-t-lg rounded-br-lg"
                     : "bg-gray-200 text-gray-800 rounded-t-lg rounded-br-lg"
                   : "bg-gray-800 text-white rounded-t-lg rounded-br-lg"
               }`}
-              style={{ wordWrap: "break-word", overflowWrap: "break-word" }}
+              style={{
+                wordWrap: "break-word",
+                overflowWrap: "break-word",
+                boxShadow:
+                  activeTheme === "light"
+                    ? "0 1px 3px rgba(0,0,0,0.1)"
+                    : "0 1px 3px rgba(0,0,0,0.3)",
+              }}
             >
               {/https?:\/\/[^\s]+/.test(message.content) &&
                 message.role === "assistant" && (
@@ -349,7 +416,7 @@ export function ChatBotUI({
         ))}
         {isLoading && (
           <div className="flex items-end gap-2 justify-start">
-            <div className="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden ring-2 ring-purple-300 dark:ring-purple-700 shadow-md">
+            <div className="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden shadow-sm">
               <div className="relative w-full h-full bg-white dark:bg-gray-800">
                 <Image
                   src={
@@ -359,7 +426,7 @@ export function ChatBotUI({
                     messages[messages.length - 1].content
                       .toLowerCase()
                       .includes("secret identity")
-                      ? "/we.png" // Make sure this image exists
+                      ? "/we.png"
                       : "/profile.jpg"
                   }
                   alt="Kirby Cope"
@@ -376,6 +443,12 @@ export function ChatBotUI({
                   ? "bg-gray-200 text-gray-800"
                   : "bg-gray-800 text-white"
               }`}
+              style={{
+                boxShadow:
+                  activeTheme === "light"
+                    ? "0 1px 3px rgba(0,0,0,0.1)"
+                    : "0 1px 3px rgba(0,0,0,0.3)",
+              }}
             >
               <div className="flex space-x-1 items-center h-4">
                 <div className="w-1.5 h-1.5 rounded-full bg-current opacity-60 animate-bounce" />
@@ -394,20 +467,34 @@ export function ChatBotUI({
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input area with theme-aware styling */}
+      {/* Input area with simplified styling - removed neumorphic effect */}
       <div
         className={`p-3 ${
           activeTheme === "light" ? "bg-gray-100" : "bg-gray-800"
         } border-t ${
           activeTheme === "light" ? "border-gray-200" : "border-gray-700"
         }`}
+        style={{
+          position: "sticky",
+          bottom: 0,
+          zIndex: 10,
+        }}
       >
-        <div className="flex items-center space-x-2 rounded-lg bg-white dark:bg-gray-700 px-3 py-2 shadow-sm">
+        <div
+          className="flex items-center space-x-2 rounded-lg px-3 py-2"
+          style={{
+            background: activeTheme === "light" ? "#f8f8f8" : "#2a2a2a",
+            boxShadow:
+              activeTheme === "light"
+                ? "inset 0 1px 2px rgba(0,0,0,0.05)"
+                : "inset 0 1px 2px rgba(0,0,0,0.2)",
+          }}
+        >
           <MessageCircleMore size={14} className="text-gray-400" />
           <input
             ref={inputRef}
             type="text"
-            value={inputMessage || ""} // Add fallback empty string
+            value={inputMessage || ""}
             onChange={onInputChange}
             onKeyDown={(e) => {
               if (
@@ -415,7 +502,7 @@ export function ChatBotUI({
                 !e.shiftKey &&
                 !e.ctrlKey &&
                 !e.altKey &&
-                inputMessage?.trim() // Add null check here
+                inputMessage?.trim()
               ) {
                 e.preventDefault();
                 onSendMessage();
@@ -436,16 +523,32 @@ export function ChatBotUI({
           />
           <button
             onClick={handleSendClick}
-            disabled={!inputMessage?.trim() || isLoading} // Add null check here
-            className={`rounded-md p-1 ${
-              !inputMessage.trim() || isLoading
+            disabled={!inputMessage?.trim() || isLoading}
+            className={`rounded-md p-2 ${
+              !inputMessage?.trim() || isLoading
                 ? "text-gray-400"
                 : activeTheme === "light"
-                ? "bg-purple-500 text-white hover:bg-purple-600"
-                : "bg-purple-600 text-white hover:bg-purple-700"
+                ? "text-purple-500 hover:text-purple-600"
+                : "text-purple-400 hover:text-purple-300"
             } transition-colors`}
+            style={{
+              boxShadow:
+                !inputMessage?.trim() || isLoading
+                  ? "none"
+                  : activeTheme === "light"
+                  ? "2px 2px 5px #d1d1d1, -2px -2px 5px #ffffff"
+                  : "2px 2px 5px #1a1a1a, -2px -2px 5px #3a3a3a",
+              transform:
+                !inputMessage?.trim() || isLoading ? "none" : "translateY(0)",
+              transition: "all 0.2s ease",
+              ":active": {
+                boxShadow:
+                  "inset 2px 2px 5px rgba(0,0,0,0.1), inset -2px -2px 5px rgba(255,255,255,0.1)",
+                transform: "translateY(1px)",
+              },
+            }}
           >
-            <SendHorizontal size={14} />
+            <SendHorizontal size={16} />
           </button>
         </div>
       </div>

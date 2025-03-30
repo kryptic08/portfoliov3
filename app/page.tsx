@@ -443,7 +443,7 @@ export default function Home() {
         </section>
       </div>
 
-      {/* Add ChatBot component */}
+      {/* Add ChatBot component - positioned at bottom right */}
       {introComplete && <ChatBot position="right" />}
     </main>
   );
