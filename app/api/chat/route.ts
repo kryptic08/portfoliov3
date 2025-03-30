@@ -5,7 +5,8 @@ import { getChatPrompt } from './prompt';
 // Initialize the Google AI with your API key
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
 
-// Remove the Edge runtime declaration as Cloudflare Pages has its own environment
+// Add back the Edge runtime declaration - it's required for Cloudflare Pages
+export const runtime = 'edge';
 
 export async function POST(req: NextRequest) {
   try {
@@ -33,17 +34,28 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Get the model - using more Cloudflare-friendly model settings
+    // Get the full prompt from prompt.ts with current theme
+    const promptTemplate = getChatPrompt(validatedTheme);
+
+    // Get the model - but don't use systemInstruction since we'll handle the prompt differently
     const model = genAI.getGenerativeModel({ 
       model: 'gemini-1.5-flash',
-      systemInstruction: getChatPrompt(validatedTheme)
     });
 
     // Use fewer messages to reduce payload size for Cloudflare
     const recentMessages = messages.slice(-2);
     
-    // Simplified prompt approach for Cloudflare
-    let chatMessages = [];
+    // Prepare the conversation with the prompt as the first system message
+    let chatMessages = [
+      {
+        role: 'user',
+        parts: [{ text: promptTemplate }]
+      },
+      {
+        role: 'model',
+        parts: [{ text: "I understand! I'll act as Kirby Cope and follow these guidelines when responding." }]
+      }
+    ];
     
     // Add theme change notification if needed
     if (themeChanged) {

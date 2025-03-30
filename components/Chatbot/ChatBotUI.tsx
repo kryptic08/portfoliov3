@@ -22,6 +22,7 @@ interface ChatBotUIProps {
   inputRef: React.RefObject<HTMLInputElement>;
   messagesEndRef: React.RefObject<HTMLDivElement>;
   currentTheme?: string; // Add explicit theme prop
+  position?: "left" | "right"; // Add position prop to control chat position
 }
 
 export function ChatBotUI({
@@ -36,6 +37,7 @@ export function ChatBotUI({
   inputRef,
   messagesEndRef,
   currentTheme, // Accept current theme
+  position = "right", // Default to right if not specified
 }: ChatBotUIProps) {
   const { theme } = useTheme();
 
@@ -277,14 +279,14 @@ export function ChatBotUI({
                   ? "0 10px 25px rgba(0,0,0,0.2)"
                   : "0 10px 25px rgba(0,0,0,0.4)",
             }
-          : // Desktop styles - positioned at the side (not centered)
+          : // Desktop styles - position based on prop
             {
               position: "fixed",
               width: "380px", // Standard width for desktop
               height: "75vh",
               maxHeight: "600px",
               bottom: "20px", // Position at bottom
-              right: "20px", // Position at right
+              [position]: "20px", // Use the position prop to determine left or right
               boxShadow:
                 activeTheme === "light"
                   ? "0 4px 12px rgba(0,0,0,0.1)"

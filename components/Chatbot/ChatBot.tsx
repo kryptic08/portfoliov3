@@ -357,6 +357,7 @@ const ChatBot: React.FC<ChatBotProps> = ({ position = "right" }) => {
           inputRef={inputRef}
           messagesEndRef={messagesEndRef}
           currentTheme={theme} // Pass current theme explicitly
+          position={position} // Pass the position prop to ChatBotUI
         />
       ) : (
         showChatButton && (
