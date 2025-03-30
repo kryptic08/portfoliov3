@@ -20,7 +20,7 @@ const FALLBACK_RESPONSES = [
   "I'd be happy to help you with that. Here's what I think...",
 ];
 
-export default function ChatBot() {
+const ChatBot: React.FC = () => {
   const { theme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
@@ -415,4 +415,6 @@ export default function ChatBot() {
       )}
     </div>
   );
-}
+};
+
+export default ChatBot;
