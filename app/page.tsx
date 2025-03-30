@@ -217,7 +217,7 @@ export default function Home() {
               {/* Centered glass container with text and button - improved responsive positioning */}
               <motion.div
                 className="absolute 
-                  top-[30%] left-[30%] 
+                  top-[45%] left-[10%] 
                   transform 
                   -translate-x-1/2 translate-y-[40%]
                   z-[45] pointer-events-auto
