@@ -59,6 +59,11 @@ module.exports = {
       animation: {
         'scroll-left': 'scroll-left 30s linear infinite',
         'scroll-right': 'scroll-right 30s linear infinite',
+        'shine': 'shine 8s ease-in-out infinite',
+        'shine-button': 'shine-button 4s ease-in-out infinite',
+        'spin-slow': 'spin 6s linear infinite',
+        'glow-pulse': 'glow-pulse 2s ease-in-out infinite',
+        'oscillate': 'oscillate 3s ease-in-out infinite',
       },
       keyframes: {
         'scroll-left': {
@@ -68,6 +73,26 @@ module.exports = {
         'scroll-right': {
           '0%': { transform: 'translateX(calc(-100% / 3))' },
           '100%': { transform: 'translateX(0)' },
+        },
+        shine: {
+          '0%': { transform: 'translateX(-200%)', opacity: 0 },
+          '20%': { opacity: 0.2 },
+          '80%': { opacity: 0.2 },
+          '100%': { transform: 'translateX(200%)', opacity: 0 },
+        },
+        'shine-button': {
+          '0%': { transform: 'translateX(-150%)', opacity: 0 },
+          '20%': { opacity: 0.2 },
+          '80%': { opacity: 0.2 },
+          '100%': { transform: 'translateX(150%)', opacity: 0 },
+        },
+        'glow-pulse': {
+          '0%, 100%': { opacity: 0.4 },
+          '50%': { opacity: 0.8 },
+        },
+        oscillate: {
+          '0%, 100%': { transform: 'rotate(-10deg)' },
+          '50%': { transform: 'rotate(10deg)' },
         },
       },
       boxShadow: {

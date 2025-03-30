@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { JetBrains_Mono } from "next/font/google";
 import { motion } from "framer-motion";
 import { useTheme } from "@/context/ThemeProvider";
+import { FiArrowRight } from "react-icons/fi";
 
 const playfair = localFont({
   src: "/Fraunces[SOFT,WONK,opsz,wght].ttf", // Ensure this path is correct
@@ -286,6 +287,8 @@ const Text = ({ shouldAnimate = true }) => {
           </div>
         </div>
       </div>
+
+      {/* Remove Glass Button CTA */}
 
       {/* Description text positioned closer to the center */}
       <motion.div

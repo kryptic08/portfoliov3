@@ -5,6 +5,7 @@ import IntroAnimation from "@/components/IntroAnimation";
 import { NavbarMenu } from "@/components/ui/navbar-menu";
 import { GlowingEffect } from "@/components/ui/glowing-effect";
 import { GlowingButton } from "@/components/ui/glowing-button";
+import { GlassButton } from "@/components/ui";
 import { JetBrains_Mono } from "next/font/google";
 import TechMarquee from "@/components/TechMarquee";
 import {
@@ -25,7 +26,10 @@ import {
   FileCode,
   Code,
   Briefcase,
+  ArrowBigUpDash,
+  ArrowBigDownDash,
 } from "lucide-react";
+import { FiArrowRight } from "react-icons/fi";
 import CircularText from "@/components/CircularText/CircularText";
 import DecryptedText from "@/components/DecryptedText/DecryptedText";
 import ProjectsGrid from "@/components/projects-grid";
@@ -36,13 +40,14 @@ import SkillsCards from "@/components/ui/skills-cards";
 import GlowingEffectDemoSecond from "@/components/GlowingEffectDemoSecond";
 import ImageWithPriority from "@/components/ImageWithPriority";
 import { FeaturedProjectsSection } from "@/components/featured-projects-section";
-import { Project } from "@/components/projects-grid"; // Add this import for the Project type
+import { Project } from "@/components/projects-grid";
 import { useTheme } from "@/context/ThemeProvider";
 import ScrollReveal from "@/components/ScrollReveal";
 import ChatBot from "@/components/Chatbot/ChatBot";
 
 // Preload Lanyard immediately rather than lazy-loading it
 import Lanyard from "@/components/Lanyard/Lanyard";
+import { motion } from "framer-motion";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -181,7 +186,6 @@ export default function Home() {
       <div className="pt-[70px] flex flex-col w-full overflow-hidden scrollbar-hide">
         {/* Header section with Lanyard - this scrolls out */}
         <div className="relative h-[100vh] w-full overflow-hidden scrollbar-hide">
-          {" "}
           <div className="relative h-full w-full scrollbar-hide">
             {/* Background Image Layer */}
             <div
@@ -197,6 +201,8 @@ export default function Home() {
             />
             {/* Create stacking contexts with explicit z-indices */}
             <div className="relative w-full h-full overflow-hidden">
+              {/* Removed the glass SVG logo as requested */}
+
               <div
                 id="home"
                 className="absolute inset-0 z-[5] pointer-events-none h-full"
@@ -209,6 +215,188 @@ export default function Home() {
                 shouldAnimate={startLanyardAnimation}
                 navbarHeight={navbarHeight}
               />
+
+              {/* Centered glass container with text and button - improved responsive positioning */}
+              <motion.div
+                className="absolute 
+                  top-[45%] left-[10%] 
+                  transform 
+                  -translate-x-1/2 translate-y-[40%]
+                  z-[45] pointer-events-auto
+                  w-auto max-w-[80%] sm:max-w-md"
+                initial={{ opacity: 0, y: 20 }}
+                animate={
+                  startMainAnimations
+                    ? { opacity: 1, y: 0 }
+                    : { opacity: 0, y: 20 }
+                }
+                transition={{ delay: 1.4, duration: 0.5 }}
+              >
+                <div
+                  className={`relative overflow-hidden backdrop-blur-md ${
+                    theme === "light" ? "bg-purple-800/30" : "bg-black/10"
+                  } rounded-tr-2xl rounded-br-2xl rounded-bl-2xl 
+                  p-1.5 sm:p-5 
+                  border ${
+                    theme === "light"
+                      ? "border-purple-300/40"
+                      : "border-white/10"
+                  } shadow-xl 
+                  scale-[0.55] sm:scale-100 origin-top-left`}
+                >
+                  {/* Shine effect */}
+                  <div className="absolute -inset-1 bg-gradient-to-r from-transparent via-white/30 to-transparent skew-x-[15deg] animate-shine opacity-95" />
+
+                  <div className="relative z-10">
+                    <h3 className="text-left text-white text-xs sm:text-lg mb-1 sm:mb-3 font-semibold">
+                      Yo! What's up?
+                    </h3>
+                    <p className="text-left text-white/80 text-[0.6rem] sm:text-sm mb-1 sm:mb-4">
+                      Let's work together! I'm always open to new opportunities!
+                    </p>
+                    <div className="flex justify-left">
+                      <GlassButton
+                        text="Let's work!"
+                        endIcon={ArrowBigDownDash}
+                        iconPosition="end"
+                        variant="accent"
+                        size="sm"
+                        onClick={() => {
+                          const contactSection =
+                            document.getElementById("contact");
+                          if (contactSection) {
+                            contactSection.scrollIntoView({
+                              behavior: "smooth",
+                            });
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Replace GlassIcon examples with direct glass SVG social icons */}
+              <motion.div
+                className="absolute bottom-12 right-10 z-[45] flex gap-6 items-center"
+                initial={{ opacity: 0, y: 20 }}
+                animate={
+                  startMainAnimations
+                    ? { opacity: 1, y: 0 }
+                    : { opacity: 0, y: 20 }
+                }
+                transition={{ delay: 1.8, duration: 0.5 }}
+              >
+                {/* Github with glass effect */}
+                <div
+                  className="relative cursor-pointer hover:scale-110 transition-transform"
+                  onClick={() =>
+                    window.open("https://github.com/kirbycope", "_blank")
+                  }
+                >
+                  <div className="absolute inset-0 opacity-40 blur-[2px]">
+                    <Github
+                      size={28}
+                      color={
+                        theme === "light"
+                          ? "rgba(0, 0, 0, 0.5)"
+                          : "rgba(255, 255, 255, 0.2)"
+                      }
+                      strokeWidth={0.5}
+                    />
+                  </div>
+                  <div className="relative z-10">
+                    <Github
+                      size={24}
+                      color={
+                        theme === "light" ? "white" : "rgba(255, 255, 255, 0.9)"
+                      }
+                      className="drop-shadow-md animate-bounce"
+                      style={{
+                        animationDuration: "1.5s",
+                        filter: `drop-shadow(0 0 2px ${
+                          theme === "light"
+                            ? "rgba(255, 255, 255, 0.9)"
+                            : "rgba(255, 255, 255, 0.8)"
+                        })`,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* LinkedIn with glass effect */}
+                <div
+                  className="relative cursor-pointer hover:scale-110 transition-transform"
+                  onClick={() =>
+                    window.open("https://linkedin.com/in/kirbycope", "_blank")
+                  }
+                >
+                  <div className="absolute inset-0 opacity-40 blur-[2px]">
+                    <Linkedin
+                      size={28}
+                      color={
+                        theme === "light"
+                          ? "rgba(0, 0, 0, 0.5)"
+                          : "rgba(180, 180, 180, 0.2)"
+                      }
+                      strokeWidth={0.5}
+                    />
+                  </div>
+                  <div className="relative z-10">
+                    <Linkedin
+                      size={24}
+                      color={
+                        theme === "light" ? "white" : "rgba(180, 180, 180, 0.9)"
+                      }
+                      className="drop-shadow-md"
+                      style={{
+                        filter: `drop-shadow(0 0 2px ${
+                          theme === "light"
+                            ? "rgba(255, 255, 255, 0.9)"
+                            : "rgba(180, 180, 180, 0.8)"
+                        })`,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Mail with glass effect */}
+                <div
+                  className="relative cursor-pointer hover:scale-110 transition-transform"
+                  onClick={() =>
+                    window.open("mailto:kirbycope@gmail.com", "_blank")
+                  }
+                >
+                  <div className="absolute inset-0 opacity-40 blur-[2px]">
+                    <Mail
+                      size={28}
+                      color={
+                        theme === "light"
+                          ? "rgba(147, 51, 234, 0.5)"
+                          : "rgba(147, 51, 234, 0.3)"
+                      }
+                      strokeWidth={0.5}
+                    />
+                  </div>
+                  <div className="relative z-10">
+                    <Mail
+                      size={24}
+                      color={
+                        theme === "light" ? "white" : "rgba(216, 180, 254, 0.9)"
+                      }
+                      className="drop-shadow-md animate-oscillate"
+                      style={{
+                        animationDuration: "2s",
+                        filter: `drop-shadow(0 0 2px ${
+                          theme === "light"
+                            ? "rgba(216, 180, 254, 0.9)"
+                            : "rgba(216, 180, 254, 0.9)"
+                        })`,
+                      }}
+                    />
+                  </div>
+                </div>
+              </motion.div>
 
               <div className="absolute inset-0 z-[30] pointer-events-none">
                 <CopeText shouldAnimate={startMainAnimations} />
