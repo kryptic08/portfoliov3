@@ -258,15 +258,17 @@ export function ChatBotUI({
         activeTheme === "light" ? "bg-white" : "bg-gray-900"
       } rounded-lg mb-2 flex flex-col overflow-hidden transition-all duration-300`}
       style={{
-        // Mobile styles - centered in screen
+        // Mobile styles - improved keyboard handling
         ...(typeof window !== "undefined" && window.innerWidth < 768
           ? {
               position: "fixed",
               width: "92%", // Wider for mobile
               maxWidth: "420px", // Increased max width
-              height: isKeyboardVisible ? "65vh" : "80vh", // Taller chat window
-              maxHeight: isKeyboardVisible ? "450px" : "650px", // Increased max height
-              bottom: isKeyboardVisible ? "45%" : "50%", // More centered vertically
+              // Don't change height when keyboard opens - use fixed height
+              height: "70vh",
+              maxHeight: isKeyboardVisible ? "350px" : "600px", // Adjust max height based on keyboard
+              // Move up when keyboard is open instead of compressing
+              bottom: isKeyboardVisible ? "65%" : "50%",
               left: "50%",
               transform: "translate(-50%, 50%)", // Center in both directions
               zIndex: 50,
@@ -342,7 +344,7 @@ export function ChatBotUI({
       <div
         className="flex-1 overflow-y-auto p-4 space-y-3 bg-pattern"
         style={{
-          background: activeTheme === "light" ? "#f0f0f0" : "#1a1a1a",
+          background: activeTheme === "light" ? "#f0f0f0" : "#171f2e",
           overscrollBehavior: "contain",
         }}
       >
@@ -483,7 +485,7 @@ export function ChatBotUI({
         <div
           className="flex items-center space-x-2 rounded-lg px-3 py-2"
           style={{
-            background: activeTheme === "light" ? "#f8f8f8" : "#2a2a2a",
+            background: activeTheme === "light" ? "#f8f8f8" : "#121928",
             boxShadow:
               activeTheme === "light"
                 ? "inset 0 1px 2px rgba(0,0,0,0.05)"

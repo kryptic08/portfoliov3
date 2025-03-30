@@ -5,8 +5,7 @@ import { getChatPrompt } from './prompt';
 // Initialize the Google AI with your API key
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
 
-// Add this line to specify Edge Runtime
-export const runtime = 'edge';
+// Remove the Edge runtime declaration as Cloudflare Pages has its own environment
 
 export async function POST(req: NextRequest) {
   try {
@@ -22,9 +21,8 @@ export async function POST(req: NextRequest) {
     // Validate and normalize theme
     const validatedTheme = theme === 'light' ? 'light' : 'dark';
     
-    // Debug logging with theme information
-    console.log(`Processing chat request with ${messages.length} messages`);
-    console.log(`Current theme: ${validatedTheme} (original value: ${theme})`);
+    // Simplified logging for Cloudflare compatibility
+    console.log(`Chat request: ${messages.length} messages, theme: ${validatedTheme}`);
     
     // Handle research simulation if needed
     if (needsResearch) {
@@ -35,47 +33,49 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Get the model (Using Gemini 1.5 Flash for better handling of context length)
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
-
-    // Only use the last 3 messages to reduce context length
-    const recentMessages = messages.slice(-3);
-    
-    // Create a comprehensive prompt with portfolio context and pass validated theme
-    let prompt = `${getChatPrompt(validatedTheme)}`;
-    
-    // Add a theme change notice if applicable
-    if (themeChanged) {
-      prompt += `\n\nIMPORTANT: The user just switched to ${validatedTheme} mode. Adjust your personality accordingly and briefly acknowledge the theme change in your next response.`;
-    }
-    
-    prompt += `\n\nNow respond to this conversation:\n\n`;
-    
-    // Add only the most recent messages
-    recentMessages.forEach((msg) => {
-      prompt += `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.content}\n\n`;
+    // Get the model - using more Cloudflare-friendly model settings
+    const model = genAI.getGenerativeModel({ 
+      model: 'gemini-1.5-flash',
+      systemInstruction: getChatPrompt(validatedTheme)
     });
 
-    // Generate content with reduced context
+    // Use fewer messages to reduce payload size for Cloudflare
+    const recentMessages = messages.slice(-2);
+    
+    // Simplified prompt approach for Cloudflare
+    let chatMessages = [];
+    
+    // Add theme change notification if needed
+    if (themeChanged) {
+      chatMessages.push({
+        role: 'user',
+        parts: [{ text: `I just switched to ${validatedTheme} mode. Please adjust accordingly.` }]
+      });
+    }
+    
+    // Convert the messages to the format expected by Gemini
+    recentMessages.forEach((msg) => {
+      chatMessages.push({
+        role: msg.role === 'user' ? 'user' : 'model',
+        parts: [{ text: msg.content }]
+      });
+    });
+
+    // Generate content with optimized settings for Cloudflare
     const result = await model.generateContent({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      contents: chatMessages,
       generationConfig: {
-        maxOutputTokens: 500,
+        maxOutputTokens: 300,  // Reduced token count for Cloudflare
         temperature: 0.7,
       },
     });
     
     const text = result.response.text();
 
-    // Special debug logging for Batman detection
-    if (text.includes("I AM BATMAN")) {
-      console.log("BATMAN RESPONSE DETECTED IN API RESPONSE!");
-    }
+    // Simplified logging
+    console.log('Response generated');
 
-    // Log a snippet of the response for debugging
-    console.log('Response generated successfully');
-
-    // Return response with role property included
+    // Return response
     return NextResponse.json({ 
       role: "assistant", 
       content: text 
@@ -83,17 +83,23 @@ export async function POST(req: NextRequest) {
   } catch (error: any) {
     console.error('Error in chat API:', error);
     
-    // Get the specific error message
-    const errorMessage = error.message || 'An error occurred during the request.';
-    console.error('Error message:', errorMessage);
+    // Handle specific Cloudflare errors
+    let errorMessage = error.message || 'An error occurred during the request.';
+    let statusCode = 500;
+    
+    // Check for common Cloudflare timeouts
+    if (errorMessage.includes('timeout') || error.name === 'TimeoutError') {
+      errorMessage = 'The request timed out. Please try a shorter message.';
+      statusCode = 408;
+    }
     
     return NextResponse.json(
       { 
         role: "assistant",
         error: errorMessage,
-        content: "Sorry, I'm having trouble responding right now." 
+        content: "Sorry, I couldn't process your request due to Cloudflare limitations. Please try a shorter message." 
       },
-      { status: 500 }
+      { status: statusCode }
     );
   }
 }
