@@ -12,45 +12,77 @@ export const runtime = 'edge';
  * Adds CORS and cache control headers to the response
  */
 function addResponseHeaders(response: NextResponse): NextResponse {
-  // Add CORS headers to support all browsing contexts
+  // Add CORS headers to support all browsing contexts including Incognito
   response.headers.set('Access-Control-Allow-Origin', '*');
   response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+  response.headers.set('Access-Control-Max-Age', '86400'); // 24 hours
   
-  // Add cache control headers to prevent caching issues
-  response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  // Enhanced cache control for all browsing contexts including Incognito
+  response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, private');
   response.headers.set('Pragma', 'no-cache');
   response.headers.set('Expires', '0');
   response.headers.set('Surrogate-Control', 'no-store');
   
+  // Add a unique timestamp to prevent browser caching
+  response.headers.set('X-Response-Time', Date.now().toString());
+  
   return response;
 }
 
-// Handle OPTIONS requests for CORS preflight
-export async function OPTIONS() {
-  const response = new NextResponse(null, { status: 204 });
-  return addResponseHeaders(response);
+// Enhanced OPTIONS handling for CORS preflight requests
+export async function OPTIONS(req: NextRequest) {
+  const requestHeaders = req.headers.get('Access-Control-Request-Headers');
+  const response = new NextResponse(null, { 
+    status: 204,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': requestHeaders || 'Content-Type, Authorization, X-Requested-With',
+      'Access-Control-Max-Age': '86400', // 24 hours
+      'Vary': 'Origin'
+    }
+  });
+  
+  return response;
 }
 
 export async function POST(req: NextRequest) {
   try {
+    // Create a request ID for tracing across log entries
+    const requestId = Math.random().toString(36).substring(2, 15);
+    
     // Extract client information for debugging
     const userAgent = req.headers.get('user-agent') || 'unknown';
-    const clientIP = req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || 'unknown';
+    const clientIP = req.headers.get('x-forwarded-for') || 
+                     req.headers.get('cf-connecting-ip') || 
+                     req.ip || 'unknown';
     
-    console.log(`Request from: ${userAgent.substring(0, 50)}... | IP: ${clientIP.split(',')[0]}`);
+    console.log(`[${requestId}] Request from: ${userAgent.substring(0, 50)}... | IP: ${clientIP.toString().split(',')[0]}`);
     
-    // Parse request body with error handling
+    // Parse request body with enhanced error handling
     let requestData;
     try {
-      requestData = await req.json();
+      const contentType = req.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        requestData = await req.json();
+      } else {
+        // Handle form data or other content types
+        const text = await req.text();
+        try {
+          requestData = JSON.parse(text);
+        } catch (e) {
+          throw new Error('Unsupported content type');
+        }
+      }
     } catch (parseError) {
-      console.error('Error parsing request JSON:', parseError);
+      console.error(`[${requestId}] Error parsing request:`, parseError);
       const errorResponse = NextResponse.json(
         { 
           role: "assistant", 
-          error: "Invalid JSON in request body",
-          content: "Sorry, I couldn't understand your request. Please try again." 
+          error: "Invalid request format",
+          content: "Sorry, I couldn't understand your request. Please try again.",
+          timestamp: new Date().toISOString()
         },
         { status: 400 }
       );
@@ -59,13 +91,15 @@ export async function POST(req: NextRequest) {
     
     const { messages, needsResearch, theme, themeChanged } = requestData;
 
-    // Validate messages array
-    if (!messages || !Array.isArray(messages)) {
+    // Enhanced validation for messages
+    if (!messages || !Array.isArray(messages) || messages.length === 0) {
+      console.error(`[${requestId}] Invalid messages format`);
       const errorResponse = NextResponse.json(
         { 
           role: "assistant", 
-          error: "Invalid request. Messages array is required.",
-          content: "Sorry, something went wrong. Please try again." 
+          error: "Invalid request format",
+          content: "Sorry, something went wrong. Please refresh and try again.",
+          timestamp: new Date().toISOString()
         },
         { status: 400 }
       );
@@ -75,31 +109,31 @@ export async function POST(req: NextRequest) {
     // Validate and normalize theme
     const validatedTheme = theme === 'light' ? 'light' : 'dark';
     
-    // Simplified logging for Cloudflare compatibility
-    console.log(`Chat request: ${messages.length} messages, theme: ${validatedTheme}`);
+    console.log(`[${requestId}] Chat request: ${messages.length} messages, theme: ${validatedTheme}`);
     
     // Handle research simulation if needed
     if (needsResearch) {
       const researchResponse = NextResponse.json({ 
         role: "assistant", 
         content: "Let me look it up on google real quick...",
-        isResearching: true
+        isResearching: true,
+        timestamp: new Date().toISOString()
       });
       return addResponseHeaders(researchResponse);
     }
 
-    // Get the full prompt from prompt.ts with current theme
+    // Get the full prompt with current theme
     const promptTemplate = getChatPrompt(validatedTheme);
 
-    // Get the model - but don't use systemInstruction since we'll handle the prompt differently
+    // Get the model - optimized for Cloudflare Edge
     const model = genAI.getGenerativeModel({ 
       model: 'gemini-1.5-flash',
     });
 
-    // Use fewer messages to reduce payload size for Cloudflare
-    const recentMessages = messages.slice(-2);
+    // Use only essential messages to reduce payload size
+    const recentMessages = messages.slice(-3); // Increased from 2 to 3 for better context
     
-    // Prepare the conversation with the prompt as the first system message
+    // Prepare conversation with system prompt
     let chatMessages = [
       {
         role: 'user',
@@ -121,69 +155,78 @@ export async function POST(req: NextRequest) {
     
     // Convert the messages to the format expected by Gemini
     recentMessages.forEach((msg) => {
-      chatMessages.push({
-        role: msg.role === 'user' ? 'user' : 'model',
-        parts: [{ text: msg.content }]
+      if (msg && typeof msg.content === 'string') {
+        chatMessages.push({
+          role: msg.role === 'user' ? 'user' : 'model',
+          parts: [{ text: msg.content }]
+        });
+      }
+    });
+
+    // Improved timeout handling with AbortController
+    const controller = new AbortController();
+    const signal = controller.signal;
+    const timeout = setTimeout(() => controller.abort(), 12000); // Reduced from 15s for better mobile experience
+
+    try {
+      // Generate content with optimized settings
+      const result = await model.generateContent({
+        contents: chatMessages,
+        generationConfig: {
+          maxOutputTokens: 300,
+          temperature: 0.7,
+        },
+      }, { signal });
+      
+      clearTimeout(timeout);
+      
+      const text = result.response.text();
+      console.log(`[${requestId}] Response generated successfully`);
+
+      // Return successful response with all headers
+      const successResponse = NextResponse.json({ 
+        role: "assistant", 
+        content: text,
+        timestamp: new Date().toISOString()
       });
-    });
-
-    // Set a timeout promise to avoid hanging requests
-    const timeoutPromise = new Promise((_, reject) => 
-      setTimeout(() => reject(new Error('Request timed out')), 15000)
-    );
-
-    // Generate content with optimized settings for Cloudflare
-    const generatePromise = model.generateContent({
-      contents: chatMessages,
-      generationConfig: {
-        maxOutputTokens: 300,  // Reduced token count for Cloudflare
-        temperature: 0.7,
-      },
-    });
-    
-    // Race the generation against the timeout
-    const result = await Promise.race([generatePromise, timeoutPromise]) as any;
-    const text = result.response.text();
-
-    // Simplified logging
-    console.log('Response generated successfully');
-
-    // Return response with all required headers
-    const successResponse = NextResponse.json({ 
-      role: "assistant", 
-      content: text,
-      timestamp: new Date().toISOString() // Add timestamp to prevent browser caching
-    });
-    
-    return addResponseHeaders(successResponse);
+      
+      return addResponseHeaders(successResponse);
+    } catch (genError: any) {
+      clearTimeout(timeout);
+      throw genError; // Pass to outer catch block
+    }
   } catch (error: any) {
     console.error('Error in chat API:', error);
     
-    // Improved error handling and classification
+    // Enhanced error handling for different environments
     let errorMessage = error.message || 'An error occurred during the request.';
     let statusCode = 500;
     let userFriendlyMessage = "Sorry, I couldn't process your request. Please try again later.";
     
-    // Classify errors for better user feedback
-    if (errorMessage.includes('timeout') || error.name === 'TimeoutError' || error.name === 'AbortError') {
-      errorMessage = 'The request timed out. Please try a shorter message.';
+    // Classify errors with more precise detection
+    if (error.name === 'AbortError' || errorMessage.includes('timeout') || errorMessage.includes('abort')) {
+      errorMessage = 'The request timed out.';
       statusCode = 408;
       userFriendlyMessage = "The response took too long. Please try a shorter message or try again later.";
-    } else if (errorMessage.includes('fetch') || errorMessage.includes('network')) {
+    } else if (errorMessage.includes('fetch') || errorMessage.includes('network') || errorMessage.includes('connection')) {
       statusCode = 503;
-      userFriendlyMessage = "There seems to be a network issue. Please check your connection and try again.";
-    } else if (errorMessage.includes('rate') || errorMessage.includes('quota')) {
+      userFriendlyMessage = "There seems to be a connection issue. It's not you, it's me! Please try again later.";
+    } else if (errorMessage.includes('rate') || errorMessage.includes('quota') || errorMessage.includes('limit')) {
       statusCode = 429;
       userFriendlyMessage = "I've been chatting too much lately. Please try again in a minute.";
+    } else if (errorMessage.includes('permission') || errorMessage.includes('blocked') || errorMessage.includes('access')) {
+      statusCode = 403;
+      userFriendlyMessage = "Your browser might be blocking the request. Try disabling privacy extensions or try a different browser.";
     }
     
-    // Create error response with custom headers
+    // Create error response with enhanced headers
     const errorResponse = NextResponse.json(
       { 
         role: "assistant",
         error: errorMessage,
         content: userFriendlyMessage,
-        timestamp: new Date().toISOString() // Add timestamp to prevent browser caching
+        timestamp: new Date().toISOString(),
+        id: Math.random().toString(36).substring(7) // Add random ID to prevent caching
       },
       { status: statusCode }
     );
