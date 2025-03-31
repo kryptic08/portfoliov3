@@ -3,10 +3,18 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getChatPrompt } from './prompt';
 
 // Initialize the Google AI with your API key
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
+// Enhanced environment variable handling for Cloudflare
+const getApiKey = () => {
+  // For Cloudflare Pages, sometimes env vars need to be accessed differently
+  return process.env.GEMINI_API_KEY || 
+         (typeof process.env.NEXT_PUBLIC_GEMINI_API_KEY !== 'undefined' ? process.env.NEXT_PUBLIC_GEMINI_API_KEY : '');
+};
 
-// Required for Cloudflare Pages - keep this
-export const runtime = 'edge';
+const genAI = new GoogleGenerativeAI(getApiKey());
+
+// Both nodejs_compat and edge runtimes supported
+export const runtime = 'edge'; // Change back to edge for better Cloudflare compatibility
+export const preferredRegion = 'auto'; // Add this for optimal regional deployment
 
 /**
  * Adds CORS and cache control headers to the response
@@ -30,8 +38,12 @@ function addResponseHeaders(response: Response): Response {
   return response;
 }
 
-// Determine if we're running in a Cloudflare environment
-const isCloudflare = typeof process.env.NEXT_RUNTIME === 'undefined';
+// Better Cloudflare environment detection
+const isCloudflareEnv = () => {
+  return typeof process.env.CF_PAGES !== 'undefined' || 
+         typeof process.env.CLOUDFLARE_PAGES !== 'undefined' ||
+         typeof process.env.CF_WORKER !== 'undefined';
+};
 
 // Enhanced OPTIONS handling for CORS preflight requests
 export async function OPTIONS(req: NextRequest) {
@@ -77,9 +89,40 @@ export async function onRequestPost(context) {
   return handleRequest(context.request);
 }
 
+// Function to send consistent error responses
+function sendErrorResponse(message, status = 500) {
+  console.error('API Error:', message);
+  return new Response(
+    JSON.stringify({
+      role: "assistant",
+      error: typeof message === 'string' ? message : 'An unknown error occurred',
+      content: "Sorry, I couldn't process your request. Please try again later.",
+      timestamp: new Date().toISOString()
+    }),
+    { 
+      status: status,
+      headers: {
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': '*',
+        'Cache-Control': 'no-store, no-cache'
+      }
+    }
+  );
+}
+
 // Unified request handler for both environments
 async function handleRequest(req) {
   try {
+    // Log environment info for debugging in Cloudflare
+    if (isCloudflareEnv()) {
+      console.log('Running in Cloudflare environment');
+    }
+    
+    // API key validation (critical for Cloudflare)
+    if (!getApiKey()) {
+      return sendErrorResponse('API key is missing', 500);
+    }
+    
     // Create a request ID for tracing across log entries
     const requestId = Math.random().toString(36).substring(2, 15);
     

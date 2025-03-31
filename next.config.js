@@ -41,13 +41,19 @@ const nextConfig = {
     optimizeCss: true,
     scrollRestoration: true,
     optimizePackageImports: ['framer-motion', '@react-three/drei'],
+    serverComponentsExternalPackages: ['@google/generative-ai'],
+    serverActions: true,
+    // Add Cloudflare-specific optimizations
+    isrMemoryCacheSize: 0, // Disable ISR cache for Cloudflare compatibility
   },
   eslint: {
     ignoreDuringBuilds: true, // Prevent ESLint errors from failing the build
   },
   typescript: {
     ignoreBuildErrors: true, // Prevent TypeScript errors from failing the build during deployment
-  }
+  },
+  // Output standalone build for better Cloudflare compatibility
+  output: 'standalone',
 }
 
 module.exports = nextConfig
