@@ -221,7 +221,8 @@ export default function Home() {
                   transform 
                   -translate-x-1/2 translate-y-[40%]
                   z-[45] pointer-events-auto
-                  w-auto max-w-[80%] sm:max-w-md"
+                  w-auto max-w-[45%] sm:max-w-md
+                  scale-30 sm:scale-100"
                 initial={{ opacity: 0, y: 20 }}
                 animate={
                   startMainAnimations

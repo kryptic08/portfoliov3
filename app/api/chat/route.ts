@@ -11,7 +11,7 @@ export const runtime = 'edge';
 /**
  * Adds CORS and cache control headers to the response
  */
-function addResponseHeaders(response: NextResponse): NextResponse {
+function addResponseHeaders(response: Response): Response {
   // Add CORS headers to support all browsing contexts including Incognito
   response.headers.set('Access-Control-Allow-Origin', '*');
   response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -30,10 +30,13 @@ function addResponseHeaders(response: NextResponse): NextResponse {
   return response;
 }
 
+// Determine if we're running in a Cloudflare environment
+const isCloudflare = typeof process.env.NEXT_RUNTIME === 'undefined';
+
 // Enhanced OPTIONS handling for CORS preflight requests
 export async function OPTIONS(req: NextRequest) {
   const requestHeaders = req.headers.get('Access-Control-Request-Headers');
-  const response = new NextResponse(null, { 
+  const response = new Response(null, { 
     status: 204,
     headers: {
       'Access-Control-Allow-Origin': '*',
@@ -47,7 +50,35 @@ export async function OPTIONS(req: NextRequest) {
   return response;
 }
 
+// Cloudflare Pages Functions handler for OPTIONS
+export function onRequestOptions(context) {
+  const requestHeaders = context.request.headers.get('Access-Control-Request-Headers');
+  const response = new Response(null, { 
+    status: 204,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': requestHeaders || 'Content-Type, Authorization, X-Requested-With',
+      'Access-Control-Max-Age': '86400', // 24 hours
+      'Vary': 'Origin'
+    }
+  });
+  
+  return response;
+}
+
+// Handle POST requests for Next.js environments
 export async function POST(req: NextRequest) {
+  return handleRequest(req);
+}
+
+// Handle POST requests for Cloudflare Pages
+export async function onRequestPost(context) {
+  return handleRequest(context.request);
+}
+
+// Unified request handler for both environments
+async function handleRequest(req) {
   try {
     // Create a request ID for tracing across log entries
     const requestId = Math.random().toString(36).substring(2, 15);
@@ -56,7 +87,7 @@ export async function POST(req: NextRequest) {
     const userAgent = req.headers.get('user-agent') || 'unknown';
     const clientIP = req.headers.get('x-forwarded-for') || 
                      req.headers.get('cf-connecting-ip') || 
-                     req.ip || 'unknown';
+                     'unknown';
     
     console.log(`[${requestId}] Request from: ${userAgent.substring(0, 50)}... | IP: ${clientIP.toString().split(',')[0]}`);
     
@@ -77,14 +108,19 @@ export async function POST(req: NextRequest) {
       }
     } catch (parseError) {
       console.error(`[${requestId}] Error parsing request:`, parseError);
-      const errorResponse = NextResponse.json(
-        { 
+      const errorResponse = new Response(
+        JSON.stringify({ 
           role: "assistant", 
           error: "Invalid request format",
           content: "Sorry, I couldn't understand your request. Please try again.",
           timestamp: new Date().toISOString()
-        },
-        { status: 400 }
+        }),
+        { 
+          status: 400,
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        }
       );
       return addResponseHeaders(errorResponse);
     }
@@ -94,14 +130,19 @@ export async function POST(req: NextRequest) {
     // Enhanced validation for messages
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       console.error(`[${requestId}] Invalid messages format`);
-      const errorResponse = NextResponse.json(
-        { 
+      const errorResponse = new Response(
+        JSON.stringify({ 
           role: "assistant", 
           error: "Invalid request format",
           content: "Sorry, something went wrong. Please refresh and try again.",
           timestamp: new Date().toISOString()
-        },
-        { status: 400 }
+        }),
+        { 
+          status: 400,
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        }
       );
       return addResponseHeaders(errorResponse);
     }
@@ -113,19 +154,26 @@ export async function POST(req: NextRequest) {
     
     // Handle research simulation if needed
     if (needsResearch) {
-      const researchResponse = NextResponse.json({ 
-        role: "assistant", 
-        content: "Let me look it up on google real quick...",
-        isResearching: true,
-        timestamp: new Date().toISOString()
-      });
+      const researchResponse = new Response(
+        JSON.stringify({ 
+          role: "assistant", 
+          content: "Let me look it up on google real quick...",
+          isResearching: true,
+          timestamp: new Date().toISOString()
+        }),
+        {
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        }
+      );
       return addResponseHeaders(researchResponse);
     }
 
     // Get the full prompt with current theme
     const promptTemplate = getChatPrompt(validatedTheme);
 
-    // Get the model - optimized for Cloudflare Edge
+    // Get the model
     const model = genAI.getGenerativeModel({ 
       model: 'gemini-1.5-flash',
     });
@@ -166,7 +214,7 @@ export async function POST(req: NextRequest) {
     // Improved timeout handling with AbortController
     const controller = new AbortController();
     const signal = controller.signal;
-    const timeout = setTimeout(() => controller.abort(), 12000); // Reduced from 15s for better mobile experience
+    const timeoutId = setTimeout(() => controller.abort(), 12000); // Reduced from 15s for better mobile experience
 
     try {
       // Generate content with optimized settings
@@ -178,24 +226,31 @@ export async function POST(req: NextRequest) {
         },
       }, { signal });
       
-      clearTimeout(timeout);
+      clearTimeout(timeoutId);
       
       const text = result.response.text();
       console.log(`[${requestId}] Response generated successfully`);
 
       // Return successful response with all headers
-      const successResponse = NextResponse.json({ 
-        role: "assistant", 
-        content: text,
-        timestamp: new Date().toISOString()
-      });
+      const successResponse = new Response(
+        JSON.stringify({ 
+          role: "assistant", 
+          content: text,
+          timestamp: new Date().toISOString()
+        }),
+        {
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        }
+      );
       
       return addResponseHeaders(successResponse);
-    } catch (genError: any) {
-      clearTimeout(timeout);
+    } catch (genError) {
+      clearTimeout(timeoutId);
       throw genError; // Pass to outer catch block
     }
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error in chat API:', error);
     
     // Enhanced error handling for different environments
@@ -220,17 +275,59 @@ export async function POST(req: NextRequest) {
     }
     
     // Create error response with enhanced headers
-    const errorResponse = NextResponse.json(
-      { 
+    const errorResponse = new Response(
+      JSON.stringify({ 
         role: "assistant",
         error: errorMessage,
         content: userFriendlyMessage,
         timestamp: new Date().toISOString(),
         id: Math.random().toString(36).substring(7) // Add random ID to prevent caching
-      },
-      { status: statusCode }
+      }),
+      { 
+        status: statusCode,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      }
     );
     
     return addResponseHeaders(errorResponse);
   }
+}
+
+// Handle GET requests that might be used for health checks (Next.js)
+export async function GET() {
+  return new Response(JSON.stringify({ status: 'ok' }), {
+    headers: {
+      'Content-Type': 'application/json'
+    }
+  });
+}
+
+// Handle GET requests that might be used for health checks (Cloudflare)
+export function onRequestGet() {
+  return new Response(JSON.stringify({ status: 'ok' }), {
+    headers: {
+      'Content-Type': 'application/json'
+    }
+  });
+}
+
+// Handle any other method with a method not allowed response (Cloudflare)
+export function onRequest(context) {
+  const method = context.request.method;
+  if (method === 'OPTIONS') {
+    return onRequestOptions(context);
+  } else if (method === 'POST') {
+    return onRequestPost(context);
+  } else if (method === 'GET') {
+    return onRequestGet(context);
+  }
+  
+  return new Response('Method Not Allowed', {
+    status: 405,
+    headers: {
+      'Allow': 'GET, POST, OPTIONS',
+    }
+  });
 }

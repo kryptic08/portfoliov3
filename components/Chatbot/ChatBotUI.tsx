@@ -266,18 +266,19 @@ export function ChatBotUI({
               position: "fixed",
               width: "92%", // Wider for mobile
               maxWidth: "420px", // Increased max width
-              // Don't change height when keyboard opens - use fixed height
+              // Maintain consistent height regardless of keyboard
               height: "70vh",
-              maxHeight: isKeyboardVisible ? "350px" : "600px", // Adjust max height based on keyboard
-              // Move up when keyboard is open instead of compressing
-              bottom: isKeyboardVisible ? "65%" : "50%",
+              maxHeight: "500px", // Fixed max height regardless of keyboard
+              // Just move up when keyboard opens without changing size
+              bottom: isKeyboardVisible ? window.innerHeight * 0.3 : "80px",
               left: "50%",
-              transform: "translate(-50%, 50%)", // Center in both directions
+              transform: "translateX(-50%)", // Center horizontally only
               zIndex: 50,
               boxShadow:
                 activeTheme === "light"
                   ? "0 10px 25px rgba(0,0,0,0.2)"
                   : "0 10px 25px rgba(0,0,0,0.4)",
+              transition: "bottom 0.3s ease", // Smooth transition for position change
             }
           : // Desktop styles - position based on prop
             {
