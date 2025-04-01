@@ -46,27 +46,61 @@ export function ChatBotUI({
 
   // Add state to track if keyboard is visible (for mobile)
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  // Add viewport height state for mobile adjustments
+  const [viewportHeight, setViewportHeight] = useState(
+    typeof window !== "undefined" ? window.innerHeight : 0
+  );
 
   // Add a state to track if we need to add sticky disclaimer
   const [hasScrolled, setHasScrolled] = useState(false);
 
-  // Add effect to detect keyboard visibility on mobile
+  // Enhanced keyboard detection for mobile
   useEffect(() => {
     if (typeof window !== "undefined") {
       const handleResize = () => {
-        // A simple heuristic: if window height changes significantly on mobile, keyboard is likely visible
+        // Update viewport height
+        setViewportHeight(window.innerHeight);
+
+        // More reliable keyboard detection
         const isMobile = window.innerWidth < 768;
         if (isMobile) {
-          // Approximate way to detect keyboard - if window height is less than 85% of screen height
-          const isKeyboard = window.innerHeight < window.screen.height * 0.85;
+          // Detect keyboard by comparing current height to initial height
+          const initialHeight = window.outerHeight;
+          const isKeyboard = window.innerHeight < initialHeight * 0.75;
           setIsKeyboardVisible(isKeyboard);
+
+          // When keyboard appears, trigger a scroll to latest message
+          if (isKeyboard && messagesEndRef.current) {
+            setTimeout(
+              () =>
+                messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }),
+              100
+            );
+          }
+        } else {
+          setIsKeyboardVisible(false);
         }
       };
 
+      // Set initial viewport height
+      setViewportHeight(window.innerHeight);
+
+      // Handle orientation changes specifically
+      const handleOrientationChange = () => {
+        setTimeout(handleResize, 100);
+      };
+
       window.addEventListener("resize", handleResize);
-      return () => window.removeEventListener("resize", handleResize);
+      window.addEventListener("orientationchange", handleOrientationChange);
+      return () => {
+        window.removeEventListener("resize", handleResize);
+        window.removeEventListener(
+          "orientationchange",
+          handleOrientationChange
+        );
+      };
     }
-  }, []);
+  }, [messagesEndRef]);
 
   // Add event listener for scroll to enhance glass effect
   useEffect(() => {
@@ -271,11 +305,53 @@ export function ChatBotUI({
   const handleSendClick = () => {
     if (inputMessage?.trim()) {
       onSendMessage();
+      // Ensure scrolling to bottom after sending a message
       setTimeout(() => {
+        if (messagesEndRef.current) {
+          messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+        }
         inputRef.current?.focus();
-      }, 0);
+      }, 100);
     }
   };
+
+  // Enhanced scroll effect to ensure visibility of messages
+  useEffect(() => {
+    // More robust function to scroll to bottom of messages
+    const scrollToBottom = () => {
+      if (messagesEndRef.current) {
+        messagesEndRef.current.scrollIntoView({ behavior: "auto" });
+      }
+    };
+
+    // Immediate scroll
+    scrollToBottom();
+
+    // Multiple timed scrolls to ensure it happens after all rendering and after any keyboard appears
+    const timeoutIds = [
+      setTimeout(scrollToBottom, 100),
+      setTimeout(scrollToBottom, 300),
+      setTimeout(scrollToBottom, 500),
+      // Additional delayed scrolls for mobile keyboard adjustments
+      setTimeout(() => {
+        if (typeof window !== "undefined" && window.innerWidth < 768) {
+          scrollToBottom();
+        }
+      }, 800),
+    ];
+
+    return () => timeoutIds.forEach((id) => clearTimeout(id));
+  }, [messages, isLoading]); // Add isLoading to dependency array to scroll when typing indicator appears/disappears
+
+  // Additional effect to scroll when keyboard visibility changes
+  useEffect(() => {
+    if (isKeyboardVisible && messagesEndRef.current) {
+      setTimeout(
+        () => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }),
+        300
+      );
+    }
+  }, [isKeyboardVisible]);
 
   return (
     <div
@@ -290,9 +366,13 @@ export function ChatBotUI({
               width: "100%", // Take full width on mobile
               maxWidth: "100%", // Allow full width
               minWidth: "280px", // Minimum width to prevent extreme shrinking
-              height: "calc(100% - 80px)", // Subtract bottom spacing
-              minHeight: "400px", // Minimum height to prevent compression
-              maxHeight: isKeyboardVisible ? "60vh" : "85vh", // Adjust height when keyboard is visible
+              height: isKeyboardVisible
+                ? `${viewportHeight * 0.8}px` // More dynamic height based on viewport when keyboard is visible
+                : "calc(100% - 80px)", // Subtract bottom spacing when keyboard is hidden
+              minHeight: isKeyboardVisible ? "300px" : "400px", // Adjusted min height for keyboard state
+              maxHeight: isKeyboardVisible
+                ? `${viewportHeight * 0.8}px`
+                : "85vh", // Dynamic max height
               bottom: 0,
               left: 0,
               right: 0,
@@ -328,10 +408,12 @@ export function ChatBotUI({
       <div className="relative flex flex-col h-full overflow-hidden">
         {/* Messages container first in DOM for proper scrolling */}
         <div
-          className="chat-messages-container flex-1 overflow-y-auto px-4 pt-24 pb-4 space-y-3" // Added top padding to account for header and disclaimer
+          className="chat-messages-container flex-1 overflow-y-auto px-4 pt-28 pb-4 space-y-3 auto-scroll" // Increased top padding
           style={{
             background: activeTheme === "light" ? "#f0f0f0" : "#171f2e",
             overscrollBehavior: "contain",
+            position: "relative", // Ensure proper stacking context
+            scrollBehavior: "smooth",
             backgroundImage:
               activeTheme === "light"
                 ? 'url(\'data:image/svg+xml,%3Csvg width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="%239C92AC" fill-opacity="0.07" fill-rule="evenodd"%3E%3Ccircle cx="3" cy="3" r="3"/%3E%3Ccircle cx="13" cy="13" r="3"/%3E%3C/g%3E%3C/svg%3E\')'
@@ -341,6 +423,9 @@ export function ChatBotUI({
             setHasScrolled(e.currentTarget.scrollTop > 10);
           }}
         >
+          {/* Add a spacer div at the top to push content down */}
+          <div style={{ height: "10px" }} aria-hidden="true"></div>
+
           {messages.map((message, index) => (
             <div
               key={index}
@@ -459,7 +544,12 @@ export function ChatBotUI({
               </div>
             </div>
           )}
-          <div ref={messagesEndRef} />
+          {/* Improved message end reference with more height */}
+          <div
+            ref={messagesEndRef}
+            style={{ height: "20px", margin: "10px 0", opacity: 0 }}
+            aria-hidden="true"
+          />
         </div>
 
         {/* Fixed header overlay with high z-index */}
@@ -605,7 +695,7 @@ export function ChatBotUI({
               value={inputMessage || ""}
               onChange={onInputChange}
               onFocus={() => {
-                // Scroll to bottom when input is focused
+                // Enhanced scroll to bottom when input is focused
                 if (messagesEndRef.current) {
                   setTimeout(() => {
                     messagesEndRef.current?.scrollIntoView({
@@ -624,10 +714,15 @@ export function ChatBotUI({
                 ) {
                   e.preventDefault();
                   onSendMessage();
-                  // Always focus input after sending
-                  requestAnimationFrame(() => {
+                  // Enhanced scrolling after sending via keyboard
+                  setTimeout(() => {
+                    if (messagesEndRef.current) {
+                      messagesEndRef.current.scrollIntoView({
+                        behavior: "smooth",
+                      });
+                    }
                     inputRef.current?.focus();
-                  });
+                  }, 100);
                 } else {
                   onKeyDown(e);
                 }

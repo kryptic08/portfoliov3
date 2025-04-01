@@ -30,19 +30,21 @@ interface ChatContextType {
   resetChat: () => void;
 }
 
-// Default initial message
-const defaultMessage: ChatMessage = {
-  role: "assistant",
-  content: "Yo! What are you doing here?",
-};
+// Single welcome message - removed the spacer message
+const defaultMessages: ChatMessage[] = [
+  {
+    role: "assistant",
+    content: "Yo! What are you doing here?",
+  },
+];
 
 // Create the context
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
 
 // Create a provider component
 export function ChatProvider({ children }: { children: ReactNode }) {
-  // Always initialize with the default state on every component mount
-  const [messages, setMessages] = useState<ChatMessage[]>([defaultMessage]);
+  // Initialize with the enhanced default messages
+  const [messages, setMessages] = useState<ChatMessage[]>(defaultMessages);
   const [isOpen, setIsOpen] = useState(false);
   const [hasNotification, setHasNotification] = useState(true);
   const [showBubble, setShowBubble] = useState(false);
@@ -107,7 +109,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   // Function to reset chat to initial state
   const resetChat = () => {
-    setMessages([defaultMessage]);
+    setMessages(defaultMessages);
     setIsOpen(false);
     setHasNotification(true);
     setShowBubble(true);
