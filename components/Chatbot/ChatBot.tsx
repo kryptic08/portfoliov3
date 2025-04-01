@@ -376,7 +376,7 @@ const ChatBot: React.FC<ChatBotProps> = ({ position = "right" }) => {
                       ? "bg-white border border-gray-200"
                       : "bg-gray-800 border border-gray-700"
                   } 
-                  overflow-hidden transform transition-all duration-500 ease-in-out animate-slide-in`}
+                  overflow-hidden transform transition-all duration-250 ease-in-out animate-slide-in`}
                 style={{
                   transformOrigin:
                     position === "left"
