@@ -42,9 +42,6 @@ const nextConfig = {
     scrollRestoration: true,
     optimizePackageImports: ['framer-motion', '@react-three/drei'],
     serverComponentsExternalPackages: ['@google/generative-ai'],
-    serverActions: true,
-    // Add Cloudflare-specific optimizations
-    isrMemoryCacheSize: 0, // Disable ISR cache for Cloudflare compatibility
   },
   eslint: {
     ignoreDuringBuilds: true, // Prevent ESLint errors from failing the build

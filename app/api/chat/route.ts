@@ -12,8 +12,8 @@ const getApiKey = () => {
 
 const genAI = new GoogleGenerativeAI(getApiKey());
 
-// Change back to nodejs_compat - this is critical for Cloudflare compatibility with Google AI
-export const runtime = 'nodejs_compat'; 
+// Changed to 'nodejs' runtime which is supported by Cloudflare Pages
+export const runtime = 'nodejs'; 
 export const preferredRegion = 'auto';
 
 /**
