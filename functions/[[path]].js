@@ -24,26 +24,79 @@ export async function onRequest(context) {
       });
     }
     
-    // Add debug info to request
-    const newRequest = new Request(context.request);
-    newRequest.headers.set('X-Handled-By', 'Cloudflare-Function');
-    newRequest.headers.set('X-Edge-Runtime', 'true');
-    
+    // Enhanced request handling with region tracking
     try {
-      // Return to Next.js API route handler
-      return context.next();
+      // Record current region for diagnostics
+      const newHeaders = new Headers(context.request.headers);
+      newHeaders.set('X-CF-Region', context.env.CLOUDFLARE_REGION || 'unknown');
+      newHeaders.set('X-Handled-By', 'Cloudflare-Function');
+      newHeaders.set('X-Edge-Runtime', 'true');
+      
+      // Create new request with enhanced headers
+      const newRequest = new Request(context.request, {
+        headers: newHeaders
+      });
+      
+      // Set modified request for next handler
+      context.request = newRequest;
+      
+      // Try to pass to next handler with timeout
+      const timeoutPromise = new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('Function timeout')), 15000);
+      });
+      
+      return Promise.race([
+        context.next(),
+        timeoutPromise
+      ]);
     } catch (error) {
       console.error('Error in edge function:', error);
+      
+      try {
+        // Try using Cloudflare AI directly as fallback
+        if (context.env.AI) {
+          console.log('Attempting direct Cloudflare AI fallback');
+          
+          // Parse the request to get user message
+          const requestData = await context.request.json();
+          const userMessage = requestData.messages[requestData.messages.length - 1]?.content || '';
+          
+          const result = await context.env.AI.run('@cf/google/gemma-7b-it', {
+            messages: [
+              { role: 'system', content: "You are Kirby Cope, a helpful assistant." },
+              { role: 'user', content: userMessage }
+            ]
+          });
+          
+          return new Response(JSON.stringify({
+            role: "assistant",
+            content: result.response,
+            timestamp: new Date().toISOString(),
+            provider: "cloudflare_function_direct"
+          }), {
+            headers: {
+              'Content-Type': 'application/json',
+              'Access-Control-Allow-Origin': '*',
+              'Cache-Control': 'no-store, no-cache'
+            }
+          });
+        }
+      } catch (fallbackError) {
+        console.error('Fallback AI also failed:', fallbackError);
+      }
+      
       return new Response(JSON.stringify({
         role: "assistant",
         error: "Edge function error",
-        content: "Sorry, there was an issue with the edge function. Please try again shortly.",
+        content: "I'm experiencing technical difficulties with my AI service. Please try again shortly.",
         timestamp: new Date().toISOString()
       }), {
-        status: 500,
+        status: 503,
         headers: {
           'Content-Type': 'application/json',
-          'Access-Control-Allow-Origin': '*'
+          'Access-Control-Allow-Origin': '*',
+          'Cache-Control': 'no-store, no-cache',
+          'Retry-After': '15'
         }
       });
     }

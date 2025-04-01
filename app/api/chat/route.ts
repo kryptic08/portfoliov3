@@ -12,9 +12,106 @@ const getApiKey = () => {
 
 const genAI = new GoogleGenerativeAI(getApiKey());
 
-// Changed back to 'edge' runtime as required by Cloudflare Pages
+// Keep the 'edge' runtime as required by Cloudflare Pages
 export const runtime = 'edge'; 
-export const preferredRegion = 'auto';
+
+// Try multiple regions in order of proximity to Philippines
+// This helps route around regional network restrictions
+export const preferredRegion = ['sin1', 'hkg1', 'syd1', 'iad1']; 
+
+// Add this variable to track failed regions for dynamic failover
+let failedRegions = new Set();
+
+// Better Cloudflare environment detection
+const isCloudflareEnv = () => {
+  return typeof process.env.CF_PAGES !== 'undefined' || 
+         typeof process.env.CLOUDFLARE_PAGES !== 'undefined' ||
+         typeof process.env.CF_WORKER !== 'undefined';
+};
+
+// Implements exponential backoff retry logic for API calls
+async function retryWithBackoff(fn, maxRetries = 2) {
+  let retries = 0;
+  while (retries <= maxRetries) {
+    try {
+      return await fn();
+    } catch (error) {
+      if (retries === maxRetries) throw error;
+      
+      // Exponential backoff with jitter
+      const delay = Math.min(1000 * Math.pow(2, retries) + Math.random() * 500, 3000);
+      console.log(`Retry ${retries + 1} after ${delay}ms due to:`, error.message);
+      await new Promise(resolve => setTimeout(resolve, delay));
+      retries++;
+    }
+  }
+}
+
+// Modified to add fallback to Cloudflare's AI when Google Gemini fails
+async function generateWithFallback(chatMessages, options = {}) {
+  // First try Google Gemini with retries
+  try {
+    return await retryWithBackoff(async () => {
+      const model = genAI.getGenerativeModel({ 
+        model: 'gemini-1.5-flash',
+      });
+      
+      return await model.generateContent({
+        contents: chatMessages,
+        generationConfig: {
+          maxOutputTokens: 250,
+          temperature: 0.7,
+        },
+      }, options);
+    });
+  } catch (geminiError) {
+    console.error('Gemini API failed, trying Cloudflare Workers AI fallback:', geminiError);
+    
+    // Record the region as failed for future reference
+    if (typeof process.env.CF_PAGES_BRANCH !== 'undefined') {
+      const region = process.env.CF_PAGES_BRANCH.split('-')[0] || 'unknown';
+      failedRegions.add(region);
+    }
+    
+    // Fallback to Cloudflare Workers AI
+    try {
+      // Convert the format for Cloudflare Workers AI
+      const lastUserMessage = chatMessages.findLast(msg => msg.role === 'user')?.parts[0]?.text || '';
+      const systemMessage = chatMessages[0]?.parts[0]?.text || '';
+      
+      // Connect to Cloudflare Workers AI model
+      const response = await fetch('https://api.cloudflare.com/client/v4/accounts/YOUR_ACCOUNT_ID/ai/run/@cf/google/gemma-7b-it', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messages: [
+            { role: 'system', content: systemMessage },
+            { role: 'user', content: lastUserMessage }
+          ]
+        }),
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Cloudflare AI API failed with status: ${response.status}`);
+      }
+      
+      const cfResult = await response.json();
+      
+      // Format the response to match Gemini's structure
+      return {
+        response: {
+          text: () => cfResult.result.response
+        }
+      };
+    } catch (cloudflareError) {
+      console.error('Cloudflare Workers AI fallback also failed:', cloudflareError);
+      throw new Error('Both primary and fallback AI services failed to respond');
+    }
+  }
+}
 
 /**
  * Adds CORS and cache control headers to the response
@@ -37,13 +134,6 @@ function addResponseHeaders(response: Response): Response {
   
   return response;
 }
-
-// Better Cloudflare environment detection
-const isCloudflareEnv = () => {
-  return typeof process.env.CF_PAGES !== 'undefined' || 
-         typeof process.env.CLOUDFLARE_PAGES !== 'undefined' ||
-         typeof process.env.CF_WORKER !== 'undefined';
-};
 
 // Enhanced OPTIONS handling for CORS preflight requests
 export async function OPTIONS(req: NextRequest) {
@@ -220,11 +310,6 @@ async function handleRequest(req) {
     // Get the full prompt with current theme
     const promptTemplate = getChatPrompt(validatedTheme);
 
-    // Get the model
-    const model = genAI.getGenerativeModel({ 
-      model: 'gemini-1.5-flash',
-    });
-
     // Use only essential messages to reduce payload size
     const recentMessages = messages.slice(-3); // Increased from 2 to 3 for better context
     
@@ -262,24 +347,18 @@ async function handleRequest(req) {
     const controller = new AbortController();
     const signal = controller.signal;
     // Increase timeout for Cloudflare edge environment
-    const timeoutId = setTimeout(() => controller.abort(), isCloudflareEnv() ? 15000 : 12000);
+    const timeoutId = setTimeout(() => controller.abort(), isCloudflareEnv() ? 18000 : 12000); // 18s in Cloudflare
 
     try {
-      console.log(`[${requestId}] Calling Gemini API with ${chatMessages.length} messages`);
+      console.log(`[${requestId}] Calling AI service with ${chatMessages.length} messages`);
       
-      // Generate content with optimized settings for edge environment
-      const result = await model.generateContent({
-        contents: chatMessages,
-        generationConfig: {
-          maxOutputTokens: 250, // Reduced from 300 for edge environment
-          temperature: 0.7,
-        },
-      }, { signal });
+      // Use our enhanced generator with fallback instead of direct model call
+      const result = await generateWithFallback(chatMessages, { signal });
       
       clearTimeout(timeoutId);
       
       if (!result || !result.response) {
-        console.error(`[${requestId}] Empty response from Gemini API`);
+        console.error(`[${requestId}] Empty response from AI service`);
         throw new Error('Empty response from AI service');
       }
       
@@ -303,29 +382,30 @@ async function handleRequest(req) {
       return addResponseHeaders(successResponse);
     } catch (genError) {
       clearTimeout(timeoutId);
-      console.error(`[${requestId}] Gemini API error:`, genError);
+      console.error(`[${requestId}] AI service error:`, genError);
       
-      // Check if this is a network-related error
+      // Enhanced error routing based on error type
       const errorMsg = genError.message || '';
-      if (errorMsg.includes('fetch') || errorMsg.includes('network') || 
-          errorMsg.includes('failed') || errorMsg.includes('ECONNRESET')) {
-        // Special handling for network issues on Cloudflare
-        if (isCloudflareEnv()) {
-          return new Response(
-            JSON.stringify({
-              role: "assistant",
-              content: "I'm having trouble connecting to my services right now. This is likely due to network restrictions in the Cloudflare environment. Please try again in a moment.",
-              timestamp: new Date().toISOString(),
-            }),
-            {
-              headers: {
-                'Content-Type': 'application/json',
-                'Access-Control-Allow-Origin': '*',
-                'Cache-Control': 'no-store'
-              }
+      
+      if (errorMsg.includes('Both primary and fallback AI services failed')) {
+        // Special case when all AI providers failed
+        return new Response(
+          JSON.stringify({
+            role: "assistant",
+            content: "I'm unable to respond right now due to technical difficulties. Our team has been notified of this issue. Please try again later.",
+            timestamp: new Date().toISOString(),
+            error: "all_services_failed"
+          }),
+          {
+            status: 503,
+            headers: {
+              'Content-Type': 'application/json',
+              'Access-Control-Allow-Origin': '*',
+              'Cache-Control': 'no-store',
+              'Retry-After': '30'
             }
-          );
-        }
+          }
+        );
       }
       
       throw genError; // Pass to outer catch block for standard error handling
