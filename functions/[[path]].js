@@ -27,9 +27,26 @@ export async function onRequest(context) {
     // Add debug info to request
     const newRequest = new Request(context.request);
     newRequest.headers.set('X-Handled-By', 'Cloudflare-Function');
+    newRequest.headers.set('X-Edge-Runtime', 'true');
     
-    // Return to Next.js API route handler
-    return context.next();
+    try {
+      // Return to Next.js API route handler
+      return context.next();
+    } catch (error) {
+      console.error('Error in edge function:', error);
+      return new Response(JSON.stringify({
+        role: "assistant",
+        error: "Edge function error",
+        content: "Sorry, there was an issue with the edge function. Please try again shortly.",
+        timestamp: new Date().toISOString()
+      }), {
+        status: 500,
+        headers: {
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*'
+        }
+      });
+    }
   }
   
   // For all other paths, proceed with normal routing

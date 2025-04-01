@@ -12,8 +12,8 @@ const getApiKey = () => {
 
 const genAI = new GoogleGenerativeAI(getApiKey());
 
-// Changed to 'nodejs' runtime which is supported by Cloudflare Pages
-export const runtime = 'nodejs'; 
+// Changed back to 'edge' runtime as required by Cloudflare Pages
+export const runtime = 'edge'; 
 export const preferredRegion = 'auto';
 
 /**
@@ -262,16 +262,16 @@ async function handleRequest(req) {
     const controller = new AbortController();
     const signal = controller.signal;
     // Increase timeout for Cloudflare edge environment
-    const timeoutId = setTimeout(() => controller.abort(), isCloudflareEnv() ? 18000 : 12000);
+    const timeoutId = setTimeout(() => controller.abort(), isCloudflareEnv() ? 15000 : 12000);
 
     try {
       console.log(`[${requestId}] Calling Gemini API with ${chatMessages.length} messages`);
       
-      // Generate content with optimized settings
+      // Generate content with optimized settings for edge environment
       const result = await model.generateContent({
         contents: chatMessages,
         generationConfig: {
-          maxOutputTokens: 300,
+          maxOutputTokens: 250, // Reduced from 300 for edge environment
           temperature: 0.7,
         },
       }, { signal });

@@ -23,8 +23,23 @@ export default {
       }
       
       try {
-        // Forward the request to the API route handler
-        const response = await env.ASSETS.fetch(request.clone());
+        // Better error handling for edge runtime
+        const response = await env.ASSETS.fetch(request.clone()).catch(err => {
+          console.error('Fetch error in worker:', err);
+          return new Response(JSON.stringify({
+            role: "assistant",
+            error: "Edge runtime error",
+            content: "Sorry, there was an issue with the edge runtime. Please try again shortly.",
+            timestamp: new Date().toISOString()
+          }), {
+            status: 500,
+            headers: {
+              'Content-Type': 'application/json',
+              'Access-Control-Allow-Origin': '*',
+              'Cache-Control': 'no-store'
+            }
+          });
+        });
         
         // Add CORS headers to the response
         const newResponse = new Response(response.body, response);
