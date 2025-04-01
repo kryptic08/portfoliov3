@@ -12,9 +12,9 @@ const getApiKey = () => {
 
 const genAI = new GoogleGenerativeAI(getApiKey());
 
-// Both nodejs_compat and edge runtimes supported
-export const runtime = 'edge'; // Change back to edge for better Cloudflare compatibility
-export const preferredRegion = 'auto'; // Add this for optimal regional deployment
+// Change back to nodejs_compat - this is critical for Cloudflare compatibility with Google AI
+export const runtime = 'nodejs_compat'; 
+export const preferredRegion = 'auto';
 
 /**
  * Adds CORS and cache control headers to the response
@@ -119,8 +119,12 @@ async function handleRequest(req) {
     }
     
     // API key validation (critical for Cloudflare)
-    if (!getApiKey()) {
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      console.error('API key is missing');
       return sendErrorResponse('API key is missing', 500);
+    } else {
+      console.log('API key available with length:', apiKey.length);
     }
     
     // Create a request ID for tracing across log entries
@@ -257,9 +261,12 @@ async function handleRequest(req) {
     // Improved timeout handling with AbortController
     const controller = new AbortController();
     const signal = controller.signal;
-    const timeoutId = setTimeout(() => controller.abort(), 12000); // Reduced from 15s for better mobile experience
+    // Increase timeout for Cloudflare edge environment
+    const timeoutId = setTimeout(() => controller.abort(), isCloudflareEnv() ? 18000 : 12000);
 
     try {
+      console.log(`[${requestId}] Calling Gemini API with ${chatMessages.length} messages`);
+      
       // Generate content with optimized settings
       const result = await model.generateContent({
         contents: chatMessages,
@@ -271,8 +278,13 @@ async function handleRequest(req) {
       
       clearTimeout(timeoutId);
       
+      if (!result || !result.response) {
+        console.error(`[${requestId}] Empty response from Gemini API`);
+        throw new Error('Empty response from AI service');
+      }
+      
       const text = result.response.text();
-      console.log(`[${requestId}] Response generated successfully`);
+      console.log(`[${requestId}] Response generated successfully with length: ${text.length}`);
 
       // Return successful response with all headers
       const successResponse = new Response(
@@ -291,7 +303,32 @@ async function handleRequest(req) {
       return addResponseHeaders(successResponse);
     } catch (genError) {
       clearTimeout(timeoutId);
-      throw genError; // Pass to outer catch block
+      console.error(`[${requestId}] Gemini API error:`, genError);
+      
+      // Check if this is a network-related error
+      const errorMsg = genError.message || '';
+      if (errorMsg.includes('fetch') || errorMsg.includes('network') || 
+          errorMsg.includes('failed') || errorMsg.includes('ECONNRESET')) {
+        // Special handling for network issues on Cloudflare
+        if (isCloudflareEnv()) {
+          return new Response(
+            JSON.stringify({
+              role: "assistant",
+              content: "I'm having trouble connecting to my services right now. This is likely due to network restrictions in the Cloudflare environment. Please try again in a moment.",
+              timestamp: new Date().toISOString(),
+            }),
+            {
+              headers: {
+                'Content-Type': 'application/json',
+                'Access-Control-Allow-Origin': '*',
+                'Cache-Control': 'no-store'
+              }
+            }
+          );
+        }
+      }
+      
+      throw genError; // Pass to outer catch block for standard error handling
     }
   } catch (error) {
     console.error('Error in chat API:', error);
