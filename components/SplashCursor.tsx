@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTheme } from "@/context/ThemeProvider";
 
 interface ColorRGB {
@@ -70,9 +70,37 @@ const SplashCursor: React.FC<SplashCursorProps> = ({
   TRANSPARENT = true,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { theme } = useTheme(); // Add theme context
+  const { theme } = useTheme();
+  const [isDesktop, setIsDesktop] = useState(true);
+
+  // Check if the device is desktop on component mount and on resize
+  useEffect(() => {
+    const checkIfDesktop = () => {
+      // Consider devices with width less than 768px as mobile
+      // Also check user agent for common mobile identifiers
+      const isMobileDevice =
+        window.innerWidth < 768 ||
+        /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+          navigator.userAgent
+        );
+
+      setIsDesktop(!isMobileDevice);
+    };
+
+    // Check initially
+    checkIfDesktop();
+
+    // Check on resize
+    window.addEventListener("resize", checkIfDesktop);
+
+    // Cleanup
+    return () => window.removeEventListener("resize", checkIfDesktop);
+  }, []);
 
   useEffect(() => {
+    // Don't initialize WebGL on mobile devices
+    if (!isDesktop) return;
+
     const canvas = canvasRef.current;
     if (!canvas) return; // Guard canvas early
 
@@ -1568,8 +1596,14 @@ const SplashCursor: React.FC<SplashCursorProps> = ({
     COLOR_UPDATE_SPEED,
     BACK_COLOR,
     TRANSPARENT,
-    theme, // Add theme to dependencies
+    theme,
+    isDesktop, // Add isDesktop to dependencies
   ]);
+
+  // Don't render anything on mobile devices
+  if (!isDesktop) {
+    return null;
+  }
 
   return (
     <div className="fixed top-0 left-0 z-50 pointer-events-none w-full h-full">
