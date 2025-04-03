@@ -392,7 +392,7 @@ async function handleRequest(req) {
         return new Response(
           JSON.stringify({
             role: "assistant",
-            content: "I'm unable to respond right now due to technical difficulties. Our team has been notified of this issue. Please try again later.",
+            content: "I am unable to respond, I am currently having issue in my end, Its not you, its me!😔",
             timestamp: new Date().toISOString(),
             error: "all_services_failed"
           }),
@@ -416,7 +416,7 @@ async function handleRequest(req) {
     // Enhanced error handling for different environments
     let errorMessage = error.message || 'An error occurred during the request.';
     let statusCode = 500;
-    let userFriendlyMessage = "Sorry, I couldn't process your request. Please try again later.";
+    let userFriendlyMessage = "My fault gang, I couldn't process your request. Please try again later.";
     
     // Classify errors with more precise detection
     if (error.name === 'AbortError' || errorMessage.includes('timeout') || errorMessage.includes('abort')) {

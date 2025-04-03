@@ -28,6 +28,7 @@ import {
   Briefcase,
   ArrowBigUpDash,
   ArrowBigDownDash,
+  MousePointer2,
 } from "lucide-react";
 import { FiArrowRight } from "react-icons/fi";
 import CircularText from "@/components/CircularText/CircularText";
@@ -44,6 +45,8 @@ import { Project } from "@/components/projects-grid";
 import { useTheme } from "@/context/ThemeProvider";
 import ScrollReveal from "@/components/ScrollReveal";
 import ChatBot from "@/components/Chatbot/ChatBot";
+import SplashCursor from "@/components/SplashCursor";
+import { GlassNotification } from "@/components/GlassNotification";
 
 // Preload Lanyard immediately rather than lazy-loading it
 import Lanyard from "@/components/Lanyard/Lanyard";
@@ -64,6 +67,7 @@ export default function Home() {
   const [startIntro, setStartIntro] = useState(false);
   const [navbarHeight, setNavbarHeight] = useState(70); // Default height in pixels
   const [initialProjects, setInitialProjects] = useState<Project[]>([]); // Fix the typing here
+  const [showNotification, setShowNotification] = useState(false);
 
   // Check if critical assets are loaded before starting intro
   useEffect(() => {
@@ -144,6 +148,13 @@ export default function Home() {
     loadInitialProjects();
   }, []);
 
+  // Add notification trigger after intro completes
+  useEffect(() => {
+    if (introComplete) {
+      setShowNotification(true);
+    }
+  }, [introComplete]);
+
   return (
     <main
       className={`${jetbrains.className} relative min-h-screen w-full ${
@@ -152,6 +163,18 @@ export default function Home() {
           : "bg-gray-950 text-white"
       } flex flex-col scrollbar-hide transition-colors duration-300`}
     >
+      {/* Improved notification position to avoid navbar overlap */}
+      {showNotification && (
+        <GlassNotification
+          text="Drag and hold anywhere to see the magic!"
+          icon={MousePointer2}
+          duration={5000}
+          position="top-right"
+          style={{ top: "80px" }} // Position below navbar height
+          onClose={() => setShowNotification(false)}
+        />
+      )}
+
       {/* Only show intro animation when assets are ready */}
       {startIntro && (
         <IntroAnimation onComplete={() => setIntroComplete(true)} />
@@ -171,6 +194,8 @@ export default function Home() {
         </button>
       )}
 
+      {/* Splash cursor - only show if intro is complete */}
+      {introComplete && <SplashCursor />}
       {/* Navbar - this stays fixed */}
       <div
         className={`fixed top-0 left-0 right-0 w-full py-4 px-5 sm:px-10 z-50 ${

@@ -98,12 +98,12 @@ export const CopeText = ({ shouldAnimate = true }) => {
                      /* Size text appropriately for different screens */
                      text-[2.2rem] xs:text-[2.6rem] sm:text-[3.5rem] md:text-[4.8rem] 
                      /* Preserve desktop sizing */
-                     lg:text-[7.5rem] xl:text-[12rem]
+                     lg:text-[7.5rem] xl:text-[9rem]
                      absolute 
                      /* Improved mobile positioning - adjusted for balance with main name */
                      top-[58%] xs:top-[57%] sm:top-[56%] md:top-[55%]
                      /* Preserve desktop positioning */
-                     lg:bottom-[25%] lg:top-auto
+                     lg:bottom-[31%] lg:top-auto
                      /* Center on all screen sizes */
                      left-1/2 -translate-x-1/2
                      /* Preserve desktop positioning */
@@ -201,7 +201,7 @@ const Text = ({ shouldAnimate = true }) => {
           theme === "light" ? "text-purple-600" : "text-white/50"
         } text-xs sm:text-s
                    absolute top-[9%] xs:top-[8%] sm:top-[7%] left-0 right-0 mx-auto text-center z-10
-                   max-w-[90%] xs:max-w-[26rem] px-2 transition-colors duration-300`}
+                   max-w-[90%] xs:max-w-[75%] px-2 transition-colors duration-300`}
         initial={{ opacity: 0, y: -10 }}
         animate={shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: -10 }}
         transition={{ delay: 0.4, duration: 0.5 }}
@@ -218,12 +218,12 @@ const Text = ({ shouldAnimate = true }) => {
                /* Adjusted font sizes for better mobile proportions */
                text-[2.2rem] xs:text-[2.6rem] sm:text-[3.5rem] md:text-[4.8rem]
                /* Keep desktop sizing */
-               lg:text-[7.5rem] xl:text-[12rem]
+               lg:text-[7.5rem] xl:text-[9rem]
                pointer-events-none
                text-center
                mt-0 sm:mt-5
                /* Improved mobile vertical position - adjusted to balance with portfolio text */
-               absolute top-[42%] -translate-y-1/2
+               absolute top-[32%] -translate-y-1/2
                /* Ensure perfect horizontal centering on mobile */
                left-1/2 -translate-x-1/2
                /* Desktop positioning preserved exactly */
@@ -296,8 +296,8 @@ const Text = ({ shouldAnimate = true }) => {
           theme === "light" ? "text-purple-700" : "text-white"
         } text-xs sm:text-sm md:text-base 
            /* Adjusted position to maintain spacing with Portfolio text */
-           absolute bottom-[10%] xs:bottom-[12%] sm:bottom-[15%] md:bottom-[20%] lg:bottom-[20%] 
-           left-0 right-0 text-center z-10 px-4 max-w-[95%] xs:max-w-full mx-auto transition-colors duration-300`}
+           absolute bottom-[10%] xs:bottom-[25%] sm:bottom-[15%] md:bottom-[20%] lg:bottom-[20%] 
+           left-0 right-0 text-center z-10 px-4 max-w-[95%] xs:max-w-[75%] mx-auto transition-colors duration-300`}
         initial={{ opacity: 0, y: 40 }}
         animate={shouldAnimate ? { opacity: 1, y: 0 } : { opacity: 0, y: 40 }}
         transition={{ delay: 1.2, duration: 0.5 }}

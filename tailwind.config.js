@@ -64,6 +64,8 @@ module.exports = {
         'spin-slow': 'spin 6s linear infinite',
         'glow-pulse': 'glow-pulse 2s ease-in-out infinite',
         'oscillate': 'oscillate 3s ease-in-out infinite',
+        'slideIn': 'slideIn 0.3s ease-out forwards',
+        'rubberBand': 'rubberBand 0.8s ease-out forwards',
       },
       keyframes: {
         'scroll-left': {
@@ -93,6 +95,19 @@ module.exports = {
         oscillate: {
           '0%, 100%': { transform: 'rotate(-10deg)' },
           '50%': { transform: 'rotate(10deg)' },
+        },
+        slideIn: {
+          '0%': { transform: 'translateX(100%)', opacity: '0' },
+          '100%': { transform: 'translateX(0)', opacity: '1' },
+        },
+        rubberBand: {
+          '0%': { transform: 'scale3d(1, 1, 1) translateX(100%)', opacity: '0' },
+          '30%': { transform: 'scale3d(1.25, 0.75, 1) translateX(0)', opacity: '1' },
+          '40%': { transform: 'scale3d(0.75, 1.25, 1)' },
+          '50%': { transform: 'scale3d(1.15, 0.85, 1)' },
+          '65%': { transform: 'scale3d(0.95, 1.05, 1)' },
+          '75%': { transform: 'scale3d(1.05, 0.95, 1)' },
+          '100%': { transform: 'scale3d(1, 1, 1)', opacity: '1' },
         },
       },
       boxShadow: {
