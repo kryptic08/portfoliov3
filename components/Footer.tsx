@@ -17,7 +17,7 @@ export default function Footer() {
   const { theme } = useTheme();
   const [copySuccess, setCopySuccess] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
-  const email = "copeduturtle30@gmail.com"; // Replace with your actual email
+  const email = "coding@kirbycope.com"; // Replace with your actual email
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(email);
@@ -65,7 +65,7 @@ export default function Footer() {
               </p>
             </div>
             <Link
-              href="mailto:copeduturtle30@gmail.com"
+              href="mailto:coding@kirbycope.com"
               className={`px-6 py-3 ${
                 theme === "light"
                   ? "bg-gray-800 text-white hover:bg-gray-700"
