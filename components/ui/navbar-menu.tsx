@@ -287,6 +287,9 @@ export const NavbarMenu = ({ title = "Portfolio" }: { title?: string }) => {
           <div className="flex flex-col space-y-4 p-2 min-w-[200px]">
             <HoveredLink href="/projects">More Projects</HoveredLink>
           </div>
+          <div className="flex flex-col space-y-4 p-2 min-w-[200px]">
+            <HoveredLink href="/certificates">Certificates</HoveredLink>
+          </div>
         </MenuItem>
 
         <MenuItem
