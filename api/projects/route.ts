@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { addProject, getProjects, updateProject, deleteProject } from "@/data/projects";
 import { AUTH_CREDENTIALS } from "@/lib/constants";
 
+export const runtime = 'edge';
+
 /**
  * Basic authentication middleware
  */
