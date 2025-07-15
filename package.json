@@ -4,9 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 192.168.137.1", 
-    "build": "npx @cloudflare/next-on-pages@1",
+    "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test-build": "node test-build.js",
     "cloudflare-build": "npx @cloudflare/next-on-pages@1",
     "pages:build": "npx @cloudflare/next-on-pages@1",
     "pages:dev": "npx @cloudflare/next-on-pages@1 --dev",

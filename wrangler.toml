@@ -1,12 +1,11 @@
 name = "portfoliov3"
 compatibility_date = "2024-07-15"
 
-[build]
-command = "npm run build"
-cwd = "."
+pages_build_output_dir = ".vercel/output/static"
 
-[build.upload]
-format = "service-worker"
+[build]
+command = "npx @cloudflare/next-on-pages@1"
+cwd = "."
 
 [[env.production.bindings]]
 name = "AI"

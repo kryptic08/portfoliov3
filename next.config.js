@@ -49,8 +49,6 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true, // Prevent TypeScript errors from failing the build during deployment
   },
-  // Output standalone build for better Cloudflare compatibility
-  output: 'standalone',
 }
 
 module.exports = nextConfig
