@@ -26,5 +26,4 @@ ip = "127.0.0.1"
 port = 8787
 local_protocol = "http"
 
-[compatibility_flags]
-nodejs_compat = true
+compatibility_flags = ["nodejs_compat", "transformstream_enable_standard_constructor"]
