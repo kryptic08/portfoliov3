@@ -1,11 +1,8 @@
 name = "portfoliov3"
 compatibility_date = "2024-07-15"
+compatibility_flags = ["nodejs_compat", "transformstream_enable_standard_constructor"]
 
 pages_build_output_dir = ".vercel/output/static"
-
-[build]
-command = "npx @cloudflare/next-on-pages@1"
-cwd = "."
 
 [[env.production.bindings]]
 name = "AI"
@@ -25,5 +22,3 @@ ENVIRONMENT = "preview"
 ip = "127.0.0.1"
 port = 8787
 local_protocol = "http"
-
-compatibility_flags = ["nodejs_compat", "transformstream_enable_standard_constructor"]
