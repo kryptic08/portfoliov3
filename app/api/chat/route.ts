@@ -12,8 +12,8 @@ const getApiKey = () => {
 
 const genAI = new GoogleGenerativeAI(getApiKey());
 
-// Remove edge runtime for compatibility with Cloudflare Pages
-// export const runtime = 'edge'; // Commented out for Cloudflare Pages compatibility
+// Enable edge runtime for Cloudflare Pages compatibility
+export const runtime = 'edge';
 
 // Try multiple regions in order of proximity to Philippines
 // This helps route around regional network restrictions
