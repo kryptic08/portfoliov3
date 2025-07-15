@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AUTH_CREDENTIALS } from "@/lib/constants";
 import { createClient } from '@supabase/supabase-js';
-import { updateProject } from "@/data/projects";
 
 export const runtime = 'edge';
 
@@ -305,7 +304,17 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  // Initialize Supabase client
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  
+  if (!supabaseUrl || !supabaseKey) {
+    console.error('Missing Supabase credentials');
+    return NextResponse.json({ error: 'Missing Supabase credentials' }, { status: 500 });
+  }
+
   try {
+    const supabase = createClient(supabaseUrl, supabaseKey);
     const body = await request.json();
     
     if (!body.id) {
@@ -332,12 +341,14 @@ export async function PUT(request: NextRequest) {
       }
     }
     
-    // Process GitHub media if needed
-    // ...existing GitHub metadata code...
+    // Update the project using local supabase client
+    const { error } = await supabase
+      .from('projects')
+      .update(body)
+      .eq('id', body.id);
 
-    const success = await updateProject(body.id, body);
-
-    if (!success) {
+    if (error) {
+      console.error('Error updating project:', error);
       return NextResponse.json(
         { error: "Failed to update project" },
         { status: 500 }
@@ -346,6 +357,10 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    // ...existing error handling code...
+    console.error("Error in PUT:", error);
+    return NextResponse.json(
+      { error: "Error processing update request" },
+      { status: 500 }
+    );
   }
 }
