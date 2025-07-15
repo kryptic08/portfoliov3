@@ -1,6 +1,6 @@
 name = "portfoliov3"
 compatibility_date = "2024-07-15"
-compatibility_flags = ["nodejs_compat", "transformstream_enable_standard_constructor"]
+compatibility_flags = ["nodejs_compat"]
 
 pages_build_output_dir = ".vercel/output/static"
 
