@@ -1,0 +1,31 @@
+name = "portfoliov3"
+compatibility_date = "2024-07-15"
+
+[build]
+command = "npm run build"
+cwd = "."
+
+[build.upload]
+format = "service-worker"
+
+[[env.production.bindings]]
+name = "AI"
+type = "ai"
+
+[[env.preview.bindings]]
+name = "AI"
+type = "ai"
+
+[env.production.vars]
+ENVIRONMENT = "production"
+
+[env.preview.vars]
+ENVIRONMENT = "preview"
+
+[dev]
+ip = "127.0.0.1"
+port = 8787
+local_protocol = "http"
+
+[compatibility_flags]
+nodejs_compat = true

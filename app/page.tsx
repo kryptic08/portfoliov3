@@ -168,7 +168,7 @@ export default function Home() {
         <GlassNotification
           text="Drag and hold anywhere to see the magic!"
           icon={MousePointer2}
-          duration={5000}
+          duration={700}
           position="top-right"
           style={{ top: "80px" }} // Position below navbar height
           onClose={() => setShowNotification(false)}

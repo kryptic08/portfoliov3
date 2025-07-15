@@ -124,7 +124,7 @@ export const MenuItem = ({
                 layoutId="active"
                 className={`${jetbrains.className} ${
                   theme === "light"
-                    ? "bg-gray-100/80 border-gray-300/30"
+                    ? "bg-gray-50/80 border-gray-200/30"
                     : "bg-gray-950/80 border-white/30"
                 } backdrop-blur-[180px] rounded-2xl overflow-hidden border transition-colors duration-300`}
               >
@@ -162,7 +162,7 @@ export const Menu = ({
       >
         <div
           className={`relative flex items-center justify-center w-[24px] h-[24px] xs:w-[28px] xs:h-[28px] sm:w-[34px] sm:h-[34px] p-1 xs:p-1.5 sm:p-2 bg-transparent rounded-md border ${
-            theme === "light" ? "border-purple-800" : "border-white/50"
+            theme === "light" ? "border-gray-800" : "border-white/50"
           } transition-colors duration-300`}
         >
           <Image
@@ -172,9 +172,9 @@ export const Menu = ({
             height={22}
             className={`w-full h-full ${
               theme === "light"
-                ? "brightness-0 invert-0 "
+                ? "brightness-0 invert-0"
                 : "brightness-0 invert"
-            }`}
+            } transition-colors duration-300`}
             priority
           />
         </div>

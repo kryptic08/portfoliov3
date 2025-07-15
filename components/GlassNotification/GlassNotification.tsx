@@ -20,7 +20,7 @@ interface GlassNotificationProps {
 export const GlassNotification: React.FC<GlassNotificationProps> = ({
   text,
   icon: Icon,
-  duration = 3000,
+  duration = 1000,
   onClose,
   position = "top-right",
   style,

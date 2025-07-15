@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   images: {
-    unoptimized: true, // Required for static exports with Cloudflare Pages
+    unoptimized: true, // Required for Cloudflare Pages
     remotePatterns: [
       {
         protocol: 'https',
@@ -19,10 +19,8 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  output: 'export', // Changed from 'standalone' to 'export' for Cloudflare Pages
-  // Disable image optimization for Cloudflare Pages
-  distDir: '.next', // Specify the build output directory
-  trailingSlash: true, // Add trailing slashes to all routes
+  distDir: '.next',
+  trailingSlash: false,
   poweredByHeader: false,
 };
 

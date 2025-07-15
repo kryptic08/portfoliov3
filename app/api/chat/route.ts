@@ -12,8 +12,8 @@ const getApiKey = () => {
 
 const genAI = new GoogleGenerativeAI(getApiKey());
 
-// Keep the 'edge' runtime as required by Cloudflare Pages
-export const runtime = 'edge'; 
+// Remove edge runtime for compatibility with Cloudflare Pages
+// export const runtime = 'edge'; // Commented out for Cloudflare Pages compatibility
 
 // Try multiple regions in order of proximity to Philippines
 // This helps route around regional network restrictions
@@ -30,17 +30,17 @@ const isCloudflareEnv = () => {
 };
 
 // Implements exponential backoff retry logic for API calls
-async function retryWithBackoff(fn, maxRetries = 2) {
+async function retryWithBackoff(fn: () => Promise<any>, maxRetries = 2) {
   let retries = 0;
   while (retries <= maxRetries) {
     try {
       return await fn();
-    } catch (error) {
+    } catch (error: any) {
       if (retries === maxRetries) throw error;
       
       // Exponential backoff with jitter
       const delay = Math.min(1000 * Math.pow(2, retries) + Math.random() * 500, 3000);
-      console.log(`Retry ${retries + 1} after ${delay}ms due to:`, error.message);
+      console.log(`Retry ${retries + 1} after ${delay}ms due to:`, error?.message || 'Unknown error');
       await new Promise(resolve => setTimeout(resolve, delay));
       retries++;
     }
@@ -48,7 +48,7 @@ async function retryWithBackoff(fn, maxRetries = 2) {
 }
 
 // Modified to add fallback to Cloudflare's AI when Google Gemini fails
-async function generateWithFallback(chatMessages, options = {}) {
+async function generateWithFallback(chatMessages: any[], options: any = {}) {
   // First try Google Gemini with retries
   try {
     return await retryWithBackoff(async () => {
@@ -62,9 +62,9 @@ async function generateWithFallback(chatMessages, options = {}) {
           maxOutputTokens: 250,
           temperature: 0.7,
         },
-      }, options);
+      });
     });
-  } catch (geminiError) {
+  } catch (geminiError: any) {
     console.error('Gemini API failed, trying Cloudflare Workers AI fallback:', geminiError);
     
     // Record the region as failed for future reference
@@ -76,7 +76,7 @@ async function generateWithFallback(chatMessages, options = {}) {
     // Fallback to Cloudflare Workers AI
     try {
       // Convert the format for Cloudflare Workers AI
-      const lastUserMessage = chatMessages.findLast(msg => msg.role === 'user')?.parts[0]?.text || '';
+      const lastUserMessage = chatMessages.findLast((msg: any) => msg.role === 'user')?.parts[0]?.text || '';
       const systemMessage = chatMessages[0]?.parts[0]?.text || '';
       
       // Connect to Cloudflare Workers AI model
@@ -106,7 +106,7 @@ async function generateWithFallback(chatMessages, options = {}) {
           text: () => cfResult.result.response
         }
       };
-    } catch (cloudflareError) {
+    } catch (cloudflareError: any) {
       console.error('Cloudflare Workers AI fallback also failed:', cloudflareError);
       throw new Error('Both primary and fallback AI services failed to respond');
     }
@@ -180,7 +180,7 @@ export async function onRequestPost(context) {
 }
 
 // Function to send consistent error responses
-function sendErrorResponse(message, status = 500) {
+function sendErrorResponse(message: string, status = 500) {
   console.error('API Error:', message);
   return new Response(
     JSON.stringify({
@@ -201,7 +201,7 @@ function sendErrorResponse(message, status = 500) {
 }
 
 // Unified request handler for both environments
-async function handleRequest(req) {
+async function handleRequest(req: NextRequest) {
   try {
     // Log environment info for debugging in Cloudflare
     if (isCloudflareEnv()) {
@@ -229,7 +229,7 @@ async function handleRequest(req) {
     console.log(`[${requestId}] Request from: ${userAgent.substring(0, 50)}... | IP: ${clientIP.toString().split(',')[0]}`);
     
     // Parse request body with enhanced error handling
-    let requestData;
+    let requestData: any;
     try {
       const contentType = req.headers.get('content-type') || '';
       if (contentType.includes('application/json')) {
@@ -243,7 +243,7 @@ async function handleRequest(req) {
           throw new Error('Unsupported content type');
         }
       }
-    } catch (parseError) {
+    } catch (parseError: any) {
       console.error(`[${requestId}] Error parsing request:`, parseError);
       const errorResponse = new Response(
         JSON.stringify({ 
@@ -353,7 +353,7 @@ async function handleRequest(req) {
       console.log(`[${requestId}] Calling AI service with ${chatMessages.length} messages`);
       
       // Use our enhanced generator with fallback instead of direct model call
-      const result = await generateWithFallback(chatMessages, { signal });
+      const result = await generateWithFallback(chatMessages, {});
       
       clearTimeout(timeoutId);
       
@@ -380,12 +380,12 @@ async function handleRequest(req) {
       );
       
       return addResponseHeaders(successResponse);
-    } catch (genError) {
+    } catch (genError: any) {
       clearTimeout(timeoutId);
       console.error(`[${requestId}] AI service error:`, genError);
       
       // Enhanced error routing based on error type
-      const errorMsg = genError.message || '';
+      const errorMsg = genError?.message || '';
       
       if (errorMsg.includes('Both primary and fallback AI services failed')) {
         // Special case when all AI providers failed
@@ -410,16 +410,16 @@ async function handleRequest(req) {
       
       throw genError; // Pass to outer catch block for standard error handling
     }
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error in chat API:', error);
     
     // Enhanced error handling for different environments
-    let errorMessage = error.message || 'An error occurred during the request.';
+    let errorMessage = error?.message || 'An error occurred during the request.';
     let statusCode = 500;
     let userFriendlyMessage = "My fault gang, I couldn't process your request. Please try again later.";
     
     // Classify errors with more precise detection
-    if (error.name === 'AbortError' || errorMessage.includes('timeout') || errorMessage.includes('abort')) {
+    if (error?.name === 'AbortError' || errorMessage.includes('timeout') || errorMessage.includes('abort')) {
       errorMessage = 'The request timed out.';
       statusCode = 408;
       userFriendlyMessage = "The response took too long. Please try a shorter message or try again later.";
@@ -474,14 +474,14 @@ export function onRequestGet() {
 }
 
 // Handle any other method with a method not allowed response (Cloudflare)
-export function onRequest(context) {
+export function onRequest(context: any) {
   const method = context.request.method;
   if (method === 'OPTIONS') {
     return onRequestOptions(context);
   } else if (method === 'POST') {
     return onRequestPost(context);
   } else if (method === 'GET') {
-    return onRequestGet(context);
+    return onRequestGet();
   }
   
   return new Response('Method Not Allowed', {
