@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AUTH_CREDENTIALS } from "@/lib/constants";
-import { supabase } from "@/data/projects";
 import { createClient } from '@supabase/supabase-js';
+import { updateProject } from "@/data/projects";
 
 export const runtime = 'edge';
 
@@ -74,16 +74,16 @@ export async function GET() {
 /**
  * Helper function to ensure all required columns exist
  */
-async function ensureRequiredColumns() {
+async function ensureRequiredColumns(supabaseClient: any) {
   try {
     // Execute SQL via RPC to create missing columns if they don't exist
-    const { error } = await supabase.rpc('ensure_columns');
+    const { error } = await supabaseClient.rpc('ensure_columns');
     
     if (error) {
       console.log("Falling back to direct column check...");
       
       // Alternative method: Check if columns exist and create them one by one
-      const { data } = await supabase.from("projects").select("*").limit(1);
+      const { data } = await supabaseClient.from("projects").select("*").limit(1);
       
       // Check if we can access the data structure
       if (data && data.length > 0) {
@@ -123,8 +123,19 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    // Initialize Supabase client
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    
+    if (!supabaseUrl || !supabaseKey) {
+      console.error('Missing Supabase credentials');
+      return NextResponse.json({ error: 'Missing Supabase credentials' }, { status: 500 });
+    }
+
+    const supabaseClient = createClient(supabaseUrl, supabaseKey);
+    
     // Call the helper function to ensure columns exist
-    await ensureRequiredColumns();
+    await ensureRequiredColumns(supabaseClient);
     
     // Parse request body
     const project = await request.json();
@@ -191,7 +202,7 @@ export async function POST(request: NextRequest) {
     
     // First try to insert with just essential fields
     console.log("Sending essential data to Supabase:", essentialData);
-    const { data: essentialResult, error: essentialError } = await supabase
+    const { data: essentialResult, error: essentialError } = await supabaseClient
       .from("projects")
       .insert([essentialData])
       .select();

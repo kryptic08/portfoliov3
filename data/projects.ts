@@ -1,14 +1,28 @@
 import { Project } from "@/components/projects-grid";
 import { createClient } from '@supabase/supabase-js';
 
-// Supabase client initialization
+// Supabase client initialization with proper error handling
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-// Log connection info (sanitized)
-console.log('Supabase URL:', supabaseUrl ? 'URL is set' : 'URL is missing');
-console.log('Supabase Key:', supabaseAnonKey ? 'Key is set' : 'Key is missing');
+// Create a function to get the supabase client safely
+function getSupabaseClient() {
+  if (!supabaseUrl || !supabaseAnonKey) {
+    console.warn('Supabase credentials not available, using fallback');
+    return null;
+  }
+  return createClient(supabaseUrl, supabaseAnonKey);
+}
+
+export const supabase = getSupabaseClient();
+
+// Log connection info (sanitized) only if we have valid credentials
+if (supabaseUrl && supabaseAnonKey) {
+  console.log('Supabase URL:', supabaseUrl ? 'URL is set' : 'URL is missing');
+  console.log('Supabase Key:', supabaseAnonKey ? 'Key is set' : 'Key is missing');
+} else {
+  console.warn('⚠️ Supabase credentials missing - will use fallback data');
+}
 
 // Add version information to help with backup management
 export const projectsVersion = "2.0.0";
@@ -53,6 +67,13 @@ export async function getProjects(forceRefresh = false): Promise<Project[]> {
   }
 
   console.log('🔍 Fetching all projects...');
+  
+  // If supabase is not available, return fallback data
+  if (!supabase) {
+    console.warn('⚠️ Supabase client not available, using fallback data');
+    return getFallbackProjects();
+  }
+
   try {
     // ATTEMPT 1: Standard query with detailed error handling
     try {
@@ -192,6 +213,12 @@ async function ensureLiveDemoColumns() {
   try {
     console.log('🔧 Ensuring both live demo columns exist in database...');
     
+    // If supabase is not available, skip this check
+    if (!supabase) {
+      console.warn('⚠️ Supabase client not available, skipping column check');
+      return;
+    }
+    
     // First get table structure
     const { data: schemaData, error: schemaError } = await supabase
       .from('projects')
@@ -225,6 +252,12 @@ async function ensureLiveDemoColumns() {
 async function syncLinksBetweenFields(projects: Project[]) {
   try {
     console.log('🔄 Synchronizing live demo links between fields...');
+    
+    // If supabase is not available, skip this sync
+    if (!supabase) {
+      console.warn('⚠️ Supabase client not available, skipping sync');
+      return;
+    }
     
     let fixCount = 0;
     
@@ -308,6 +341,19 @@ function getFallbackProjects(): Project[] {
 // Get featured projects directly from database
 export async function getFeaturedProjects(): Promise<Project[]> {
   console.log('🔍 Fetching featured projects from database...');
+  
+  // If supabase is not available, fall back to static list
+  if (!supabase) {
+    console.warn('⚠️ Supabase client not available, using static featured projects');
+    try {
+      const { featuredProjects } = await import('@/data/featured-projects');
+      return featuredProjects;
+    } catch (fallbackError) {
+      console.error('❌ Could not load static featured projects:', fallbackError);
+      return [];
+    }
+  }
+  
   try {
     // First try to get from database
     const { data, error } = await supabase
@@ -403,10 +449,16 @@ function ensureValidImageUrl(url: string | undefined | null): string | undefined
   return `https://${url}`;
 }
 
-// Add a new project with improved image handling
+// Add a new project with improved error handling
 export async function addProject(project: Omit<Project, 'id'>): Promise<Project | null> {
   try {
     console.log('⏳ Attempting to add new project:', project.title);
+    
+    // If supabase is not available, return null
+    if (!supabase) {
+      console.warn('⚠️ Supabase client not available, cannot add project');
+      return null;
+    }
     
     // Create a copy to avoid modifying the original
     const newProject = { ...project };
@@ -421,56 +473,9 @@ export async function addProject(project: Omit<Project, 'id'>): Promise<Project 
       console.log(`✏️ Copied snake_case live_demo to camelCase liveDemo for new project`);
     }
     
-    // Add media source information if not present
-    if (!newProject.source) {
-      if (project.image && project.image.includes('githubusercontent.com')) {
-        newProject.source = "uploaded_to_github";
-      } else if (project.video && project.video.includes('githubusercontent.com')) {
-        newProject.source = "uploaded_to_github";
-      } else if (project.image && project.image.includes('video.kirbycope.com')) {
-        newProject.source = "uploaded_to_github";
-        newProject.is_kirbycope_media = true;
-      } else if (project.video && project.video.includes('video.kirbycope.com')) {
-        newProject.source = "uploaded_to_github";
-        newProject.is_kirbycope_media = true;
-      } else if (project.image) {
-        newProject.source = "image_url";
-      } else if (project.video) {
-        newProject.source = "video_url";
-      }
-    }
-    
     // Process URLs to ensure they're properly formatted
     newProject.image = ensureValidImageUrl(newProject.image);
     newProject.video = ensureValidImageUrl(newProject.video);
-    
-    // Add GitHub repo details if the media was uploaded there
-    if ((newProject.image || newProject.video) && 
-        (newProject.source === "uploaded_to_github" || 
-         (newProject.image && newProject.image.includes('raw.githubusercontent.com')) ||
-         (newProject.video && newProject.video.includes('raw.githubusercontent.com')))) {
-      
-      // Extract repo information from the URL for future reference
-      const mediaUrl = newProject.image || newProject.video;
-      if (mediaUrl && mediaUrl.includes('githubusercontent.com')) {
-        const urlParts = mediaUrl.split('/');
-        
-        // Find the owner/repo/branch parts from the URL
-        // Format: https://raw.githubusercontent.com/OWNER/REPO/BRANCH/path/to/file
-        if (urlParts.length >= 7) {
-          newProject.media_repo_owner = urlParts[3];
-          newProject.media_repo_name = urlParts[4];
-          newProject.media_repo_branch = urlParts[5];
-          
-          console.log(`📁 Detected GitHub-hosted media: ${newProject.media_repo_owner}/${newProject.media_repo_name}`);
-        }
-      }
-      // Add a flag for kirbycope storage
-      else if (mediaUrl && mediaUrl.includes('video.kirbycope.com')) {
-        newProject.is_kirbycope_media = true;
-        console.log(`🎬 Detected kirbycope video: ${mediaUrl}`);
-      }
-    }
     
     // First check if both columns exist, create them if they don't
     await ensureLiveDemoColumns();
@@ -555,6 +560,12 @@ export async function updateProject(id: number, projectData: Partial<Project>): 
     
     if (!projectData || Object.keys(projectData).length === 0) {
       console.error('No data provided for update');
+      return false;
+    }
+    
+    // If supabase is not available, return false
+    if (!supabase) {
+      console.warn('⚠️ Supabase client not available, cannot update project');
       return false;
     }
     
@@ -672,6 +683,12 @@ export async function updateProject(id: number, projectData: Partial<Project>): 
 
 // Delete a project
 export async function deleteProject(id: number): Promise<boolean> {
+  // If supabase is not available, return false
+  if (!supabase) {
+    console.warn('⚠️ Supabase client not available, cannot delete project');
+    return false;
+  }
+  
   const { error } = await supabase
     .from('projects')
     .delete()
@@ -688,6 +705,13 @@ export async function deleteProject(id: number): Promise<boolean> {
 // Test function to verify database connection
 export async function testDatabaseConnection(): Promise<boolean> {
   console.log('Testing database connection...');
+  
+  // If supabase is not available, return false
+  if (!supabase) {
+    console.warn('⚠️ Supabase client not available, connection test failed');
+    return false;
+  }
+  
   try {
     // First try a simple test
     const { data, error } = await supabase
@@ -724,6 +748,14 @@ interface DebugResponse {
 
 export async function debugProjectsAccess(): Promise<DebugResponse> {
   try {
+    // If supabase is not available, return error
+    if (!supabase) {
+      return {
+        status: 'error',
+        message: 'Supabase client not available - check environment variables'
+      };
+    }
+    
     // Test basic connection
     console.log('Testing basic connection...');
     const { data, error, status } = await supabase
@@ -812,6 +844,11 @@ export async function debugProjectsAccess(): Promise<DebugResponse> {
     
     // Execute via RPC if possible, or directly if allowed
     try {
+      if (!supabase) {
+        console.log('⚠️ Supabase client not available, skipping column SQL execution');
+        return;
+      }
+      
       const { error } = await supabase.rpc('run_admin_sql', { sql: sqlQuery });
       if (error) {
         console.log('⚠️ Could not run SQL via RPC, this is normal if the function is not set up');
