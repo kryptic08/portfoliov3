@@ -8,20 +8,11 @@ import {
   Mail,
   Code,
   BookOpen,
-  HardHatIcon,
   Construction,
-  CircleArrowOutUpRight,
-  CircleArrowDown,
   ThumbsUp,
 } from "lucide-react";
-import { JetBrains_Mono } from "next/font/google";
 import { ThemeToggle } from "./theme-toggle";
 import { useTheme } from "@/context/ThemeProvider";
-
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  display: "swap",
-});
 
 const transition = {
   type: "spring",
@@ -41,7 +32,7 @@ export const MenuItem = ({
   href,
   target,
   badge,
-  badgeColor = "bg-yellow-500", // default color
+  badgeColor = "bg-yellow-500",
   badgeTooltip,
 }: {
   setActive: (item: string) => void;
@@ -62,9 +53,9 @@ export const MenuItem = ({
       <Link href={href} target={target}>
         <motion.div
           transition={{ duration: 0.3 }}
-          className={`${jetbrains.className} cursor-pointer ${
+          className={`font-inter-tight cursor-pointer ${
             theme === "light" ? "text-gray-800" : "text-white"
-          } hover:opacity-[0.9] flex items-center gap-2 xs:gap-3 sm:gap-3 px-1.5 xs:px-2 sm:px-3 transition-colors duration-300`}
+          } hover:opacity-[0.9] flex items-center gap-2 px-2 sm:px-3 transition-colors duration-300`}
         >
           <span className="inline-block relative">
             {icon}
@@ -77,9 +68,9 @@ export const MenuItem = ({
                   <span
                     className={`absolute invisible group-hover:visible ${
                       theme === "light"
-                        ? "bg-gray-200 text-gray-800"
-                        : "bg-gray-900 text-white"
-                    } text-[8px] py-1 px-2 rounded-md whitespace-nowrap top-5 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10`}
+                        ? "bg-gray-800/90 text-white"
+                        : "bg-gray-900/90 text-white"
+                    } text-[8px] py-1 px-2 rounded-md whitespace-nowrap top-5 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10 backdrop-blur-sm`}
                   >
                     {badgeTooltip}
                   </span>
@@ -87,7 +78,7 @@ export const MenuItem = ({
               </span>
             )}
           </span>
-          <span className="hidden sm:inline-block relative">
+          <span className="hidden sm:inline-block relative text-sm font-semibold uppercase">
             {item}
             {badge && (
               <span
@@ -98,9 +89,9 @@ export const MenuItem = ({
                   <span
                     className={`absolute invisible group-hover:visible ${
                       theme === "light"
-                        ? "bg-gray-200 text-gray-800"
-                        : "bg-gray-900 text-white"
-                    } text-[8px] py-1 px-2 rounded-md whitespace-nowrap top-5 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10`}
+                        ? "bg-gray-800/90 text-white"
+                        : "bg-gray-900/90 text-white"
+                    } text-[8px] py-1 px-2 rounded-md whitespace-nowrap top-5 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10 backdrop-blur-sm`}
                   >
                     {badgeTooltip}
                   </span>
@@ -117,18 +108,17 @@ export const MenuItem = ({
           transition={transition}
         >
           {active === item && (
-            <div className="absolute top-[100%] left-1/2 transform -translate-x-1/2">
-              <div className="h-[20px] w-full" /> {/* Invisible hover bridge */}
+            <div className="absolute bottom-[100%] left-1/2 transform -translate-x-1/2 mb-4">
               <motion.div
                 transition={transition}
                 layoutId="active"
-                className={`${jetbrains.className} ${
+                className={`font-jetbrains-mono ${
                   theme === "light"
-                    ? "bg-gray-50/80 border-gray-200/30"
-                    : "bg-gray-950/80 border-white/30"
-                } backdrop-blur-[180px] rounded-2xl overflow-hidden border transition-colors duration-300`}
+                    ? "bg-white/90 border-gray-200/50"
+                    : "bg-gray-900/90 border-white/20"
+                } backdrop-blur-xl rounded-xl overflow-hidden border shadow-2xl transition-colors duration-300 max-w-[200px]`}
               >
-                <motion.div layout className="w-max h-full p-4">
+                <motion.div layout className="w-max h-full p-3">
                   {children}
                 </motion.div>
               </motion.div>
@@ -154,15 +144,15 @@ export const Menu = ({
   return (
     <nav
       onMouseLeave={() => setActive(null)}
-      className="flex items-center justify-between px-1.5 xs:px-3 sm:px-4 w-full"
+      className="flex items-center justify-between px-3 sm:px-4 w-full max-w-4xl mx-auto"
     >
       <Link
         href="/"
-        className="flex-shrink-0 flex items-center space-x-1.5 xs:space-x-2 sm:space-x-3"
+        className="flex-shrink-0 flex items-center space-x-2 sm:space-x-3"
       >
         <div
-          className={`relative flex items-center justify-center w-[24px] h-[24px] xs:w-[28px] xs:h-[28px] sm:w-[34px] sm:h-[34px] p-1 xs:p-1.5 sm:p-2 bg-transparent rounded-md border ${
-            theme === "light" ? "border-gray-800" : "border-white/50"
+          className={`relative flex items-center justify-center w-[28px] h-[28px] sm:w-[32px] sm:h-[32px] p-1.5 sm:p-2 bg-transparent rounded-md border ${
+            theme === "light" ? "border-gray-400/50" : "border-white/50"
           } transition-colors duration-300`}
         >
           <Image
@@ -171,27 +161,25 @@ export const Menu = ({
             width={22}
             height={22}
             className={`w-full h-full ${
-              theme === "light"
-                ? "brightness-0 invert-0"
-                : "brightness-0 invert"
+              theme === "light" ? "brightness-0" : "brightness-0 invert"
             } transition-colors duration-300`}
             priority
           />
         </div>
         <div className="flex items-center">
           <span
-            className={`${jetbrains.className} ${
+            className={`font-inter-tight ${
               theme === "light" ? "text-gray-800" : "text-white"
-            } text-sm xs:text-lg sm:text-2xl truncate transition-colors duration-300 hidden sm:inline-block`}
+            } text-lg sm:text-xl font-semibold uppercase truncate transition-colors duration-300 hidden sm:inline-block`}
           >
             {title}
           </span>
         </div>
       </Link>
 
-      <div className="flex items-center justify-end gap-2 xs:gap-3 sm:gap-5">
+      <div className="flex items-center justify-end gap-3 sm:gap-4">
         {children}
-        <ThemeToggle className="ml-2 xs:ml-3 sm:ml-4" />
+        <ThemeToggle className="ml-2 sm:ml-3" />
       </div>
     </nav>
   );
@@ -221,15 +209,15 @@ export const ProductItem = ({
       />
       <div>
         <h4
-          className={`text-xl font-bold mb-1 ${
+          className={`font-inter-tight text-lg font-semibold uppercase mb-1 ${
             theme === "light" ? "text-gray-800" : "text-white"
           } transition-colors duration-300`}
         >
           {title}
         </h4>
         <p
-          className={`${
-            theme === "light" ? "text-gray-600" : "text-neutral-300"
+          className={`font-jetbrains-mono ${
+            theme === "light" ? "text-gray-600" : "text-gray-300"
           } text-sm max-w-[10rem] transition-colors duration-300`}
         >
           {description}
@@ -245,32 +233,37 @@ export const HoveredLink = ({ children, ...rest }: any) => {
   return (
     <Link
       {...rest}
-      className={`${
+      className={`font-jetbrains-mono ${
         theme === "light"
           ? "text-gray-800 hover:text-gray-600"
           : "text-white hover:text-white/70"
-      } transition-colors duration-300`}
+      } transition-colors duration-300 text-sm`}
     >
       {children}
     </Link>
   );
 };
 
-export const NavbarMenu = ({ title = "Portfolio" }: { title?: string }) => {
-  // Add title prop
+export const NavbarMenu = ({
+  title = "Portfolio",
+  alwaysExpanded = false,
+}: {
+  title?: string;
+  alwaysExpanded?: boolean;
+}) => {
   const [active, setActive] = React.useState<string | null>(null);
 
   return (
     <Menu setActive={setActive} title={title}>
-      <div className="flex items-center space-x-1 xs:space-x-2 sm:space-x-4">
+      <div className="flex items-center space-x-2 sm:space-x-4">
         <MenuItem
           setActive={setActive}
           active={active}
           item="About"
           href="/#about"
-          icon={<User size={18} />}
+          icon={<User size={16} />}
         >
-          <div className="flex flex-col space-y-4 p-2">
+          <div className="flex flex-col space-y-3 p-1">
             <HoveredLink href="/#about">My Background</HoveredLink>
             <HoveredLink href="/#tech">Skills</HoveredLink>
             <HoveredLink href="/#skills">Experience</HoveredLink>
@@ -282,12 +275,10 @@ export const NavbarMenu = ({ title = "Portfolio" }: { title?: string }) => {
           active={active}
           item="Projects"
           href="/#projects"
-          icon={<Code size={18} />}
+          icon={<Code size={16} />}
         >
-          <div className="flex flex-col space-y-4 p-2 min-w-[200px]">
+          <div className="flex flex-col space-y-3 p-1">
             <HoveredLink href="/projects">More Projects</HoveredLink>
-          </div>
-          <div className="flex flex-col space-y-4 p-2 min-w-[200px]">
             <HoveredLink href="/certificates">Certificates</HoveredLink>
           </div>
         </MenuItem>
@@ -297,11 +288,11 @@ export const NavbarMenu = ({ title = "Portfolio" }: { title?: string }) => {
           active={active}
           item="Contact"
           href="/#contact"
-          icon={<Mail size={18} />}
-          badge={<ThumbsUp size={13} />}
+          icon={<Mail size={16} />}
+          badge={<ThumbsUp size={11} />}
           badgeColor="bg-green-500"
         >
-          <div className="flex flex-col space-y-4 p-2">
+          <div className="flex flex-col space-y-3 p-1">
             <HoveredLink href="#contact">Get in Touch</HoveredLink>
             <HoveredLink
               href="https://www.facebook.com/kirby.cope.37"
@@ -320,11 +311,11 @@ export const NavbarMenu = ({ title = "Portfolio" }: { title?: string }) => {
           active={active}
           item="Blog"
           href="https://blog.kirbycope.com/"
-          icon={<BookOpen size={18} />}
+          icon={<BookOpen size={16} />}
           target="_blank"
-          badge={<Construction size={13} />}
+          badge={<Construction size={11} />}
           badgeColor="bg-yellow-500"
-          badgeTooltip="Undder Construction"
+          badgeTooltip="Under Construction"
         />
       </div>
     </Menu>

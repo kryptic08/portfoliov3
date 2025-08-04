@@ -1,31 +1,30 @@
 import { useState, FormEvent, useEffect } from "react";
 import { useRouter } from "next/router";
-import ProjectEditor from "@/components/admin/ProjectEditor";
-import { supabase } from "@/data/projects";
-import { AUTH_CREDENTIALS } from "@/lib/constants";
-import { JetBrains_Mono } from "next/font/google";
 import { motion } from "framer-motion";
-import PageTransition from "@/components/page-transition";
-import LoadingScreen from "@/components/LoadingScreen";
-import { NavbarMenu } from "@/components/ui/navbar-menu";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Settings,
   ShieldCheck,
-  Edit,
+  Settings,
   Plus,
-  List,
-  Info,
-  HelpCircle,
   Pencil,
   LayoutGrid,
   Terminal,
+  HelpCircle,
+  Edit,
   MessageSquare,
   AlertTriangle,
+  Info,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { JetBrains_Mono } from "next/font/google";
+import { AUTH_CREDENTIALS } from "@/lib/constants";
 import { GlowingButton } from "@/components/ui/glowing-button";
+import PageTransition from "@/components/page-transition";
+import LoadingScreen from "@/components/LoadingScreen";
+import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
+import { RadialMenu } from "@/components/ui/radial-menu";
+import { cn } from "@/lib/utils";
+import ProjectEditor from "@/components/admin/ProjectEditor";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -40,6 +39,8 @@ export default function AdminProjectsPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [navbarVisible, setNavbarVisible] = useState(false);
+  const [isRadialMenuOpen, setIsRadialMenuOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -86,6 +87,33 @@ export default function AdminProjectsPage() {
     checkAuth();
   }, []);
 
+  // Handle window resize to determine if desktop
+  useEffect(() => {
+    const handleResize = () => {
+      setIsDesktop(window.innerWidth >= 768);
+    };
+
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // ESC key listener for desktop radial menu only
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isDesktop) {
+        setIsRadialMenuOpen(!isRadialMenuOpen);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isRadialMenuOpen, isDesktop]);
+
+  const handleMenuToggle = () => {
+    setIsRadialMenuOpen(!isRadialMenuOpen);
+  };
+
   if (loading) {
     return <LoadingScreen />;
   }
@@ -95,22 +123,27 @@ export default function AdminProjectsPage() {
       <div
         className={`${jetbrains.className} relative min-h-screen w-full bg-gray-950 flex flex-col scrollbar-hide overflow-x-hidden`}
       >
+        {/* Sticky Navbar - moved to bottom */}
+        <motion.div
+          className="sticky bottom-4 left-4 right-4 z-[190] flex justify-center px-4"
+          initial={{ y: 100, opacity: 0 }}
+          animate={{
+            y: navbarVisible ? 0 : 100,
+            opacity: navbarVisible ? 1 : 0,
+          }}
+          transition={{
+            duration: 0.5,
+            ease: [0.25, 0.46, 0.45, 0.94],
+          }}
+        >
+          <NavbarMenuGlass title="Portfolio" onMenuToggle={handleMenuToggle} />
+        </motion.div>
+
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(15,23,42,0)_0%,rgba(15,23,42,.8)_100%)]"></div>
         <div className="absolute top-0 left-0 w-full h-full bg-[url('/grid-pattern.svg')] bg-repeat opacity-[0.03] pointer-events-none"></div>
 
-        {navbarVisible && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="relative z-10"
-          >
-            <NavbarMenu />
-          </motion.div>
-        )}
-
         <PageTransition>
-          <div className="relative container mx-auto px-4 pt-28 pb-20 z-10">
+          <div className="relative container mx-auto px-4 pt-16 pb-28 z-10">
             <div className="mb-8 flex justify-between items-center">
               <Link href="/projects">
                 <GlowingButton
@@ -208,30 +241,46 @@ export default function AdminProjectsPage() {
             </motion.div>
           </div>
         </PageTransition>
+
+        {/* Radial Menu */}
+        <RadialMenu
+          isOpen={isRadialMenuOpen}
+          onClose={() => setIsRadialMenuOpen(false)}
+          isMobile={!isDesktop}
+        />
       </div>
     );
   }
 
   return (
-    <div
-      className={`${jetbrains.className} relative min-h-screen w-full bg-gray-950 flex flex-col scrollbar-hide overflow-x-hidden`}
-    >
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(15,23,42,0)_0%,rgba(15,23,42,.8)_100%)]"></div>
-      <div className="absolute top-0 left-0 w-full h-full bg-[url('/grid-pattern.svg')] bg-repeat opacity-[0.03] pointer-events-none"></div>
-
+    <>
+      {/* Fixed navbar outside main content - always visible with highest z-index */}
       {navbarVisible && (
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="relative z-10"
+        <div
+          className="fixed top-4 left-4 right-4 z-[9999] flex justify-center pointer-events-none"
+          style={{
+            position: "fixed",
+            willChange: "auto",
+            transform: "translateZ(0)", // Force hardware acceleration and new stacking context
+            backfaceVisibility: "hidden", // Ensure stability
+          }}
         >
-          <NavbarMenu />
-        </motion.div>
+          <div className="pointer-events-auto">
+            <NavbarMenuGlass
+              title="Admin Panel"
+              onMenuToggle={handleMenuToggle}
+            />
+          </div>
+        </div>
       )}
 
-      <PageTransition>
-        <div className="relative container mx-auto px-4 pt-28 pb-16 z-10">
+      <div
+        className={`${jetbrains.className} relative min-h-screen w-full bg-gray-950 flex flex-col scrollbar-hide overflow-x-hidden`}
+      >
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(15,23,42,0)_0%,rgba(15,23,42,.8)_100%)]"></div>
+        <div className="absolute top-0 left-0 w-full h-full bg-[url('/grid-pattern.svg')] bg-repeat opacity-[0.03] pointer-events-none"></div>
+
+        <div className="relative container mx-auto px-4 pt-16 pb-28 z-10">
           <div className="mb-8 space-y-2">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
@@ -449,7 +498,14 @@ export default function AdminProjectsPage() {
             </div>
           </motion.div>
         </div>
-      </PageTransition>
-    </div>
+
+        {/* Radial Menu */}
+        <RadialMenu
+          isOpen={isRadialMenuOpen}
+          onClose={() => setIsRadialMenuOpen(false)}
+          isMobile={!isDesktop}
+        />
+      </div>
+    </>
   );
 }

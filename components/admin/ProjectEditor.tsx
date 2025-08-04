@@ -20,7 +20,6 @@ import {
   Image as ImageIcon,
   FileVideo,
   GithubIcon,
-  ExternalLink,
   AlertCircle,
   Tag,
   Package,

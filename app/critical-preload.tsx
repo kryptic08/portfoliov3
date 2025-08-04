@@ -15,29 +15,13 @@ export function CriticalPreload() {
               const criticalAssets = [
                 '/BG.png', 
                 '/fonts/jetbrains-mono.woff2',
-                '/_next/static/chunks/components_Hello.js',
-                '/_next/static/chunks/components_Lanyard_Lanyard.js'
+                '/_next/static/chunks/app/components/Hello.js'
               ];
-              
-              // Preload Lanyard immediately
-              const lanyardPreload = document.createElement('link');
-              lanyardPreload.rel = 'preload';
-              lanyardPreload.as = 'script';
-              lanyardPreload.href = '/_next/static/chunks/components_Lanyard_Lanyard.js';
-              lanyardPreload.fetchPriority = 'high';
-              document.head.appendChild(lanyardPreload);
-
-              // Connection speed detection
-              const connectionType = navigator.connection ? 
-                navigator.connection.effectiveType : '4g';
-              const isSlowConnection = connectionType === '2g' || connectionType === 'slow-2g';
               
               // Start loading components asap
               setTimeout(() => {
                 try {
-                  // Start importing the Lanyard component immediately
-                  import('../components/Lanyard/Lanyard');
-                  import('../components/Hello');
+                  import('@/components/Hello');
                 } catch (e) {
                   console.warn('Early component import failed:', e);
                 }

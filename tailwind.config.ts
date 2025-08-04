@@ -92,6 +92,9 @@ const config = {
   			],
   			'jetbrains-mono': [
   				'var(--font-jetbrains-mono)'
+  			],
+  			'inter-tight': [
+  				'var(--font-inter-tight)'
   			]
   		},
   		borderRadius: {

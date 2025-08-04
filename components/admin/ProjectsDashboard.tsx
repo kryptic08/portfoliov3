@@ -15,11 +15,8 @@ import {
   exportProjectsAsJson,
   importProjectsFromJson,
 } from "@/lib/clientStorage";
-import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/context/ThemeProvider";
-
-// ... existing code ...
 
 export default function ProjectsDashboard() {
   const { theme } = useTheme();

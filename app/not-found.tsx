@@ -6,7 +6,8 @@ import { GlowingButton } from "@/components/ui/glowing-button";
 import { Home } from "lucide-react";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import Image from "next/image";
-import PageTransition from "@/components/page-transition";
+// Remove PageTransition import - 404 pages don't need transitions
+// import PageTransition from "@/components/page-transition";
 import { JetBrains_Mono } from "next/font/google";
 import { useTheme } from "@/context/ThemeProvider";
 
@@ -22,12 +23,14 @@ export default function NotFound() {
   // Set page title
   useEffect(() => {
     document.title = "404 - Page Not Found";
+    // Show content immediately for 404 pages
+    setContentVisible(true);
   }, []);
 
-  // Handle transition completion
-  const handleTransitionComplete = () => {
-    setContentVisible(true);
-  };
+  // Remove transition logic since 404 doesn't need it
+  // const handleTransitionComplete = () => {
+  //   setContentVisible(true);
+  // };
 
   // Shaking animation variants
   const shakeAnimation = {
@@ -68,7 +71,8 @@ export default function NotFound() {
 
   return (
     <div className={`${jetbrains.className} container`}>
-      <PageTransition onComplete={handleTransitionComplete} />
+      {/* Remove PageTransition component */}
+      {/* <PageTransition onComplete={handleTransitionComplete} /> */}
 
       <div
         className={`flex flex-col lg:flex-row justify-center items-center min-h-screen p-5 gap-8 lg:gap-12 transition-opacity duration-500 ${

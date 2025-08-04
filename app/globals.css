@@ -121,6 +121,14 @@ body::-webkit-scrollbar {
     transition: background-color 0.3s ease, color 0.3s ease;
   }
   
+  /* Intro animation specific styles */
+  body.intro-active {
+    overflow: hidden !important;
+    height: 100vh !important;
+    position: fixed !important;
+    width: 100% !important;
+  }
+  
   button {
     @apply active:outline-none;
   }
@@ -229,5 +237,17 @@ body::-webkit-scrollbar {
 
   .light-mode-border {
     @apply border-gray-200 dark:border-gray-800;
+  }
+
+  /* Additional utility for intro state */
+  .intro-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: inherit;
+    z-index: 9998;
+    pointer-events: none;
   }
 }

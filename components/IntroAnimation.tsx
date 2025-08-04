@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { JetBrains_Mono } from "next/font/google";
-import PageTransition from "./page-transition";
 import { useTheme } from "@/context/ThemeProvider";
+import LoadingScreen from "./LoadingScreen";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -11,11 +11,15 @@ const jetbrains = JetBrains_Mono({
 
 interface IntroAnimationProps {
   onComplete: () => void;
+  onSeventyFivePercent: () => void;
 }
 
 const greetings = ["Hello", "Kumusta", "Bonjour", "Hola"];
 
-const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
+const IntroAnimation: React.FC<IntroAnimationProps> = ({
+  onComplete,
+  onSeventyFivePercent,
+}) => {
   const { theme } = useTheme();
   const [currentGreeting, setCurrentGreeting] = useState(0);
   const [showCurtain, setShowCurtain] = useState(false);
@@ -24,35 +28,60 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
   const [isReady, setIsReady] = useState(false);
   const [criticalAssetsReady, setCriticalAssetsReady] = useState(false);
   const [shouldDisplayIntro, setShouldDisplayIntro] = useState(false);
-  const [usePageTransition, setUsePageTransition] = useState(false);
+  const [showLoadingScreen, setShowLoadingScreen] = useState(false);
 
-  // Check if intro should be displayed (only on first site visit or refresh)
+  // Improved reload detection - only show on actual site reload/refresh
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    // Create a new function to handle the detection of page refresh
-    const detectPageRefresh = () => {
-      // Get navigation type from performance API
+    const detectSiteReload = () => {
+      // Multiple detection methods for better reliability
       const navigation = performance?.getEntriesByType?.(
         "navigation"
       )?.[0] as any;
 
-      // If it's a reload/refresh OR if we don't have the API (fallback to sessionStorage)
-      const isPageRefresh = navigation?.type === "reload";
-      const hasSeenIntro = sessionStorage.getItem("hasSeenIntro") === "true";
+      // Check if it's a reload type navigation
+      const isReload = navigation?.type === "reload";
 
-      if (isPageRefresh || !hasSeenIntro) {
-        // Show intro on refresh or first visit
+      // Check if page was accessed directly (not from navigation)
+      const isDirectAccess =
+        !document.referrer ||
+        new URL(document.referrer).origin !== window.location.origin;
+
+      // Check session storage flag
+      const hasSeenIntroThisSession =
+        sessionStorage.getItem("introShownThisSession") === "true";
+
+      // Only show intro if:
+      // 1. It's a reload OR direct access to the homepage
+      // 2. AND we haven't shown the intro this session
+      // 3. AND we're on the homepage
+      const isHomePage =
+        window.location.pathname === "/" ||
+        window.location.pathname === "/index";
+
+      if (
+        (isReload || (isDirectAccess && isHomePage)) &&
+        !hasSeenIntroThisSession
+      ) {
+        console.log("Showing intro animation - site reload detected");
         setShouldDisplayIntro(true);
-        sessionStorage.setItem("hasSeenIntro", "true");
+        setShowLoadingScreen(true); // Show loading screen first
+        // Mark that we've shown the intro this session
+        sessionStorage.setItem("introShownThisSession", "true");
       } else {
-        // Use page transition for navigation between pages
-        setUsePageTransition(true);
+        console.log("Navigation detected - skipping intro animation");
+        // Immediately complete without showing any animation
+        setTimeout(() => {
+          onComplete();
+        }, 100);
       }
     };
 
-    detectPageRefresh();
-  }, []);
+    // Small delay to ensure all navigation detection is ready
+    const timer = setTimeout(detectSiteReload, 50);
+    return () => clearTimeout(timer);
+  }, [onComplete]);
 
   // Wait for critical assets with a much shorter timeout
   useEffect(() => {
@@ -60,12 +89,14 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
 
     // If assets already loaded, start immediately
     if (window.criticalAssetsLoaded) {
+      setShowLoadingScreen(false); // Hide loading screen
       setCriticalAssetsReady(true);
       return;
     }
 
     const handleAssetsLoaded = () => {
       console.log("Critical assets loaded event received in IntroAnimation");
+      setShowLoadingScreen(false); // Hide loading screen
       setCriticalAssetsReady(true);
     };
 
@@ -74,6 +105,7 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
     // Very short fallback - only wait 800ms at most
     const timeout = setTimeout(() => {
       console.log("Animation timeout reached, starting anyway");
+      setShowLoadingScreen(false); // Hide loading screen
       setCriticalAssetsReady(true);
     }, 800);
 
@@ -124,22 +156,49 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
   useEffect(() => {
     if (showCurtain && !exitAnimation && shouldDisplayIntro) {
       const timer = setTimeout(() => {
+        onSeventyFivePercent(); // Notify parent that animation is at 75%
         setExitAnimation(true);
       }, 500); // Even faster show period - reduced from 600ms to 500ms
       return () => clearTimeout(timer);
     }
-  }, [showCurtain, exitAnimation, shouldDisplayIntro]);
+  }, [showCurtain, exitAnimation, shouldDisplayIntro, onSeventyFivePercent]);
 
   // FASTER completion timing
   useEffect(() => {
     if (exitAnimation && !curtainComplete) {
       const timer = setTimeout(() => {
         setCurtainComplete(true);
+        // Ensure page is at top before completing and unlock scroll
+        window.scrollTo(0, 0);
+        document.body.style.overflow = "";
+        document.body.style.height = "";
+        document.documentElement.style.overflow = "";
         onComplete(); // Notify parent component that intro is complete
       }, 700); // Faster exit - reduced from 800ms to 700ms
       return () => clearTimeout(timer);
     }
   }, [exitAnimation, curtainComplete, onComplete]);
+
+  // Lock scroll during intro animation
+  useEffect(() => {
+    if (shouldDisplayIntro && !curtainComplete) {
+      // Lock body scroll
+      document.body.style.overflow = "hidden";
+      document.body.style.height = "100vh";
+      document.documentElement.style.overflow = "hidden";
+
+      // Ensure we're at the top
+      window.scrollTo(0, 0);
+
+      return () => {
+        // Unlock scroll when intro completes
+        document.body.style.overflow = "";
+        document.body.style.height = "";
+        document.documentElement.style.overflow = "";
+        window.scrollTo(0, 0); // Ensure we're still at top when unlocking
+      };
+    }
+  }, [shouldDisplayIntro, curtainComplete]);
 
   // FASTER text animation transitions
   const textVariants = {
@@ -206,9 +265,9 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
   const numberOfStripes = 5;
   const stripes = Array.from({ length: numberOfStripes });
 
-  // If we should use page transition instead of intro
-  if (usePageTransition) {
-    return <PageTransition onComplete={onComplete} />;
+  // Show loading screen if we should display intro but assets aren't ready
+  if (shouldDisplayIntro && showLoadingScreen) {
+    return <LoadingScreen />;
   }
 
   // If we shouldn't display the intro or if it's completed, return null
@@ -232,6 +291,15 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({ onComplete }) => {
       } z-[100]`}
       animate={exitAnimation ? { opacity: 0 } : { opacity: 1 }}
       transition={{ duration: 0.4, delay: 0.3 }} // Faster fade - reduced timing
+      style={{
+        // Ensure intro covers everything
+        position: "fixed",
+        top: 0,
+        left: 0,
+        width: "100vw",
+        height: "100vh",
+        zIndex: 9999,
+      }}
     >
       {/* Greeting animations */}
       <AnimatePresence mode="wait">

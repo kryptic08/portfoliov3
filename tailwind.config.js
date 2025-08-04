@@ -117,6 +117,10 @@ module.exports = {
       screens: {
         'xs': '360px',
       },
+      fontFamily: {
+        'inter-tight': ['Inter Tight', 'sans-serif'],
+        'jetbrains-mono': ['JetBrains Mono', 'monospace'],
+      },
     },
   },
   plugins: [],

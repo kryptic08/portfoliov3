@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { Github, ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
@@ -256,4 +255,5 @@ export function ProjectsGrid({ filter = "all" }) {
   );
 }
 
+export default ProjectsGrid;
 export default ProjectsGrid;

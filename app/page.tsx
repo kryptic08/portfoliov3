@@ -1,540 +1,415 @@
 "use client";
-import { useState, useEffect, lazy, Suspense } from "react";
-import Hello, { CopeText } from "@/components/Hello";
+import { useState, useEffect, useRef } from "react";
+import { useTheme } from "@/context/ThemeProvider";
+import { useLottie } from "@/context/LottieProvider";
+import { useSound } from "@/hooks/useSound";
+import { useNavigation } from "@/context/NavigationProvider";
+import { usePathname } from "next/navigation";
 import IntroAnimation from "@/components/IntroAnimation";
-import { NavbarMenu } from "@/components/ui/navbar-menu";
-import { GlowingEffect } from "@/components/ui/glowing-effect";
-import { GlowingButton } from "@/components/ui/glowing-button";
-import { GlassButton } from "@/components/ui";
-import { JetBrains_Mono } from "next/font/google";
-import TechMarquee from "@/components/TechMarquee";
-import {
-  Box,
-  Lock,
-  Search,
-  Settings,
-  Sparkles,
-  MapPin,
-  Cpu,
-  Pin,
-  PenTool,
-  InfoIcon,
-  Github,
-  Linkedin,
-  Mail,
-  ExternalLink,
-  FileCode,
-  Code,
-  Briefcase,
-  ArrowBigUpDash,
-  ArrowBigDownDash,
-  MousePointer2,
-} from "lucide-react";
-import { FiArrowRight } from "react-icons/fi";
+import { motion, AnimatePresence } from "framer-motion";
+import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
 import CircularText from "@/components/CircularText/CircularText";
 import DecryptedText from "@/components/DecryptedText/DecryptedText";
-import ProjectsGrid from "@/components/projects-grid";
-import { getProjects } from "@/data/projects";
-import { featuredProjects } from "@/data/featured-projects";
-import Footer from "@/components/Footer";
-import SkillsCards from "@/components/ui/skills-cards";
 import GlowingEffectDemoSecond from "@/components/GlowingEffectDemoSecond";
-import ImageWithPriority from "@/components/ImageWithPriority";
-import { FeaturedProjectsSection } from "@/components/featured-projects-section";
-import { Project } from "@/components/projects-grid";
-import { useTheme } from "@/context/ThemeProvider";
+import SkillsCards from "@/components/ui/skills-cards";
 import ScrollReveal from "@/components/ScrollReveal";
-import ChatBot from "@/components/Chatbot/ChatBot";
-import SplashCursor from "@/components/SplashCursor";
-import { GlassNotification } from "@/components/GlassNotification";
-
-// Preload Lanyard immediately rather than lazy-loading it
-import Lanyard from "@/components/Lanyard/Lanyard";
-import { motion } from "framer-motion";
+import { JetBrains_Mono } from "next/font/google";
+import Footer from "@/components/Footer";
+import {
+  SkyBackground,
+  SkyForeground,
+} from "@/components/SkyDistortion/SkyDistortion";
+import { RadialMenu } from "@/components/ui/radial-menu";
+import { MusicControls } from "@/components/ui/music-controls";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
   display: "swap",
 });
 
-export default function Home() {
-  const { theme } = useTheme();
-  const [introComplete, setIntroComplete] = useState(false);
-  const [startMainAnimations, setStartMainAnimations] = useState(false);
-  const [startLanyardAnimation, setStartLanyardAnimation] = useState(false);
-  const [contentLoaded, setContentLoaded] = useState(false);
-  const [assetsReady, setAssetsReady] = useState(false);
-  const [startIntro, setStartIntro] = useState(false);
-  const [navbarHeight, setNavbarHeight] = useState(70); // Default height in pixels
-  const [initialProjects, setInitialProjects] = useState<Project[]>([]); // Fix the typing here
-  const [showNotification, setShowNotification] = useState(false);
+import { useScroll, useTransform } from "framer-motion";
+import TextReveal from "@/components/TextReveal";
+import PageTransition from "@/components/page-transition";
 
-  // Check if critical assets are loaded before starting intro
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      if (window.criticalAssetsLoaded) {
-        console.log("Assets already loaded - starting intro");
-        setAssetsReady(true);
-        setStartIntro(true);
-      } else {
-        console.log("Waiting for assets to load before starting intro");
-        const handleAssetsLoaded = () => {
-          console.log("Assets now loaded - starting intro");
-          setAssetsReady(true);
-          setStartIntro(true);
-        };
-        window.addEventListener("criticalAssetsLoaded", handleAssetsLoaded);
-        // Failsafe - start intro after 2s max
-        const timer = setTimeout(() => {
-          console.log("Failsafe: Starting intro after timeout");
-          setAssetsReady(true);
-          setStartIntro(true);
-        }, 2000);
+function ParallaxFallingVideo() {
+  // Read page scroll progress [0..1]
+  const { scrollYProgress } = useScroll();
 
-        return () => {
-          window.removeEventListener(
-            "criticalAssetsLoaded",
-            handleAssetsLoaded
-          );
-          clearTimeout(timer);
-        };
-      }
-    }
-  }, []);
-
-  // Measure navbar height on component mount
-  useEffect(() => {
-    if (typeof window !== "undefined" && introComplete) {
-      const navbar = document.querySelector(".navbar-container");
-      if (navbar) {
-        const height = navbar.getBoundingClientRect().height;
-        setNavbarHeight(height);
-      }
-    }
-  }, [introComplete]);
-
-  // After intro completes, start main animations immediately
-  useEffect(() => {
-    if (introComplete) {
-      // Start main UI animations immediately
-      setStartMainAnimations(true);
-
-      // Start Lanyard animation after a short delay
-      const lanyardTimer = setTimeout(() => {
-        setStartLanyardAnimation(true);
-      }, 400); // Reduced from 800ms for faster display
-
-      return () => {
-        clearTimeout(lanyardTimer);
-      };
-    }
-  }, [introComplete]);
-
-  // Initialize with empty array, then fetch projects
-  useEffect(() => {
-    async function loadInitialProjects() {
-      try {
-        // Fetch featured projects from database instead of using static import
-        const projectData = await getProjects();
-        setInitialProjects(projectData);
-
-        // No need to use the static featuredProjects import
-        // The FeaturedProjectsSection component will fetch directly from the database
-      } catch (error) {
-        console.error("Error loading projects:", error);
-      }
-    }
-
-    loadInitialProjects();
-  }, []);
-
-  // Add notification trigger after intro completes
-  useEffect(() => {
-    if (introComplete) {
-      setShowNotification(true);
-    }
-  }, [introComplete]);
+  // Map scroll progress to a smooth fall distance (px)
+  // Tweaked to feel natural: starts barely moving then accelerates subtly
+  const y = useTransform(
+    scrollYProgress,
+    [0, 0.15, 0.4, 0.8, 1],
+    [0, 20, 120, 260, 360]
+  );
+  const scale = useTransform(scrollYProgress, [0, 1], [1, 0.992]);
 
   return (
-    <main
-      className={`${jetbrains.className} relative min-h-screen w-full ${
-        theme === "light"
-          ? "bg-gray-50 text-purple-900"
-          : "bg-gray-950 text-white"
-      } flex flex-col scrollbar-hide transition-colors duration-300`}
+    <motion.video
+      className="w-[196vw] sm:w-[96vw] md:w-[84vw] lg:w-[960px] max-w-[960px] max-h-[78vh] sm:max-h-[76vh] object-contain rounded-xl"
+      autoPlay
+      loop
+      muted
+      playsInline
+      initial={{ y: -80, opacity: 0, scale: 0.985 }}
+      animate={{ y: 0, opacity: 1, scale: 1 }}
+      transition={{
+        y: { duration: 0.6, ease: [0.22, 0.61, 0.36, 1] },
+        opacity: { duration: 0.45, ease: "easeOut" },
+        scale: { duration: 0.6, ease: "easeOut" },
+      }}
+      style={{ y, scale, willChange: "transform" }}
     >
-      {/* Improved notification position to avoid navbar overlap */}
-      {showNotification && (
-        <GlassNotification
-          text="Drag and hold anywhere to see the magic!"
-          icon={MousePointer2}
-          duration={700}
-          position="top-right"
-          style={{ top: "80px" }} // Position below navbar height
-          onClose={() => setShowNotification(false)}
-        />
-      )}
+      <source src="/lottie-scroll/Solo 3 seconds.webm" type="video/webm" />
+    </motion.video>
+  );
+}
 
-      {/* Only show intro animation when assets are ready */}
-      {startIntro && (
-        <IntroAnimation onComplete={() => setIntroComplete(true)} />
-      )}
+function getAcademicStatus() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth(); // 0-11 (January is 0, August is 7)
 
-      {/* Show skip intro button if assets are loaded but intro isn't complete */}
-      {assetsReady && !introComplete && (
-        <button
-          onClick={() => setIntroComplete(true)}
-          className={`fixed bottom-4 right-4 z-[100] ${
-            theme === "light"
-              ? "bg-gray-200 text-purple-900 hover:bg-gray-300"
-              : "bg-gray-800 text-white hover:bg-gray-700"
-          } px-4 py-2 rounded-md text-sm transition-colors`}
+  // Academic year changes in August.
+  // If it's before August, we consider it the previous academic year.
+  const academicYear = month >= 7 ? year : year - 1;
+
+  // Base year for 3rd year status (Academic Year 2025-2026)
+  const thirdYearStart = 2025;
+
+  if (academicYear < thirdYearStart) {
+    // This case is for before 3rd year, can be adjusted if needed.
+    return "3rd Year";
+  } else if (academicYear === thirdYearStart) {
+    return "3rd Year";
+  } else if (academicYear === thirdYearStart + 1) {
+    return "4th Year";
+  } else {
+    return "Graduate";
+  }
+}
+
+export default function Home() {
+  const { theme } = useTheme();
+  const { play } = useSound();
+  const { setNavigationSource, setShouldTriggerTransition } = useNavigation();
+  const pathname = usePathname();
+  const {
+    setStartLottie,
+    setTheme: setLottieTheme,
+    setIntroComplete,
+    setScrollableHeight,
+  } = useLottie();
+  const [isIntroAnimationFinished, setIsIntroAnimationFinished] =
+    useState(false);
+  const [isRadialMenuOpen, setIsRadialMenuOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(false);
+  const spacerRef = useRef<HTMLDivElement>(null);
+
+  // Handle window resize to determine if desktop
+  useEffect(() => {
+    const handleResize = () => {
+      setIsDesktop(window.innerWidth >= 768);
+    };
+
+    // Set initial value
+    handleResize();
+
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useEffect(() => {
+    setLottieTheme(theme === "dark" ? "dark" : "light");
+  }, [theme, setLottieTheme]);
+
+  useEffect(() => {
+    if (isIntroAnimationFinished && spacerRef.current) {
+      // Ensure the browser has painted before we measure.
+      requestAnimationFrame(() => {
+        if (spacerRef.current) {
+          setScrollableHeight(spacerRef.current.offsetHeight);
+        }
+      });
+    }
+  }, [isIntroAnimationFinished, setScrollableHeight]);
+
+  const handleIntroComplete = () => {
+    // Ensure we're at the top when intro completes
+    window.scrollTo(0, 0);
+    setIsIntroAnimationFinished(true);
+    setIntroComplete(true); // Signal to the context that the intro is complete
+  };
+
+  const handleIntroSeventyFive = () => {
+    setStartLottie(true);
+  };
+
+  // ESC key listener for desktop radial menu only
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isDesktop && isIntroAnimationFinished) {
+        // Set navigation source to modal toggle to prevent transitions and scroll reset
+        setNavigationSource("modal-toggle");
+        setShouldTriggerTransition(false);
+        setIsRadialMenuOpen(!isRadialMenuOpen);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [
+    isRadialMenuOpen,
+    isIntroAnimationFinished,
+    isDesktop,
+    setNavigationSource,
+    setShouldTriggerTransition,
+  ]);
+
+  const handleMenuToggle = () => {
+    // Set navigation source to modal toggle to prevent transitions
+    setNavigationSource("modal-toggle");
+    setShouldTriggerTransition(false);
+    setIsRadialMenuOpen(!isRadialMenuOpen);
+  };
+
+  return (
+    <>
+      {/* Fixed navbar and music controls - centered together */}
+      {isIntroAnimationFinished && (
+        <div
+          className="fixed bottom-4 left-4 right-4 z-[9999] flex justify-center items-center gap-4 pointer-events-none"
+          style={{
+            position: "fixed",
+            willChange: "auto",
+            transform: "translateZ(0)", // Force hardware acceleration and new stacking context
+            backfaceVisibility: "hidden", // Ensure stability
+          }}
         >
-          Skip Intro
-        </button>
+          <div className="pointer-events-auto">
+            <NavbarMenuGlass onMenuToggle={handleMenuToggle} />
+          </div>
+          <div className="pointer-events-auto">
+            <MusicControls />
+          </div>
+        </div>
       )}
 
-      {/* Splash cursor - only show if intro is complete */}
-      {introComplete && <SplashCursor />}
-      {/* Navbar - this stays fixed */}
-      <div
-        className={`fixed top-0 left-0 right-0 w-full py-4 px-5 sm:px-10 z-50 ${
-          theme === "light"
-            ? "bg-gray-50/60 backdrop-blur-md border-b border-gray-200/20"
-            : "bg-gray-950/60 backdrop-blur-md border-b border-gray-800/20"
-        } navbar-container transition-colors duration-300`}
-      >
-        <NavbarMenu title="Portfolio" />
-      </div>
+      <PageTransition>
+        <main className="min-h-screen w-full bg-gray-50 dark:bg-gray-950 transition-colors duration-300 relative">
+          <IntroAnimation
+            onComplete={handleIntroComplete}
+            onSeventyFivePercent={handleIntroSeventyFive}
+          />
 
-      {/* Add padding to prevent content from going under navbar */}
-      <div className="pt-[70px] flex flex-col w-full overflow-hidden scrollbar-hide">
-        {/* Header section with Lanyard - this scrolls out */}
-        <div className="relative h-[100vh] w-full overflow-hidden scrollbar-hide">
-          <div className="relative h-full w-full scrollbar-hide">
-            {/* Background Image Layer */}
-            <div
-              className="absolute inset-0 pointer-events-none select-none z-0 background-image-layer"
-              style={{
-                backgroundImage: "url('/BG.png')",
-                backgroundPosition: "center bottom",
-                backgroundSize: "120% auto",
-                backgroundRepeat: "no-repeat",
-                opacity: theme === "light" ? 0.3 : 0.5,
-              }}
-              aria-hidden="true"
-            />
-            {/* Create stacking contexts with explicit z-indices */}
-            <div className="relative w-full h-full overflow-hidden">
-              <div
-                id="home"
-                className="absolute inset-0 z-[5] pointer-events-none h-full"
-              >
-                <Hello shouldAnimate={startMainAnimations} />
-              </div>
-
-              {/* Always load Lanyard component upfront, just control animation */}
-              <Lanyard
-                shouldAnimate={startLanyardAnimation}
-                navbarHeight={navbarHeight}
-              />
-
-              {/* Centered glass container with text and button - improved responsive positioning */}
+          <AnimatePresence>
+            {isIntroAnimationFinished && (
               <motion.div
-                className="absolute 
-                  top-[45%] left-[10%] 
-                  transform 
-                  -translate-x-1/2 translate-y-[40%]
-                  z-[45] pointer-events-auto
-                  w-auto max-w-[45%] sm:max-w-md
-                  scale-30 sm:scale-100"
-                initial={{ opacity: 0, y: 20 }}
-                animate={
-                  startMainAnimations
-                    ? { opacity: 1, y: 0 }
-                    : { opacity: 0, y: 20 }
-                }
-                transition={{ delay: 1.4, duration: 0.5 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.5 }}
               >
-                <div
-                  className={`relative overflow-hidden backdrop-blur-md ${
-                    theme === "light" ? "bg-purple-800/30" : "bg-black/10"
-                  } rounded-tr-2xl rounded-br-2xl rounded-bl-2xl 
-                  p-1.5 sm:p-5 
-                  border ${
-                    theme === "light"
-                      ? "border-purple-300/40"
-                      : "border-white/10"
-                  } shadow-xl 
-                  scale-[0.55] sm:scale-100 origin-top-left`}
-                >
-                  {/* Shine effect */}
-                  <div className="absolute -inset-1 bg-gradient-to-r from-transparent via-white/30 to-transparent skew-x-[15deg] animate-shine opacity-95" />
+                {/* Hero section with Sky background and centered webm */}
+                <div className="relative w-full min-h-screen overflow-hidden z-0">
+                  {/* Sky background layer */}
+                  <SkyBackground className="z-[1]" distortion={true} />
 
-                  <div className="relative z-10">
-                    <h3 className="text-left text-white text-xs sm:text-lg mb-1 sm:mb-3 font-semibold">
-                      Yo! What's up?
-                    </h3>
-                    <p className="text-left text-white/80 text-[0.6rem] sm:text-sm mb-1 sm:mb-4">
-                      Let's work together! I'm always open to new opportunities!
-                    </p>
-                    <div className="flex justify-left">
-                      <GlassButton
-                        text="Let's work!"
-                        endIcon={ArrowBigDownDash}
-                        iconPosition="end"
-                        variant="accent"
-                        size="sm"
-                        onClick={() => {
-                          const contactSection =
-                            document.getElementById("contact");
-                          if (contactSection) {
-                            contactSection.scrollIntoView({
-                              behavior: "smooth",
-                            });
-                          }
-                        }}
+                  {/* Centered looping webm with scroll-linked parallax fall into the foreground */}
+                  <div className="relative z-[50] flex items-center justify-center w-full h-full px-3 sm:px-6">
+                    {/* Sticky wrapper keeps the video pinned while the page scrolls */}
+                    <motion.div
+                      className="w-full flex justify-center fixed top-[16vh] sm:top-[16vh] md:top-[18vh] lg:top-[20vh] px-3 sm:px-6"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.4, ease: "easeOut" }}
+                    >
+                      {/* Use scrollYProgress to map scroll to translateY for smooth, non-jittery parallax */}
+                      <ParallaxFallingVideo />
+                    </motion.div>
+                  </div>
+
+                  {/* Sky foreground layer */}
+                  <SkyForeground className="z-[99]" distortion={true} />
+
+                  <div className="fixed top-1/2 right-2 lg:right-20 sm:right-5 md:right-6 -translate-y-1/2 z-[60] scale-90 sm:scale-100">
+                    <ScrollReveal variant="scale" delay={0.2}>
+                      <CircularText
+                        className="font-jetbrains-mono z-[50]"
+                        text="Scroll Down For More -"
+                        spinDuration={30}
                       />
-                    </div>
+                    </ScrollReveal>
+                  </div>
+
+                  {/* "PORTFOLIO" text positioned on top left */}
+                  <div className="absolute top-5 left-0 z-[100] p-4 sm:p-8 lg:p-10">
+                    <TextReveal
+                      key={`portfolio-${pathname}`}
+                      delay={0.3}
+                      duration={1.0}
+                    >
+                      <h1 className="font-inter-tight font-semibold text-left xs:text-center text-6xl sm:text-8xl lg:text-[120px] text-white drop-shadow-lg">
+                        PORTFOLIO
+                      </h1>
+                      <p className="font-inter-tight font-semibold text-lg sm:text-md lg:text-2md text-white drop-shadow-lg xs:text-center xs:text-[40px] lg:text-[20px] lg:text-right">
+                        <span className="italic xs:text-[15px] lg:text-[20px]">
+                          V3, Redesigned.
+                        </span>{" "}
+                        <br className="hidden xs:block lg:hidden" />
+                        <span>
+                          <span>
+                            {" "}
+                            <span className="">CS {getAcademicStatus()}</span>
+                          </span>
+                          {"  "}
+                          Falling to the
+                          <span className="font-inter-tight font-extrabold italic">
+                            {" "}
+                            AI World
+                          </span>
+                        </span>
+                      </p>
+                    </TextReveal>
+                  </div>
+                  <div className="absolute bottom-[10vh] right-10 z-[100] p-4 sm:p-8 lg:p-10">
+                    <TextReveal
+                      key={`kirby-${pathname}`}
+                      threshold="top 100%"
+                      delay={0.3}
+                      duration={1.0}
+                    >
+                      <h1 className="font-inter-tight font-semibold text-6xl sm:text-8xl lg:text-[80px] text-white drop-shadow-lg">
+                        KIRBY COPE
+                      </h1>
+                      <p className="font-inter-tight font-semibold text-s sm:text-md lg:text-2md text-white drop-shadow-lg">
+                        Trying to not get replaced by AI — just press tab to add
+                        more text
+                      </p>
+                    </TextReveal>
                   </div>
                 </div>
-              </motion.div>
 
-              <div className="absolute inset-0 z-[30] pointer-events-none">
-                <CopeText shouldAnimate={startMainAnimations} />
-              </div>
-
-              {/* Add CircularText here - Updated positioning for better mobile experience */}
-              <div
-                className={`absolute top-1/2 right-4 z-[40] flex items-end justify-end pointer-events-auto 
-                        sm:top-1/4 sm:right-20 
-                        md:top-1/4 md:right-24
-                        lg:top-1/4 lg:right-28
-                        scale-75 sm:scale-90 md:scale-100
-                        transition-transform duration-300 hover:scale-110 hover:rotate-12
-                        ${
-                          startMainAnimations ? "opacity-100" : "opacity-0"
-                        } transition-opacity duration-500`}
-              >
-                <CircularText text="KIRBYCOPE * PORTFOLIO " />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Visual connector between sections - increased height for smoother transition */}
-        <div
-          className={`h-48 ${
-            theme === "light"
-              ? "bg-gradient-to-b from-gray-50 to-gray-50/50"
-              : "bg-gradient-to-b from-gray-950 to-gray-950/50"
-          } relative w-full transition-colors duration-300`}
-        >
-          {" "}
-          <div
-            id="about"
-            className={`absolute inset-x-0 top-0 h-px ${
-              theme === "light"
-                ? "bg-gradient-to-r from-transparent via-gray-300/20 to-transparent"
-                : "bg-gradient-to-r from-transparent via-gray-400/20 to-transparent"
-            }`}
-          ></div>
-        </div>
-
-        {/* About Me section - now properly structured with ID */}
-        <section
-          className={`w-full ${
-            theme === "light" ? "bg-gray-50/30" : "bg-gray-950/30"
-          } backdrop-blur-sm min-h-screen transition-colors duration-300`}
-        >
-          {/* Section header with separator line */}
-          <ScrollReveal variant="slideUp" duration={0.7}>
-            <div className="w-full text-center mb-16 pt-12">
-              {/* Themed separator line above section heading - thinner but full width */}
-              <div
-                className={`w-full h-[1px] mb-8 ${
-                  theme === "light"
-                    ? "bg-gradient-to-r from-purple-200/20 via-purple-400/50 to-purple-200/20"
-                    : "bg-gradient-to-r from-gray-700/20 via-gray-500/50 to-gray-700/20"
-                } transition-colors duration-300`}
-              />
-              <h1
-                className={`text-3xl md:text-4xl font-bold ${
-                  theme === "light" ? "text-purple-900" : "text-white"
-                } flex items-center justify-center gap-2 transition-colors duration-300`}
-              >
-                About Me
-                <InfoIcon className="h-6 w-6 md:h-7 md:w-7" />
-              </h1>
-            </div>
-          </ScrollReveal>
-
-          <div className="max-w-5xl mx-auto px-5 sm:px-10">
-            <ScrollReveal variant="fadeIn" delay={0.2}>
-              <DecryptedText
-                text="Hello My Name is Kirby Cope I am currently a 2nd Year Computer Science Student, I am proficient both in design, animation, and has a deep/intermidiate understanding about coding, eagerly learning more every day and always updated to latest tech news"
-                speed={10}
-                maxIterations={45}
-                sequential={true}
-                revealDirection="start"
-                className={`${
-                  theme === "light" ? "text-purple-900" : "text-white"
-                } text-4xl md:text-5xl lg:text-6xl font-bold transition-colors duration-300`}
-                encryptedClassName={`${
-                  theme === "light" ? "text-purple-400" : "text-gray-500"
-                }`}
-                parentClassName="text-center mb-20"
-                showImageOnHover={true}
-                imageUrl="/b1.png"
-                textSize="1em"
-                hoverMedia={[
-                  {
-                    word: "design",
-                    media: "/overall-champs.png",
-                    type: "image",
-                    alt: "Design work",
-                  },
-                  {
-                    word: "animation",
-                    media: "/wallpaper-parie.mp4",
-                    type: "video",
-                  },
-                  {
-                    word: "coding",
-                    media: "/TIT.png",
-                    type: "image",
-                    alt: "Code example",
-                  },
-                ]}
-              />
-            </ScrollReveal>
-
-            <div className="relative w-full py-20">
-              <ScrollReveal variant="scale" threshold={0.2}>
-                {/* GlowingEffectDemoSecond component */}
-                <GlowingEffectDemoSecond />
-              </ScrollReveal>
-              {/* Remove the divider line below GlowingEffectDemoSecond */}
-            </div>
-
-            <div id="tech" className="relative w-full py-20">
-              {/* Skills section with heading */}
-              <ScrollReveal variant="slideUp">
-                <div className="w-full text-center mb-14">
-                  {/* Make the divider line thinner but full width */}
-                  <div
-                    className={`w-full h-[1px] mb-8 ${
-                      theme === "light"
-                        ? "bg-gradient-to-r from-purple-200/20 via-purple-400/50 to-purple-200/20"
-                        : "bg-gradient-to-r from-gray-700/20 via-gray-500/50 to-gray-700/20"
-                    } transition-colors duration-300`}
+                {/* Transition cloud image between hero and about sections */}
+                <div className="absolute top-[49vh] left-0 w-full h-[100vh] z-[150]">
+                  <img
+                    className="w-full h-full object-cover"
+                    src="/Sky/Transi.png"
+                    alt="transition cloud"
                   />
-                  <h1
-                    className={`text-3xl md:text-4xl font-bold ${
-                      theme === "light" ? "text-purple-900" : "text-white"
-                    } flex items-center justify-center gap-2 transition-colors duration-300`}
+                </div>
+
+                {/* Fixed scroll indicator (right-center) */}
+
+                {/* About wrapper elevated above hero */}
+                <div className="relative top-[25vh] bg-gray-950 z-[90]">
+                  <section
+                    id="about"
+                    className={`w-full ${
+                      theme === "light" ? "bg-gray-100" : "bg-gray-950"
+                    } transition-colors duration-300`}
                   >
-                    My Skills
-                    <Cpu className="h-6 w-6 md:h-7 md:w-7" />
-                  </h1>
+                    <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 py-16 md:py-24 relative z-90">
+                      <ScrollReveal variant="slideUp" duration={0.4}>
+                        <div className="w-full text-center mb-10 md:mb-14 pt-4 md:pt-10">
+                          <div
+                            className={`w-full h-px mb-6 md:mb-8 bg-gradient-to-r ${
+                              theme === "light"
+                                ? "from-gray-300/20 via-gray-500/50 to-gray-300/20"
+                                : "from-gray-700/20 via-gray-500/50 to-gray-700/20"
+                            } transition-colors duration-300`}
+                          />
+                          <h1
+                            className={`font-inter-tight lg:text-[105px] xs:text-[20px]  font-semibold uppercase ${
+                              theme === "light" ? "text-gray-800" : "text-white"
+                            } flex items-center justify-center gap-2 transition-colors duration-300 tracking-wide`}
+                          >
+                            ABOUT ME
+                          </h1>
+                        </div>
+                      </ScrollReveal>
+
+                      <div className="max-w-5xl mx-auto px-2 sm:px-6 md:px-10">
+                        <ScrollReveal variant="fadeIn" delay={0.2}>
+                          <DecryptedText
+                            text="Hello, I'm Kirby Cope. A passionate developer and designer creating beautiful and functional web experiences. I specialize in coding, design, and animation."
+                            speed={10}
+                            maxIterations={45}
+                            sequential={true}
+                            revealDirection="start"
+                            className="font-jetbrains-mono text-gray-900 dark:text-white text-3xl md:text-5xl lg:text-6xl font-bold transition-colors duration-300"
+                            encryptedClassName="text-gray-500"
+                            parentClassName="text-center mb-12 md:mb-20 max-w-[92vw] mx-auto sm:max-w-none"
+                            textSize="1em"
+                          />
+                        </ScrollReveal>
+
+                        <div className="relative w-full py-10 md:py-18">
+                          <ScrollReveal variant="scale" threshold={0.2}>
+                            <GlowingEffectDemoSecond />
+                          </ScrollReveal>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section
+                    id="skills-section"
+                    className={`w-full ${
+                      theme === "light" ? "bg-gray-100" : "bg-gray-950"
+                    } transition-colors duration-300`}
+                  >
+                    <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 py-16 md:py-24">
+                      <ScrollReveal variant="slideUp">
+                        <div className="w-full text-center mb-10 md:mb-14">
+                          <div
+                            className={`w-full h-px mb-6 md:mb-8 bg-gradient-to-r ${
+                              theme === "light"
+                                ? "from-gray-300/20 via-gray-500/50 to-gray-300/20"
+                                : "from-gray-700/20 via-gray-500/50 to-gray-700/20"
+                            } transition-colors duration-300`}
+                          />
+                          <h1
+                            className={`font-inter-tight text-2xl sm:text-3xl md:text-4xl font-semibold uppercase ${
+                              theme === "light" ? "text-gray-800" : "text-white"
+                            } flex items-center justify-center gap-2 transition-colors duration-300 tracking-wide`}
+                          >
+                            MY SKILLS
+                          </h1>
+                        </div>
+                      </ScrollReveal>
+
+                      <ScrollReveal
+                        variant="slideUp"
+                        delay={0.5}
+                        threshold={0.15}
+                      >
+                        <div id="skills" className="mt-8 md:mt-12">
+                          <SkillsCards />
+                        </div>
+                      </ScrollReveal>
+                    </div>
+                  </section>
                 </div>
-              </ScrollReveal>
 
-              {/* Tech Marquee - Insert before SkillsCards */}
-              <ScrollReveal variant="fadeIn" delay={0.3}>
-                <TechMarquee />
-              </ScrollReveal>
-
-              {/* Add skills cards with hover effect */}
-              <ScrollReveal variant="slideUp" delay={0.5} threshold={0.15}>
-                <div id="skills" className="mt-12">
-                  <SkillsCards />
+                {/* Footer moved to bottom with proper spacing */}
+                <div className="relative w-full z-[150] mt-[100vh]">
+                  <Footer />
                 </div>
-              </ScrollReveal>
-            </div>
-          </div>
-        </section>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-        {/* Projects Section */}
-        <section
-          id="projects"
-          className={`w-full ${
-            theme === "light" ? "bg-gray-100/40" : "bg-gray-950/40"
-          } backdrop-blur-sm py-12 transition-colors duration-300`}
-        >
-          <div className="max-w-7xl mx-auto px-5 sm:px-10">
-            <ScrollReveal variant="slideUp">
-              <div className="w-full text-center mb-10">
-                {/* Make the divider line thinner but full width */}
-                <div
-                  className={`w-full h-[1px] mb-6 ${
-                    theme === "light"
-                      ? "bg-gradient-to-r from-purple-200/20 via-purple-400/50 to-purple-200/20"
-                      : "bg-gradient-to-r from-gray-700/20 via-gray-500/50 to-gray-700/20"
-                  } transition-colors duration-300`}
-                />
-                <h1
-                  className={`text-3xl md:text-4xl font-bold ${
-                    theme === "light" ? "text-purple-900" : "text-white"
-                  } flex items-center justify-center gap-2 transition-colors duration-300`}
-                >
-                  My Projects
-                  <Briefcase className="h-6 w-6 md:h-7 md:w-7" />
-                </h1>
-                <p
-                  className={`${
-                    theme === "light" ? "text-purple-600" : "text-gray-400"
-                  } mt-3 max-w-2xl mx-auto transition-colors duration-300`}
-                >
-                  Here are some of my featured projects. Each represents a
-                  unique challenge and showcases different skills.
-                </p>
-              </div>
-            </ScrollReveal>
-
-            {/* Projects Grid Component - Fixed to use filter prop instead of projects */}
-            <ScrollReveal variant="scale" threshold={0.1} delay={0.2}>
-              <ProjectsGrid filter="featured" />
-            </ScrollReveal>
-
-            {/* Add Glowing Button to view all projects */}
-            <ScrollReveal variant="fadeIn" delay={0.4}>
-              <div className="w-full flex justify-center mt-10">
-                <GlowingButton
-                  title="View All Projects"
-                  href="/projects"
-                  icon={<FileCode size={16} />}
-                  alwaysGlow={true}
-                  className={`${
-                    theme === "light"
-                      ? "bg-white text-purple-900"
-                      : "bg-gray-950 text-white"
-                  } transition-colors duration-300`}
-                  borderWidth={1}
-                />
-              </div>
-            </ScrollReveal>
-          </div>
-        </section>
-
-        {/* Themed separator between projects and contact sections - thinner but full width */}
-        <div
-          className={`w-full h-[1px] my-6 ${
-            theme === "light"
-              ? "bg-gradient-to-r from-purple-200/20 via-purple-400/50 to-purple-200/20"
-              : "bg-gradient-to-r from-gray-700/20 via-gray-500/50 to-gray-700/20"
-          } transition-colors duration-300`}
-        />
-
-        <section id="contact">
-          <ScrollReveal variant="fadeIn" delay={0.1}>
-            <Footer />
-          </ScrollReveal>
-        </section>
-      </div>
-
-      {/* Add ChatBot component - positioned at bottom right */}
-      {introComplete && <ChatBot position="right" />}
-    </main>
+          {/* Single Radial Menu instance - shows for both mobile and desktop */}
+          {isIntroAnimationFinished && (
+            <RadialMenu
+              isOpen={isRadialMenuOpen}
+              onClose={() => setIsRadialMenuOpen(false)}
+              isMobile={!isDesktop}
+            />
+          )}
+        </main>
+      </PageTransition>
+    </>
   );
 }

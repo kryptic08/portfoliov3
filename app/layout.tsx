@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { JetBrains_Mono } from "next/font/google";
+import { JetBrains_Mono, Inter_Tight } from "next/font/google";
 import "./globals.css";
 import PerformanceOptimizer from "@/components/PerformanceOptimizer";
 import { CriticalPreload } from "./critical-preload";
-import LoadingScreen from "@/components/LoadingScreen";
 import { ThemeProvider } from "@/context/ThemeProvider";
 import themeInitScript from "./theme-init";
 import { ChatProvider } from "@/context/ChatProvider";
+import { LottieProvider } from "@/context/LottieProvider";
+import { NavigationProvider } from "@/context/NavigationProvider";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -25,6 +26,12 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-jetbrains-mono",
+});
+
+const interTight = Inter_Tight({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-inter-tight",
 });
 
 export const metadata: Metadata = {
@@ -97,7 +104,6 @@ export default function RootLayout({
 
         {/* Critical Preload & Early CSS */}
         <CriticalPreload />
-        <link rel="preload" as="image" href="/BG.png" fetchPriority="high" />
         <link
           rel="preconnect"
           href="https://fonts.googleapis.com"
@@ -169,19 +175,17 @@ export default function RootLayout({
         <meta name="twitter:creator" content="@kirbycope" />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${jetbrainsMono.variable} font-jetbrains-mono antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${jetbrainsMono.variable} ${interTight.variable} font-jetbrains-mono antialiased`}
       >
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <ChatProvider>
-            <LoadingScreen />
-            <PerformanceOptimizer />
-            {children}
-          </ChatProvider>
+        <ThemeProvider>
+          <LottieProvider>
+            <NavigationProvider>
+              <ChatProvider>
+                <PerformanceOptimizer />
+                {children}
+              </ChatProvider>
+            </NavigationProvider>
+          </LottieProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -105,7 +105,7 @@ const CircularText: React.FC<CircularTextProps> = ({
       transition={{ duration: 1, ease: "easeOut" }} // Customize the entry animation
       className={`mx-auto rounded-full w-[70px] h-[70px] sm:w-[150px] sm:h-[150px] ${
         theme === "light" ? "text-purple-800" : "text-white"
-      } font-serif-ligh text-center cursor-pointer origin-center ${className} transition-colors duration-300`}
+      } font-serif-light text-center cursor-pointer origin-center ${className} transition-colors duration-300`}
       onUpdate={(latest) => setCurrentRotation(Number(latest.rotate))}
       onMouseEnter={handleHoverStart} // Trigger hover start
       onMouseLeave={handleHoverEnd} // Trigger hover end

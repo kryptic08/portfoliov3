@@ -5,7 +5,6 @@ import {
   Instagram,
   Github,
   Mail,
-  ExternalLink,
   Sparkle,
   Sparkles,
   Briefcase,

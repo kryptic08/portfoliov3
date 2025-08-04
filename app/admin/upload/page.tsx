@@ -1,6 +1,7 @@
 "use client";
 import { useState, FormEvent, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import PageTransition from "@/components/page-transition";
 import { cn } from "@/lib/utils";
 import { ProjectCategory } from "@/components/filtered-projects-grid";
 import { Project } from "@/components/projects-grid";
@@ -17,6 +18,8 @@ import { getProjects } from "@/data/projects";
 import GitHubTokenInput from "@/components/admin/GitHubTokenInput";
 import { AUTH_CREDENTIALS } from "@/lib/constants";
 import { useTheme } from "@/context/ThemeProvider";
+import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
+import { RadialMenu } from "@/components/ui/radial-menu";
 
 export default function UploadPage() {
   const router = useRouter();
@@ -39,6 +42,10 @@ export default function UploadPage() {
   const [useClientStorage, setUseClientStorage] = useState(false);
   const [githubToken, setGithubToken] = useState("");
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+  const [contentVisible, setContentVisible] = useState(false);
+  const [navbarVisible, setNavbarVisible] = useState(false);
+  const [isRadialMenuOpen, setIsRadialMenuOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(false);
 
   // Initialize client storage with server data if needed
   useEffect(() => {
@@ -88,6 +95,42 @@ export default function UploadPage() {
 
     fetchProjects();
   }, []);
+
+  // Handle window resize to determine if desktop
+  useEffect(() => {
+    const handleResize = () => {
+      setIsDesktop(window.innerWidth >= 768);
+    };
+
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // Show navbar after delay
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setNavbarVisible(true);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  // ESC key listener for desktop radial menu only
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isDesktop) {
+        setIsRadialMenuOpen(!isRadialMenuOpen);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isRadialMenuOpen, isDesktop]);
+
+  const handleMenuToggle = () => {
+    setIsRadialMenuOpen(!isRadialMenuOpen);
+  };
 
   // Handle media file selection
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -558,696 +601,769 @@ export default function UploadPage() {
     setGithubToken(token);
   };
 
+  // Function to handle transition completion
+  const handleTransitionComplete = () => {
+    setContentVisible(true);
+  };
+
   // If still checking admin status, show loading
   if (isCheckingAdmin) {
     return (
-      <div
-        className={cn(
-          "min-h-screen flex items-center justify-center",
-          theme === "dark"
-            ? "bg-gray-950 text-white"
-            : "bg-gray-50 text-gray-900"
-        )}
-      >
+      <PageTransition onComplete={handleTransitionComplete}>
         <div
           className={cn(
-            "w-16 h-16 border-4 rounded-full animate-spin mx-auto mb-4",
+            "min-h-screen flex items-center justify-center",
             theme === "dark"
-              ? "border-blue-500 border-t-transparent"
-              : "border-blue-600 border-t-transparent"
+              ? "bg-gray-950 text-white"
+              : "bg-gray-50 text-gray-900"
           )}
-        ></div>
-        <p>Loading...</p>
-      </div>
+        >
+          <div
+            className={cn(
+              "w-16 h-16 border-4 rounded-full animate-spin mx-auto mb-4",
+              theme === "dark"
+                ? "border-blue-500 border-t-transparent"
+                : "border-blue-600 border-t-transparent"
+            )}
+          ></div>
+          <p>Loading...</p>
+        </div>
+      </PageTransition>
     );
   }
 
   // If not admin, show access denied
   if (!isAdmin) {
     return (
-      <div
-        className={cn(
-          "min-h-screen pt-16 px-4",
-          theme === "dark"
-            ? "bg-gray-950 text-white"
-            : "bg-gray-50 text-gray-900"
-        )}
-      >
-        <div className="max-w-md mx-auto text-center">
-          <h1 className="text-2xl font-bold mb-4">Access Denied</h1>
-          <p className="mb-8">You don't have permission to access this page.</p>
-          <Link
-            href="/projects"
-            className={cn(
-              "px-4 py-2 rounded-md transition-colors",
-              theme === "dark"
-                ? "bg-blue-600 hover:bg-blue-500 text-white"
-                : "bg-blue-500 hover:bg-blue-400 text-white"
-            )}
-          >
-            Back to Projects
-          </Link>
+      <PageTransition onComplete={handleTransitionComplete}>
+        <div
+          className={cn(
+            "min-h-screen pt-16 px-4",
+            theme === "dark"
+              ? "bg-gray-950 text-white"
+              : "bg-gray-50 text-gray-900"
+          )}
+        >
+          <div className="max-w-md mx-auto text-center">
+            <h1 className="text-2xl font-bold mb-4">Access Denied</h1>
+            <p className="mb-8">
+              You don't have permission to access this page.
+            </p>
+            <Link
+              href="/projects"
+              className={cn(
+                "px-4 py-2 rounded-md transition-colors",
+                theme === "dark"
+                  ? "bg-blue-600 hover:bg-blue-500 text-white"
+                  : "bg-blue-500 hover:bg-blue-400 text-white"
+              )}
+            >
+              Back to Projects
+            </Link>
+          </div>
         </div>
-      </div>
+      </PageTransition>
     );
   }
 
   // Render the form for authorized users
   return (
-    <div
-      className={cn(
-        "min-h-screen pt-16 pb-20 px-4",
-        theme === "dark" ? "bg-gray-950 text-white" : "bg-gray-50 text-gray-900"
-      )}
-    >
-      <div className="max-w-6xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
-          <h1 className="text-3xl font-bold">Add New Project</h1>
-          <Link
-            href="/projects"
-            className={cn(
-              "flex items-center gap-2 transition-colors",
-              theme === "dark"
-                ? "text-gray-400 hover:text-white"
-                : "text-gray-500 hover:text-gray-900"
-            )}
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Back to Projects</span>
-          </Link>
+    <>
+      {/* Fixed navbar outside PageTransition - always visible with highest z-index */}
+      {navbarVisible && (
+        <div
+          className="fixed top-4 left-4 right-4 z-[9999] flex justify-center pointer-events-none"
+          style={{
+            position: "fixed",
+            willChange: "auto",
+            transform: "translateZ(0)", // Force hardware acceleration and new stacking context
+            backfaceVisibility: "hidden", // Ensure stability
+          }}
+        >
+          <div className="pointer-events-auto">
+            <NavbarMenuGlass
+              title="Upload Project"
+              onMenuToggle={handleMenuToggle}
+            />
+          </div>
         </div>
+      )}
 
-        {success ? (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={cn(
-              "p-6 rounded-lg mb-6 text-center",
-              theme === "dark"
-                ? "bg-green-900/30 border border-green-500"
-                : "bg-green-100 border border-green-300"
-            )}
-          >
-            <h2 className="text-xl font-medium mb-2">
-              Project Added Successfully!
-            </h2>
-            <p
-              className={
-                theme === "dark" ? "text-green-300 mb-4" : "text-green-700 mb-4"
-              }
-            >
-              Your new project has been added to the portfolio.
-            </p>
-            <div className="mt-4">
+      <PageTransition onComplete={handleTransitionComplete}>
+        <div
+          className={cn(
+            "min-h-screen pt-16 pb-20 px-4 transition-opacity duration-500",
+            theme === "dark"
+              ? "bg-gray-950 text-white"
+              : "bg-gray-50 text-gray-900",
+            contentVisible ? "opacity-100" : "opacity-0"
+          )}
+        >
+          <div className="max-w-6xl mx-auto">
+            <div className="flex items-center justify-between mb-8">
+              <h1 className="text-3xl font-bold">Add New Project</h1>
               <Link
                 href="/projects"
                 className={cn(
-                  "px-4 py-2 rounded-md transition-colors",
+                  "flex items-center gap-2 transition-colors",
                   theme === "dark"
-                    ? "bg-green-700 hover:bg-green-600 text-white"
-                    : "bg-green-600 hover:bg-green-500 text-white"
+                    ? "text-gray-400 hover:text-white"
+                    : "text-gray-500 hover:text-gray-900"
                 )}
               >
-                View All Projects
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back to Projects</span>
               </Link>
             </div>
-          </motion.div>
-        ) : (
-          <>
-            {/* Add storage notice */}
-            {useClientStorage && (
-              <div
+
+            {success ? (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
                 className={cn(
-                  "rounded-lg p-4 mb-6",
+                  "p-6 rounded-lg mb-6 text-center",
                   theme === "dark"
-                    ? "bg-blue-900/30 border border-blue-500"
-                    : "bg-blue-100 border border-blue-300"
+                    ? "bg-green-900/30 border border-green-500"
+                    : "bg-green-100 border border-green-300"
                 )}
               >
-                <h3
-                  className={cn(
-                    "font-medium mb-1 flex items-center",
-                    theme === "dark" ? "text-blue-300" : "text-blue-700"
-                  )}
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-5 w-5 mr-2"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                  Browser Storage Mode
-                </h3>
+                <h2 className="text-xl font-medium mb-2">
+                  Project Added Successfully!
+                </h2>
                 <p
-                  className={cn(
-                    "text-sm mb-2",
-                    theme === "dark" ? "text-blue-100" : "text-blue-800"
-                  )}
-                >
-                  This site is running in browser storage mode. Projects you add
-                  will only be saved in <strong>this browser</strong> on{" "}
-                  <strong>this device</strong>.
-                </p>
-                <p
-                  className={cn(
-                    "text-xs",
-                    theme === "dark" ? "text-blue-200" : "text-blue-700"
-                  )}
-                >
-                  To share projects across browsers and devices, use the
-                  Import/Export feature in the admin panel.
-                </p>
-              </div>
-            )}
-
-            {/* GitHub token input */}
-            <GitHubTokenInput onTokenSaved={handleTokenSaved} />
-
-            <form onSubmit={handleSubmit} className="space-y-8">
-              {error && (
-                <div
-                  className={cn(
-                    "p-4 rounded-lg",
+                  className={
                     theme === "dark"
-                      ? "bg-red-900/30 border border-red-500"
-                      : "bg-red-100 border border-red-300"
-                  )}
+                      ? "text-green-300 mb-4"
+                      : "text-green-700 mb-4"
+                  }
                 >
-                  <div className="flex items-start gap-3">
-                    <X
-                      className={cn(
-                        "h-5 w-5 mt-0.5 flex-shrink-0",
-                        theme === "dark" ? "text-red-400" : "text-red-500"
-                      )}
-                    />
-                    <div>
-                      <h3
-                        className={cn(
-                          "font-medium mb-1",
-                          theme === "dark" ? "text-red-300" : "text-red-700"
-                        )}
-                      >
-                        Error
-                      </h3>
-                      <p
-                        className={cn(
-                          "text-sm",
-                          theme === "dark" ? "text-red-200" : "text-red-600"
-                        )}
-                      >
-                        {error}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-                {/* Left column (3/5 width) */}
-                <div className="lg:col-span-3 space-y-6">
-                  {/* Title field */}
-                  <div>
-                    <label className="block text-sm font-medium mb-2">
-                      Project Title
-                    </label>
-                    <input
-                      type="text"
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      className={cn(
-                        "w-full rounded-lg px-4 py-3 focus:outline-none focus:ring-2 transition-colors",
-                        theme === "dark"
-                          ? "bg-gray-900 border border-gray-700 focus:ring-blue-500/50 focus:border-blue-500/50"
-                          : "bg-white border border-gray-300 focus:ring-blue-500/50 focus:border-blue-500/50"
-                      )}
-                      required
-                    />
-                  </div>
-
-                  {/* Description field */}
-                  <div>
-                    <label className="block text-sm font-medium mb-2">
-                      Description
-                    </label>
-                    <textarea
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      className={cn(
-                        "w-full rounded-lg px-4 py-3 h-32 focus:outline-none focus:ring-2 transition-colors",
-                        theme === "dark"
-                          ? "bg-gray-900 border border-gray-700 focus:ring-blue-500/50 focus:border-blue-500/50"
-                          : "bg-white border border-gray-300 focus:ring-blue-500/50 focus:border-blue-500/50"
-                      )}
-                      required
-                    />
-                  </div>
-
-                  {/* Media upload section */}
-                  <div
+                  Your new project has been added to the portfolio.
+                </p>
+                <div className="mt-4">
+                  <Link
+                    href="/projects"
                     className={cn(
-                      "rounded-lg p-6",
+                      "px-4 py-2 rounded-md transition-colors",
                       theme === "dark"
-                        ? "bg-gray-900/50 border border-gray-800"
-                        : "bg-gray-100 border border-gray-200"
+                        ? "bg-green-700 hover:bg-green-600 text-white"
+                        : "bg-green-600 hover:bg-green-500 text-white"
                     )}
                   >
-                    <h3 className="text-lg font-medium mb-4">Project Media</h3>
-
-                    <div className="flex gap-6 mb-4">
-                      <label className="inline-flex items-center cursor-pointer">
-                        <input
-                          type="radio"
-                          name="mediaType"
-                          checked={mediaType === "image"}
-                          onChange={() => setMediaType("image")}
-                          className="mr-2 text-blue-500"
-                        />
-                        <span>Image</span>
-                      </label>
-                      <label className="inline-flex items-center cursor-pointer">
-                        <input
-                          type="radio"
-                          name="mediaType"
-                          checked={mediaType === "video"}
-                          onChange={() => setMediaType("video")}
-                          className="mr-2 text-blue-500"
-                        />
-                        <span>Video</span>
-                      </label>
-                    </div>
-
-                    <div className="space-y-5">
-                      {/* File upload */}
-                      <div
-                        className={cn(
-                          "relative border-2 border-dashed rounded-lg p-6 text-center transition-colors",
-                          mediaUrl
-                            ? theme === "dark"
-                              ? "border-gray-600 opacity-60"
-                              : "border-gray-400 opacity-60"
-                            : theme === "dark"
-                            ? "border-gray-700 hover:border-gray-500"
-                            : "border-gray-300 hover:border-gray-400"
-                        )}
-                      >
-                        <input
-                          type="file"
-                          onChange={handleFileChange}
-                          accept={mediaType === "image" ? "image/*" : "video/*"}
-                          className={cn(
-                            "absolute inset-0 w-full h-full opacity-0",
-                            mediaUrl ? "cursor-not-allowed" : "cursor-pointer"
-                          )}
-                          disabled={!!mediaUrl}
-                        />
-                        <Upload
-                          className={cn(
-                            "mx-auto h-8 w-8 mb-2",
-                            theme === "dark" ? "text-gray-400" : "text-gray-500"
-                          )}
-                        />
-                        <p
-                          className={cn(
-                            "text-sm mb-1",
-                            theme === "dark" ? "text-gray-300" : "text-gray-600"
-                          )}
-                        >
-                          {mediaUrl
-                            ? "External URL is being used"
-                            : `Drag & drop your ${mediaType} here or click to browse`}
-                        </p>
-                        <p
-                          className={cn(
-                            "text-xs",
-                            theme === "dark" ? "text-gray-500" : "text-gray-400"
-                          )}
-                        >
-                          {mediaType === "image"
-                            ? "JPG, PNG, GIF, WebP, SVG, AVIF"
-                            : "MP4, WebM"}
-                        </p>
-                        {file && !mediaUrl && (
-                          <div
-                            className={cn(
-                              "mt-3 py-2 px-3 rounded-md inline-flex items-center text-sm",
-                              theme === "dark"
-                                ? "bg-gray-800 text-gray-300"
-                                : "bg-gray-200 text-gray-700"
-                            )}
-                          >
-                            <span className="truncate max-w-[200px]">
-                              {file.name}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setFile(null)}
-                              className={cn(
-                                "ml-2",
-                                theme === "dark"
-                                  ? "text-gray-400 hover:text-white"
-                                  : "text-gray-500 hover:text-gray-700"
-                              )}
-                            >
-                              <X className="h-4 w-4" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-
-                      {file && uploading && (
-                        <div
-                          className={cn(
-                            "mt-3 text-sm",
-                            theme === "dark" ? "text-blue-400" : "text-blue-600"
-                          )}
-                        >
-                          <div className="animate-pulse">
-                            {uploadStatus || "Processing..."}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* OR divider */}
-                      <div className="flex items-center my-4">
-                        <hr
-                          className={
-                            theme === "dark"
-                              ? "flex-grow border-gray-800"
-                              : "flex-grow border-gray-200"
-                          }
-                        />
-                        <span
-                          className={
-                            theme === "dark"
-                              ? "px-4 text-sm text-gray-500"
-                              : "px-4 text-sm text-gray-400"
-                          }
-                        >
-                          OR
-                        </span>
-                        <hr
-                          className={
-                            theme === "dark"
-                              ? "flex-grow border-gray-800"
-                              : "flex-grow border-gray-200"
-                          }
-                        />
-                      </div>
-
-                      {/* External URL */}
-                      <div className={cn(file ? "opacity-60" : "")}>
-                        <label className="block text-sm font-medium mb-2">
-                          External URL
-                        </label>
-                        <div className="relative">
-                          <input
-                            type="text"
-                            value={mediaUrl}
-                            onChange={(e) => {
-                              setMediaUrl(e.target.value);
-                              // Clear file selection if using external URL
-                              if (e.target.value) {
-                                setFile(null);
-                              }
-                            }}
-                            placeholder={`Enter ${mediaType} URL (https://...)`}
-                            className={cn(
-                              "w-full rounded-lg px-4 py-3 focus:outline-none transition-colors pr-10",
-                              file
-                                ? theme === "dark"
-                                  ? "text-gray-500 cursor-not-allowed bg-gray-900 border border-gray-700"
-                                  : "text-gray-400 cursor-not-allowed bg-white border border-gray-300"
-                                : theme === "dark"
-                                ? "bg-gray-900 border border-gray-700 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
-                                : "bg-white border border-gray-300 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
-                            )}
-                            disabled={!!file}
-                          />
-                          {mediaUrl && (
-                            <button
-                              type="button"
-                              onClick={() => setMediaUrl("")}
-                              className={cn(
-                                "absolute right-3 top-1/2 -translate-y-1/2",
-                                theme === "dark"
-                                  ? "text-gray-400 hover:text-white"
-                                  : "text-gray-500 hover:text-gray-700"
-                              )}
-                            >
-                              <X className="h-4 w-4" />
-                            </button>
-                          )}
-                        </div>
-                        {mediaUrl && (
-                          <p className="text-xs text-green-500 mt-2">
-                            Using external {mediaType} URL - no upload needed
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+                    View All Projects
+                  </Link>
                 </div>
-
-                {/* Right column (2/5 width) */}
-                <div className="lg:col-span-2 space-y-6">
-                  {/* Project details card */}
+              </motion.div>
+            ) : (
+              <>
+                {/* Add storage notice */}
+                {useClientStorage && (
                   <div
                     className={cn(
-                      "rounded-lg p-6",
+                      "rounded-lg p-4 mb-6",
                       theme === "dark"
-                        ? "bg-gray-900/50 border border-gray-800"
-                        : "bg-gray-100 border border-gray-200"
+                        ? "bg-blue-900/30 border border-blue-500"
+                        : "bg-blue-100 border border-blue-300"
                     )}
                   >
-                    <h3 className="text-lg font-medium mb-4">
-                      Project Details
+                    <h3
+                      className={cn(
+                        "font-medium mb-1 flex items-center",
+                        theme === "dark" ? "text-blue-300" : "text-blue-700"
+                      )}
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-5 w-5 mr-2"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                      Browser Storage Mode
                     </h3>
+                    <p
+                      className={cn(
+                        "text-sm mb-2",
+                        theme === "dark" ? "text-blue-100" : "text-blue-800"
+                      )}
+                    >
+                      This site is running in browser storage mode. Projects you
+                      add will only be saved in <strong>this browser</strong> on{" "}
+                      <strong>this device</strong>.
+                    </p>
+                    <p
+                      className={cn(
+                        "text-xs",
+                        theme === "dark" ? "text-blue-200" : "text-blue-700"
+                      )}
+                    >
+                      To share projects across browsers and devices, use the
+                      Import/Export feature in the admin panel.
+                    </p>
+                  </div>
+                )}
 
-                    {/* Technologies field */}
-                    <div className="mb-5">
-                      <label className="block text-sm font-medium mb-2">
-                        Technologies
-                      </label>
-                      <input
-                        type="text"
-                        value={technologies}
-                        onChange={(e) => setTechnologies(e.target.value)}
-                        placeholder="React, NextJS, TypeScript..."
-                        className={cn(
-                          "w-full rounded-lg px-4 py-3 focus:outline-none focus:ring-2 transition-colors",
-                          theme === "dark"
-                            ? "bg-gray-900 border border-gray-700 focus:ring-blue-500/50 focus:border-blue-500/50"
-                            : "bg-white border border-gray-300 focus:ring-blue-500/50 focus:border-blue-500/50"
-                        )}
-                      />
-                      <p
-                        className={cn(
-                          "text-xs mt-1",
-                          theme === "dark" ? "text-gray-500" : "text-gray-400"
-                        )}
-                      >
-                        Comma-separated values
-                      </p>
-                    </div>
+                {/* GitHub token input */}
+                <GitHubTokenInput onTokenSaved={handleTokenSaved} />
 
-                    {/* Tags section */}
-                    <div className="mb-5">
-                      <label className="block text-sm font-medium mb-2">
-                        Categories
-                      </label>
-                      <div className="flex flex-wrap gap-2">
-                        {["Coding", "Design", "Animation"].map((tag) => (
-                          <button
-                            key={tag}
-                            type="button"
-                            onClick={() => toggleTag(tag as ProjectCategory)}
-                            className={cn(
-                              "px-3 py-1.5 text-sm rounded-full border transition-colors",
-                              tags.includes(tag as ProjectCategory)
-                                ? theme === "dark"
-                                  ? "bg-blue-900/50 text-blue-100 border-blue-700"
-                                  : "bg-blue-100 text-blue-800 border-blue-300"
-                                : theme === "dark"
-                                ? "bg-gray-900 text-gray-300 border-gray-700 hover:bg-gray-800"
-                                : "bg-gray-200 text-gray-700 border-gray-300 hover:bg-gray-300"
-                            )}
-                          >
-                            {tag}
-                          </button>
-                        ))}
-                      </div>
-                      <p
-                        className={cn(
-                          "text-xs mt-2",
-                          theme === "dark" ? "text-gray-500" : "text-gray-400"
-                        )}
-                      >
-                        Select applicable categories for filtering
-                      </p>
-                    </div>
-
-                    {/* Links section */}
-                    <div className="space-y-4">
-                      <h4
-                        className={cn(
-                          "text-sm font-medium",
-                          theme === "dark" ? "text-gray-300" : "text-gray-700"
-                        )}
-                      >
-                        External Links
-                      </h4>
-
-                      {/* GitHub URL field */}
-                      <div>
-                        <label
+                <form onSubmit={handleSubmit} className="space-y-8">
+                  {error && (
+                    <div
+                      className={cn(
+                        "p-4 rounded-lg",
+                        theme === "dark"
+                          ? "bg-red-900/30 border border-red-500"
+                          : "bg-red-100 border border-red-300"
+                      )}
+                    >
+                      <div className="flex items-start gap-3">
+                        <X
                           className={cn(
-                            "block text-xs mb-1",
-                            theme === "dark" ? "text-gray-400" : "text-gray-500"
-                          )}
-                        >
-                          GitHub Repository
-                        </label>
-                        <input
-                          type="url"
-                          value={github}
-                          onChange={(e) => setGithub(e.target.value)}
-                          placeholder="https://github.com/..."
-                          className={cn(
-                            "w-full rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 transition-colors",
-                            theme === "dark"
-                              ? "bg-gray-900 border border-gray-700 focus:ring-blue-500/50 focus:border-blue-500/50"
-                              : "bg-white border border-gray-300 focus:ring-blue-500/50 focus:border-blue-500/50"
+                            "h-5 w-5 mt-0.5 flex-shrink-0",
+                            theme === "dark" ? "text-red-400" : "text-red-500"
                           )}
                         />
-                      </div>
-
-                      {/* Live Demo URL field */}
-                      <div>
-                        <label
-                          className={cn(
-                            "block text-xs mb-1",
-                            theme === "dark" ? "text-gray-400" : "text-gray-500"
-                          )}
-                        >
-                          Live Demo
-                        </label>
-                        <input
-                          type="url"
-                          value={liveDemo}
-                          onChange={(e) => setLiveDemo(e.target.value)}
-                          placeholder="https://..."
-                          className={cn(
-                            "w-full rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 transition-colors",
-                            theme === "dark"
-                              ? "bg-gray-900 border border-gray-700 focus:ring-blue-500/50 focus:border-blue-500/50"
-                              : "bg-white border border-gray-300 focus:ring-blue-500/50 focus:border-blue-500/50"
-                          )}
-                        />
-                      </div>
-
-                      {/* Featured checkbox */}
-                      <div
-                        className={cn(
-                          "mt-6 pt-4 border-t",
-                          theme === "dark"
-                            ? "border-gray-800"
-                            : "border-gray-200"
-                        )}
-                      >
-                        <label className="flex items-center cursor-pointer group">
-                          <input
-                            type="checkbox"
-                            id="featured"
-                            checked={featured}
-                            onChange={(e) => setFeatured(e.target.checked)}
+                        <div>
+                          <h3
                             className={cn(
-                              "mr-3 text-blue-500 rounded focus:ring-blue-500/50",
-                              theme === "dark"
-                                ? "border-gray-700"
-                                : "border-gray-300"
-                            )}
-                          />
-                          <span
-                            className={cn(
-                              "text-sm font-medium transition-colors",
-                              theme === "dark"
-                                ? "group-hover:text-white"
-                                : "group-hover:text-gray-900"
+                              "font-medium mb-1",
+                              theme === "dark" ? "text-red-300" : "text-red-700"
                             )}
                           >
-                            Featured project
-                          </span>
+                            Error
+                          </h3>
                           <p
                             className={cn(
-                              "text-xs mt-0.5",
+                              "text-sm",
+                              theme === "dark" ? "text-red-200" : "text-red-600"
+                            )}
+                          >
+                            {error}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                    {/* Left column (3/5 width) */}
+                    <div className="lg:col-span-3 space-y-6">
+                      {/* Title field */}
+                      <div>
+                        <label className="block text-sm font-medium mb-2">
+                          Project Title
+                        </label>
+                        <input
+                          type="text"
+                          value={title}
+                          onChange={(e) => setTitle(e.target.value)}
+                          className={cn(
+                            "w-full rounded-lg px-4 py-3 focus:outline-none focus:ring-2 transition-colors",
+                            theme === "dark"
+                              ? "bg-gray-900 border border-gray-700 focus:ring-blue-500/50 focus:border-blue-500/50"
+                              : "bg-white border border-gray-300 focus:ring-blue-500/50 focus:border-blue-500/50"
+                          )}
+                          required
+                        />
+                      </div>
+
+                      {/* Description field */}
+                      <div>
+                        <label className="block text-sm font-medium mb-2">
+                          Description
+                        </label>
+                        <textarea
+                          value={description}
+                          onChange={(e) => setDescription(e.target.value)}
+                          className={cn(
+                            "w-full rounded-lg px-4 py-3 h-32 focus:outline-none focus:ring-2 transition-colors",
+                            theme === "dark"
+                              ? "bg-gray-900 border border-gray-700 focus:ring-blue-500/50 focus:border-blue-500/50"
+                              : "bg-white border border-gray-300 focus:ring-blue-500/50 focus:border-blue-500/50"
+                          )}
+                          required
+                        />
+                      </div>
+
+                      {/* Media upload section */}
+                      <div
+                        className={cn(
+                          "rounded-lg p-6",
+                          theme === "dark"
+                            ? "bg-gray-900/50 border border-gray-800"
+                            : "bg-gray-100 border border-gray-200"
+                        )}
+                      >
+                        <h3 className="text-lg font-medium mb-4">
+                          Project Media
+                        </h3>
+
+                        <div className="flex gap-6 mb-4">
+                          <label className="inline-flex items-center cursor-pointer">
+                            <input
+                              type="radio"
+                              name="mediaType"
+                              checked={mediaType === "image"}
+                              onChange={() => setMediaType("image")}
+                              className="mr-2 text-blue-500"
+                            />
+                            <span>Image</span>
+                          </label>
+                          <label className="inline-flex items-center cursor-pointer">
+                            <input
+                              type="radio"
+                              name="mediaType"
+                              checked={mediaType === "video"}
+                              onChange={() => setMediaType("video")}
+                              className="mr-2 text-blue-500"
+                            />
+                            <span>Video</span>
+                          </label>
+                        </div>
+
+                        <div className="space-y-5">
+                          {/* File upload */}
+                          <div
+                            className={cn(
+                              "relative border-2 border-dashed rounded-lg p-6 text-center transition-colors",
+                              mediaUrl
+                                ? theme === "dark"
+                                  ? "border-gray-600 opacity-60"
+                                  : "border-gray-400 opacity-60"
+                                : theme === "dark"
+                                ? "border-gray-700 hover:border-gray-500"
+                                : "border-gray-300 hover:border-gray-400"
+                            )}
+                          >
+                            <input
+                              type="file"
+                              onChange={handleFileChange}
+                              accept={
+                                mediaType === "image" ? "image/*" : "video/*"
+                              }
+                              className={cn(
+                                "absolute inset-0 w-full h-full opacity-0",
+                                mediaUrl
+                                  ? "cursor-not-allowed"
+                                  : "cursor-pointer"
+                              )}
+                              disabled={!!mediaUrl}
+                            />
+                            <Upload
+                              className={cn(
+                                "mx-auto h-8 w-8 mb-2",
+                                theme === "dark"
+                                  ? "text-gray-400"
+                                  : "text-gray-500"
+                              )}
+                            />
+                            <p
+                              className={cn(
+                                "text-sm mb-1",
+                                theme === "dark"
+                                  ? "text-gray-300"
+                                  : "text-gray-600"
+                              )}
+                            >
+                              {mediaUrl
+                                ? "External URL is being used"
+                                : `Drag & drop your ${mediaType} here or click to browse`}
+                            </p>
+                            <p
+                              className={cn(
+                                "text-xs",
+                                theme === "dark"
+                                  ? "text-gray-500"
+                                  : "text-gray-400"
+                              )}
+                            >
+                              {mediaType === "image"
+                                ? "JPG, PNG, GIF, WebP, SVG, AVIF"
+                                : "MP4, WebM"}
+                            </p>
+                            {file && !mediaUrl && (
+                              <div
+                                className={cn(
+                                  "mt-3 py-2 px-3 rounded-md inline-flex items-center text-sm",
+                                  theme === "dark"
+                                    ? "bg-gray-800 text-gray-300"
+                                    : "bg-gray-200 text-gray-700"
+                                )}
+                              >
+                                <span className="truncate max-w-[200px]">
+                                  {file.name}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setFile(null)}
+                                  className={cn(
+                                    "ml-2",
+                                    theme === "dark"
+                                      ? "text-gray-400 hover:text-white"
+                                      : "text-gray-500 hover:text-gray-700"
+                                  )}
+                                >
+                                  <X className="h-4 w-4" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+
+                          {file && uploading && (
+                            <div
+                              className={cn(
+                                "mt-3 text-sm",
+                                theme === "dark"
+                                  ? "text-blue-400"
+                                  : "text-blue-600"
+                              )}
+                            >
+                              <div className="animate-pulse">
+                                {uploadStatus || "Processing..."}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* OR divider */}
+                          <div className="flex items-center my-4">
+                            <hr
+                              className={
+                                theme === "dark"
+                                  ? "flex-grow border-gray-800"
+                                  : "flex-grow border-gray-200"
+                              }
+                            />
+                            <span
+                              className={
+                                theme === "dark"
+                                  ? "px-4 text-sm text-gray-500"
+                                  : "px-4 text-sm text-gray-400"
+                              }
+                            >
+                              OR
+                            </span>
+                            <hr
+                              className={
+                                theme === "dark"
+                                  ? "flex-grow border-gray-800"
+                                  : "flex-grow border-gray-200"
+                              }
+                            />
+                          </div>
+
+                          {/* External URL */}
+                          <div className={cn(file ? "opacity-60" : "")}>
+                            <label className="block text-sm font-medium mb-2">
+                              External URL
+                            </label>
+                            <div className="relative">
+                              <input
+                                type="text"
+                                value={mediaUrl}
+                                onChange={(e) => {
+                                  setMediaUrl(e.target.value);
+                                  // Clear file selection if using external URL
+                                  if (e.target.value) {
+                                    setFile(null);
+                                  }
+                                }}
+                                placeholder={`Enter ${mediaType} URL (https://...)`}
+                                className={cn(
+                                  "w-full rounded-lg px-4 py-3 focus:outline-none transition-colors pr-10",
+                                  file
+                                    ? theme === "dark"
+                                      ? "text-gray-500 cursor-not-allowed bg-gray-900 border border-gray-700"
+                                      : "text-gray-400 cursor-not-allowed bg-white border border-gray-300"
+                                    : theme === "dark"
+                                    ? "bg-gray-900 border border-gray-700 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
+                                    : "bg-white border border-gray-300 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
+                                )}
+                                disabled={!!file}
+                              />
+                              {mediaUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => setMediaUrl("")}
+                                  className={cn(
+                                    "absolute right-3 top-1/2 -translate-y-1/2",
+                                    theme === "dark"
+                                      ? "text-gray-400 hover:text-white"
+                                      : "text-gray-500 hover:text-gray-700"
+                                  )}
+                                >
+                                  <X className="h-4 w-4" />
+                                </button>
+                              )}
+                            </div>
+                            {mediaUrl && (
+                              <p className="text-xs text-green-500 mt-2">
+                                Using external {mediaType} URL - no upload
+                                needed
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Right column (2/5 width) */}
+                    <div className="lg:col-span-2 space-y-6">
+                      {/* Project details card */}
+                      <div
+                        className={cn(
+                          "rounded-lg p-6",
+                          theme === "dark"
+                            ? "bg-gray-900/50 border border-gray-800"
+                            : "bg-gray-100 border border-gray-200"
+                        )}
+                      >
+                        <h3 className="text-lg font-medium mb-4">
+                          Project Details
+                        </h3>
+
+                        {/* Technologies field */}
+                        <div className="mb-5">
+                          <label className="block text-sm font-medium mb-2">
+                            Technologies
+                          </label>
+                          <input
+                            type="text"
+                            value={technologies}
+                            onChange={(e) => setTechnologies(e.target.value)}
+                            placeholder="React, NextJS, TypeScript..."
+                            className={cn(
+                              "w-full rounded-lg px-4 py-3 focus:outline-none focus:ring-2 transition-colors",
+                              theme === "dark"
+                                ? "bg-gray-900 border border-gray-700 focus:ring-blue-500/50 focus:border-blue-500/50"
+                                : "bg-white border border-gray-300 focus:ring-blue-500/50 focus:border-blue-500/50"
+                            )}
+                          />
+                          <p
+                            className={cn(
+                              "text-xs mt-1",
                               theme === "dark"
                                 ? "text-gray-500"
                                 : "text-gray-400"
                             )}
                           >
-                            Featured projects may be highlighted in special
-                            sections
+                            Comma-separated values
                           </p>
-                        </label>
+                        </div>
+
+                        {/* Tags section */}
+                        <div className="mb-5">
+                          <label className="block text-sm font-medium mb-2">
+                            Categories
+                          </label>
+                          <div className="flex flex-wrap gap-2">
+                            {["Coding", "Design", "Animation"].map((tag) => (
+                              <button
+                                key={tag}
+                                type="button"
+                                onClick={() =>
+                                  toggleTag(tag as ProjectCategory)
+                                }
+                                className={cn(
+                                  "px-3 py-1.5 text-sm rounded-full border transition-colors",
+                                  tags.includes(tag as ProjectCategory)
+                                    ? theme === "dark"
+                                      ? "bg-blue-900/50 text-blue-100 border-blue-700"
+                                      : "bg-blue-100 text-blue-800 border-blue-300"
+                                    : theme === "dark"
+                                    ? "bg-gray-900 text-gray-300 border-gray-700 hover:bg-gray-800"
+                                    : "bg-gray-200 text-gray-700 border-gray-300 hover:bg-gray-300"
+                                )}
+                              >
+                                {tag}
+                              </button>
+                            ))}
+                          </div>
+                          <p
+                            className={cn(
+                              "text-xs mt-2",
+                              theme === "dark"
+                                ? "text-gray-500"
+                                : "text-gray-400"
+                            )}
+                          >
+                            Select applicable categories for filtering
+                          </p>
+                        </div>
+
+                        {/* Links section */}
+                        <div className="space-y-4">
+                          <h4
+                            className={cn(
+                              "text-sm font-medium",
+                              theme === "dark"
+                                ? "text-gray-300"
+                                : "text-gray-700"
+                            )}
+                          >
+                            External Links
+                          </h4>
+
+                          {/* GitHub URL field */}
+                          <div>
+                            <label
+                              className={cn(
+                                "block text-xs mb-1",
+                                theme === "dark"
+                                  ? "text-gray-400"
+                                  : "text-gray-500"
+                              )}
+                            >
+                              GitHub Repository
+                            </label>
+                            <input
+                              type="url"
+                              value={github}
+                              onChange={(e) => setGithub(e.target.value)}
+                              placeholder="https://github.com/..."
+                              className={cn(
+                                "w-full rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 transition-colors",
+                                theme === "dark"
+                                  ? "bg-gray-900 border border-gray-700 focus:ring-blue-500/50 focus:border-blue-500/50"
+                                  : "bg-white border border-gray-300 focus:ring-blue-500/50 focus:border-blue-500/50"
+                              )}
+                            />
+                          </div>
+
+                          {/* Live Demo URL field */}
+                          <div>
+                            <label
+                              className={cn(
+                                "block text-xs mb-1",
+                                theme === "dark"
+                                  ? "text-gray-400"
+                                  : "text-gray-500"
+                              )}
+                            >
+                              Live Demo
+                            </label>
+                            <input
+                              type="url"
+                              value={liveDemo}
+                              onChange={(e) => setLiveDemo(e.target.value)}
+                              placeholder="https://..."
+                              className={cn(
+                                "w-full rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 transition-colors",
+                                theme === "dark"
+                                  ? "bg-gray-900 border border-gray-700 focus:ring-blue-500/50 focus:border-blue-500/50"
+                                  : "bg-white border border-gray-300 focus:ring-blue-500/50 focus:border-blue-500/50"
+                              )}
+                            />
+                          </div>
+
+                          {/* Featured checkbox */}
+                          <div
+                            className={cn(
+                              "mt-6 pt-4 border-t",
+                              theme === "dark"
+                                ? "border-gray-800"
+                                : "border-gray-200"
+                            )}
+                          >
+                            <label className="flex items-center cursor-pointer group">
+                              <input
+                                type="checkbox"
+                                id="featured"
+                                checked={featured}
+                                onChange={(e) => setFeatured(e.target.checked)}
+                                className={cn(
+                                  "mr-3 text-blue-500 rounded focus:ring-blue-500/50",
+                                  theme === "dark"
+                                    ? "border-gray-700"
+                                    : "border-gray-300"
+                                )}
+                              />
+                              <span
+                                className={cn(
+                                  "text-sm font-medium transition-colors",
+                                  theme === "dark"
+                                    ? "group-hover:text-white"
+                                    : "group-hover:text-gray-900"
+                                )}
+                              >
+                                Featured project
+                              </span>
+                              <p
+                                className={cn(
+                                  "text-xs mt-0.5",
+                                  theme === "dark"
+                                    ? "text-gray-500"
+                                    : "text-gray-400"
+                                )}
+                              >
+                                Featured projects may be highlighted in special
+                                sections
+                              </p>
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Submit button */}
+                      <div className="pt-2">
+                        <button
+                          type="submit"
+                          disabled={uploading}
+                          className={cn(
+                            "w-full py-3 px-6 rounded-lg font-medium transition-colors",
+                            uploading
+                              ? theme === "dark"
+                                ? "opacity-50 cursor-not-allowed bg-blue-900"
+                                : "opacity-50 cursor-not-allowed bg-blue-300"
+                              : theme === "dark"
+                              ? "bg-blue-600 hover:bg-blue-500 text-white"
+                              : "bg-blue-500 hover:bg-blue-400 text-white"
+                          )}
+                        >
+                          {uploading ? "Adding project..." : "Add Project"}
+                        </button>
+                      </div>
+
+                      <div
+                        className={cn(
+                          "text-center p-4 rounded-lg text-sm",
+                          theme === "dark"
+                            ? "bg-red-700"
+                            : "bg-red-100 border border-red-200"
+                        )}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => router.push("/projects")}
+                          className={cn(
+                            "text-sm hover:text-white",
+                            theme === "dark"
+                              ? "text-white"
+                              : "text-red-700 hover:text-red-800"
+                          )}
+                        >
+                          Cancel and return to projects
+                        </button>
                       </div>
                     </div>
                   </div>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      </PageTransition>
 
-                  {/* Submit button */}
-                  <div className="pt-2">
-                    <button
-                      type="submit"
-                      disabled={uploading}
-                      className={cn(
-                        "w-full py-3 px-6 rounded-lg font-medium transition-colors",
-                        uploading
-                          ? theme === "dark"
-                            ? "opacity-50 cursor-not-allowed bg-blue-900"
-                            : "opacity-50 cursor-not-allowed bg-blue-300"
-                          : theme === "dark"
-                          ? "bg-blue-600 hover:bg-blue-500 text-white"
-                          : "bg-blue-500 hover:bg-blue-400 text-white"
-                      )}
-                    >
-                      {uploading ? "Adding project..." : "Add Project"}
-                    </button>
-                  </div>
-
-                  <div
-                    className={cn(
-                      "text-center p-4 rounded-lg text-sm",
-                      theme === "dark"
-                        ? "bg-red-700"
-                        : "bg-red-100 border border-red-200"
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => router.push("/projects")}
-                      className={cn(
-                        "text-sm hover:text-white",
-                        theme === "dark"
-                          ? "text-white"
-                          : "text-red-700 hover:text-red-800"
-                      )}
-                    >
-                      Cancel and return to projects
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </form>
-          </>
-        )}
-      </div>
-    </div>
+      {/* RadialMenu positioned outside PageTransition */}
+      <RadialMenu
+        isOpen={isRadialMenuOpen}
+        onClose={() => setIsRadialMenuOpen(false)}
+      />
+    </>
   );
 }
