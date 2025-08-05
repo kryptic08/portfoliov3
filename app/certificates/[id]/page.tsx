@@ -7,29 +7,34 @@ import PageTransition from "@/components/page-transition";
 import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
 import { RadialMenu } from "@/components/ui/radial-menu";
 import { JetBrains_Mono } from "next/font/google";
-
-export const runtime = "edge";
-import {
-  getCertificateById,
-  getCertificates,
-  certificates,
-} from "@/data/certificates";
-import { Certificate } from "@/components/certificates/certificate-grid";
-import { useTheme } from "@/context/ThemeProvider";
-import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
 import {
   ArrowLeft,
-  ExternalLink,
-  XIcon,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
+  XIcon,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { getCertificateById, getCertificates } from "@/data/certificates";
+import { useTheme } from "@/context/ThemeProvider";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
   display: "swap",
 });
+
+// Define proper Certificate interface
+interface Certificate {
+  id: string;
+  title: string;
+  issuer: string | string[];
+  issueDate: string;
+  description: string;
+  tags: string[];
+  technologies: string[];
+  image: string | string[];
+  credentialUrl?: string;
+}
 
 export default function CertificateDetailPage() {
   const router = useRouter();
@@ -44,16 +49,12 @@ export default function CertificateDetailPage() {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isRadialMenuOpen, setIsRadialMenuOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
-
-  // New states for navigation
   const [nextCertificate, setNextCertificate] = useState<Certificate | null>(
     null
   );
   const [prevCertificate, setPrevCertificate] = useState<Certificate | null>(
     null
   );
-
-  // Add state for description expansion
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
 
   // Function to handle transition completion
@@ -84,7 +85,7 @@ export default function CertificateDetailPage() {
   };
 
   // Navigation functions
-  const goToNextImage = (e: React.MouseEvent) => {
+  const goToNextImage = (e: React.MouseEvent | KeyboardEvent) => {
     e.stopPropagation();
     const allImages = getAllImages();
     if (allImages.length <= 1) return;
@@ -94,7 +95,7 @@ export default function CertificateDetailPage() {
     setSelectedImage(allImages[nextIndex]);
   };
 
-  const goToPrevImage = (e: React.MouseEvent) => {
+  const goToPrevImage = (e: React.MouseEvent | KeyboardEvent) => {
     e.stopPropagation();
     const allImages = getAllImages();
     if (allImages.length <= 1) return;
@@ -107,12 +108,9 @@ export default function CertificateDetailPage() {
 
   // Add navigation function
   const handleCertificateNavigation = (certificateId: string) => {
-    // Reset states
     setSelectedImage(null);
     setCurrentImageIndex(0);
     setContentVisible(false);
-
-    // Navigate to new certificate
     router.push(`/certificates/${certificateId}`);
   };
 
@@ -127,12 +125,13 @@ export default function CertificateDetailPage() {
     return text.slice(0, maxLength) + "...";
   };
 
+  // Load certificate data
   useEffect(() => {
     async function loadCertificate() {
       setLoading(true);
       try {
         const data = await getCertificateById(certificateId);
-        setCertificate(data || null);
+        setCertificate((data as Certificate) || null);
       } catch (error) {
         console.error(
           `Failed to load certificate with ID ${certificateId}:`,
@@ -148,21 +147,17 @@ export default function CertificateDetailPage() {
     }
   }, [certificateId]);
 
-  // Load random certificates instead of adjacent ones
+  // Load random certificates for navigation
   useEffect(() => {
     async function loadRandomCertificates() {
       if (!certificate) return;
 
       try {
-        // Get all certificates
         const allCertificates = await getCertificates();
-
-        // Filter out the current certificate
         const otherCertificates = allCertificates.filter(
           (cert) => cert.id !== certificate.id
         );
 
-        // Function to get random certificates
         const getRandomCertificate = (excludeIds: string[]) => {
           const available = otherCertificates.filter(
             (cert) => !excludeIds.includes(cert.id)
@@ -170,13 +165,10 @@ export default function CertificateDetailPage() {
           if (available.length === 0) return null;
 
           const randomIndex = Math.floor(Math.random() * available.length);
-          return available[randomIndex];
+          return available[randomIndex] as Certificate;
         };
 
-        // Get a random certificate for "previous"
         const prev = getRandomCertificate([certificate.id]);
-
-        // Get a random certificate for "next", excluding the current and previous
         const excludeIds = [certificate.id];
         if (prev) excludeIds.push(prev.id);
         const next = getRandomCertificate(excludeIds);
@@ -214,14 +206,13 @@ export default function CertificateDetailPage() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (selectedImage) {
         if (e.key === "ArrowRight") {
-          goToNextImage(e as unknown as React.MouseEvent);
+          goToNextImage(e);
         } else if (e.key === "ArrowLeft") {
-          goToPrevImage(e as unknown as React.MouseEvent);
+          goToPrevImage(e);
         } else if (e.key === "Escape") {
           closeImageModal();
         }
       } else {
-        // Certificate navigation with keyboard
         if (e.key === "ArrowRight" && nextCertificate) {
           handleCertificateNavigation(nextCertificate.id);
         } else if (e.key === "ArrowLeft" && prevCertificate) {
@@ -234,13 +225,13 @@ export default function CertificateDetailPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedImage, nextCertificate, prevCertificate]);
 
-  // Remove transition logic and show content immediately
+  // Initialize navbar and content visibility
   useEffect(() => {
     setNavbarVisible(true);
     setContentVisible(true);
   }, []);
 
-  // Handle window resize to determine if desktop
+  // Handle window resize
   useEffect(() => {
     const handleResize = () => {
       setIsDesktop(window.innerWidth >= 768);
@@ -251,17 +242,17 @@ export default function CertificateDetailPage() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // ESC key listener for desktop radial menu only
+  // ESC key listener for desktop radial menu
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isDesktop) {
+      if (e.key === "Escape" && isDesktop && !selectedImage) {
         setIsRadialMenuOpen(!isRadialMenuOpen);
       }
     };
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isRadialMenuOpen, isDesktop]);
+  }, [isRadialMenuOpen, isDesktop, selectedImage]);
 
   const handleMenuToggle = () => {
     setIsRadialMenuOpen(!isRadialMenuOpen);
@@ -269,17 +260,9 @@ export default function CertificateDetailPage() {
 
   return (
     <>
-      {/* Fixed navbar outside PageTransition - always visible with highest z-index */}
+      {/* Fixed navbar */}
       {navbarVisible && (
-        <div
-          className="fixed top-4 left-4 right-4 z-[9999] flex justify-center pointer-events-none"
-          style={{
-            position: "fixed",
-            willChange: "auto",
-            transform: "translateZ(0)", // Force hardware acceleration and new stacking context
-            backfaceVisibility: "hidden", // Ensure stability
-          }}
-        >
+        <div className="fixed top-4 left-4 right-4 z-[9999] flex justify-center pointer-events-none">
           <div className="pointer-events-auto">
             <NavbarMenuGlass
               title="Certificate"
@@ -310,7 +293,7 @@ export default function CertificateDetailPage() {
                       contentVisible ? "opacity-100" : "opacity-0"
                     )}
                   >
-                    {/* Back button section - removed top padding */}
+                    {/* Back button section */}
                     <div className="pt-8 pb-6 px-4">
                       <Link
                         href="/certificates"

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AUTH_CREDENTIALS } from "@/lib/constants";
 
-// Temporarily disable edge runtime due to Supabase compatibility issues
-// export const runtime = 'edge';
+// Enable edge runtime for Cloudflare Pages compatibility
+export const runtime = 'edge';
 
 /**
  * Basic authentication middleware

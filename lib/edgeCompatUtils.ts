@@ -6,7 +6,7 @@
  * Checks if the current environment is Edge Runtime
  */
 export function isEdgeRuntime(): boolean {
-  return process.env.NEXT_RUNTIME === 'edge';
+  return process.env.NEXT_RUNTIME === 'edge' || (typeof globalThis !== 'undefined' && 'EdgeRuntime' in globalThis);
 }
 
 /**

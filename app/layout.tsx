@@ -11,9 +11,8 @@ import { ChatProvider } from "@/context/ChatProvider";
 import { LottieProvider } from "@/context/LottieProvider";
 import { NavigationProvider } from "@/context/NavigationProvider";
 
-// Temporarily disable edge runtime to fix window.location issues during development
-// export const runtime =
-//   process.env.NODE_ENV === "production" ? "edge" : undefined;
+// Enable edge runtime for Cloudflare Pages compatibility
+export const runtime = "edge";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",

@@ -4,7 +4,7 @@
 // Detect if we're in Edge Runtime
 const isEdgeRuntime = (): boolean => {
   try {
-    return process.env.NEXT_RUNTIME === 'edge' || typeof EdgeRuntime !== 'undefined';
+    return process.env.NEXT_RUNTIME === 'edge' || (typeof globalThis !== 'undefined' && 'EdgeRuntime' in globalThis);
   } catch {
     return false;
   }

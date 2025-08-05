@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
-// Using Node.js runtime for full Supabase compatibility
-// export const runtime = 'edge';
+// Enable edge runtime for Cloudflare Pages compatibility
+export const runtime = 'edge';
 
 export async function POST(request: Request) {
   

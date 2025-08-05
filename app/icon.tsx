@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
-// Temporarily disable edge runtime for build compatibility
-// export const runtime = "edge";
+// Enable edge runtime for Cloudflare Pages compatibility
+export const runtime = "edge";
 
 // Image metadata
 export const size = {

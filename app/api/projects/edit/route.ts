@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
-// Temporarily disable edge runtime due to Supabase compatibility issues
-// export const runtime = 'edge';
+// Enable edge runtime for Cloudflare Pages compatibility
+export const runtime = 'edge';
 
 export async function PUT(request: Request) {
   try {
