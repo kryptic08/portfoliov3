@@ -7,6 +7,8 @@ import PageTransition from "@/components/page-transition";
 import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
 import { RadialMenu } from "@/components/ui/radial-menu";
 import { JetBrains_Mono } from "next/font/google";
+
+export const runtime = "edge";
 import {
   getCertificateById,
   getCertificates,
