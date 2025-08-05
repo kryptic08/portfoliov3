@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from '@supabase/supabase-js';
 import { isEdgeRuntime, getEdgeCompatibilityResponse } from '@/lib/edgeCompatUtils';
 import { AUTH_CREDENTIALS } from "@/lib/constants";
 
 // Temporarily disable edge runtime due to Supabase compatibility issues
-export const runtime = 'edge';
+// export const runtime = 'edge';
 
 /**
  * Basic authentication middleware
@@ -47,17 +46,22 @@ export async function GET(request: NextRequest) {
     }, { status: 500 });
   }
 
-  const supabase = createClient(supabaseUrl, supabaseKey);
-  
   try {
-    const { data, error } = await supabase
-      .from('projects')
-      .select('*')
-      .order('order', { ascending: true });
+    // Fetch projects using direct HTTP call to Supabase REST API
+    const response = await fetch(`${supabaseUrl}/rest/v1/projects?select=*&order=order.asc`, {
+      headers: {
+        'Authorization': `Bearer ${supabaseKey}`,
+        'apikey': supabaseKey,
+        'Content-Type': 'application/json'
+      }
+    });
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    if (!response.ok) {
+      const errorData = await response.json();
+      return NextResponse.json({ error: errorData.message || 'Failed to fetch projects' }, { status: response.status });
     }
+
+    const data = await response.json();
 
     return NextResponse.json({ 
       projects: data,

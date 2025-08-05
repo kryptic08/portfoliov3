@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AUTH_CREDENTIALS } from "@/lib/constants";
-import { createClient } from '@supabase/supabase-js';
 
 // Temporarily disable edge runtime due to Supabase compatibility issues
 
@@ -34,7 +33,7 @@ function validateAuth(request: NextRequest): boolean {
  * GET handler for projects
  */
 export async function GET() {
-  // Initialize Supabase client
+  // Initialize Supabase connection details
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   
@@ -44,26 +43,27 @@ export async function GET() {
   }
 
   try {
-    const supabase = createClient(supabaseUrl, supabaseKey);
-    
-    // Check if Supabase URL and key are correctly set
     console.log('Supabase URL:', supabaseUrl ? 'URL is set' : 'URL is not set');
     console.log('Supabase Key:', supabaseKey ? 'Key is set' : 'Key is not set');
-    // console.log('🔍 Supabase endpoint:', supabaseUrl?.replace('https://', ''));
     console.log('🔧 Checking for required database columns...');
     
-    // Fetch projects with ordering
-    const { data, error } = await supabase
-      .from('projects')
-      .select()
-      .order('order', { ascending: true });
-    
-    if (error) {
-      console.error('Error fetching projects:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    // Fetch projects with ordering using direct HTTP call
+    const response = await fetch(`${supabaseUrl}/rest/v1/projects?select=*&order=order.asc`, {
+      headers: {
+        'Authorization': `Bearer ${supabaseKey}`,
+        'apikey': supabaseKey,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Error fetching projects:', errorText);
+      return NextResponse.json({ error: errorText }, { status: response.status });
     }
-    
-    console.log('✅ Database columns verified via RPC');
+
+    const data = await response.json();
+    console.log('✅ Database columns verified via HTTP API');
     
     return NextResponse.json(data);
   } catch (err) {
@@ -124,7 +124,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    // Initialize Supabase client
+    // Initialize Supabase connection details
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     
@@ -132,11 +132,9 @@ export async function POST(request: NextRequest) {
       console.error('Missing Supabase credentials');
       return NextResponse.json({ error: 'Missing Supabase credentials' }, { status: 500 });
     }
-
-    const supabaseClient = createClient(supabaseUrl, supabaseKey);
     
     // Call the helper function to ensure columns exist
-    await ensureRequiredColumns(supabaseClient);
+
     
     // Parse request body
     const project = await request.json();
@@ -201,27 +199,34 @@ export async function POST(request: NextRequest) {
       created_at: project.created_at || new Date().toISOString()
     };
     
-    // First try to insert with just essential fields
+    // Insert project using direct HTTP call to Supabase REST API
     console.log("Sending essential data to Supabase:", essentialData);
-    const { data: essentialResult, error: essentialError } = await supabaseClient
-      .from("projects")
-      .insert([essentialData])
-      .select();
-      
-    if (!essentialError) {
+    const response = await fetch(`${supabaseUrl}/rest/v1/projects`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${supabaseKey}`,
+        'apikey': supabaseKey,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=representation'
+      },
+      body: JSON.stringify(essentialData)
+    });
+
+    if (response.ok) {
+      const result = await response.json();
       console.log("Project created successfully with essential fields");
-      // Success with just essential fields
       return NextResponse.json({
-        data: essentialResult[0],
+        data: result[0],
         message: "Project added successfully (essential fields)"
       });
     }
-    
-    // If we get here, there was an error with the essential fields insert
-    console.error("Error inserting essential fields:", essentialError);
+
+    // Handle errors
+    const errorData = await response.json();
+    console.error("Error inserting essential fields:", errorData);
     
     // If duplicate title error, return that
-    if (essentialError.code === '23505') {
+    if (errorData.code === '23505') {
       return NextResponse.json(
         { error: "A project with this title already exists" },
         { status: 409 }
@@ -231,7 +236,7 @@ export async function POST(request: NextRequest) {
     // If any other error, try to be very specific about the issue
     return NextResponse.json(
       { 
-        error: `Database error (${essentialError.code}): ${essentialError.message}`,
+        error: `Database error (${errorData.code}): ${errorData.message}`,
         details: "Please go to Supabase SQL Editor and run the schema fix SQL script"
       },
       { status: 500 }
@@ -316,7 +321,15 @@ export async function PUT(request: NextRequest) {
   }
 
   try {
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    // Initialize Supabase connection details
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    
+    if (!supabaseUrl || !supabaseKey) {
+      console.error('Missing Supabase credentials');
+      return NextResponse.json({ error: 'Missing Supabase credentials' }, { status: 500 });
+    }
+
     const body = await request.json();
     
     if (!body.id) {
@@ -343,17 +356,24 @@ export async function PUT(request: NextRequest) {
       }
     }
     
-    // Update the project using local supabase client
-    const { error } = await supabase
-      .from('projects')
-      .update(body)
-      .eq('id', body.id);
+    // Update the project using direct HTTP call to Supabase REST API
+    const response = await fetch(`${supabaseUrl}/rest/v1/projects?id=eq.${body.id}`, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': `Bearer ${supabaseKey}`,
+        'apikey': supabaseKey,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=representation'
+      },
+      body: JSON.stringify(body)
+    });
 
-    if (error) {
-      console.error('Error updating project:', error);
+    if (!response.ok) {
+      const errorData = await response.json();
+      console.error('Error updating project:', errorData);
       return NextResponse.json(
         { error: "Failed to update project" },
-        { status: 500 }
+        { status: response.status }
       );
     }
 

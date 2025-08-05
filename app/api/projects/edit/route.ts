@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
 
 // Temporarily disable edge runtime due to Supabase compatibility issues
-export const runtime = 'edge';
+// export const runtime = 'edge';
 
 export async function PUT(request: Request) {
   try {
@@ -50,17 +49,22 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Project ID is required' }, { status: 400 });
     }
     
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    // Update the project using direct HTTP call to Supabase REST API
+    const response = await fetch(`${supabaseUrl}/rest/v1/projects?id=eq.${id}`, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': `Bearer ${supabaseKey}`,
+        'apikey': supabaseKey,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=representation'
+      },
+      body: JSON.stringify(updateData)
+    });
     
-    // Update the project
-    const { error } = await supabase
-      .from('projects')
-      .update(updateData)
-      .eq('id', id);
-    
-    if (error) {
-      console.error('Error updating project:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    if (!response.ok) {
+      const errorData = await response.json();
+      console.error('Error updating project:', errorData);
+      return NextResponse.json({ error: errorData.message || 'Failed to update project' }, { status: response.status });
     }
     
     return NextResponse.json({ success: true, message: 'Project updated successfully' });

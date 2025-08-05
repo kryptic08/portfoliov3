@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
 import { isEdgeRuntime, getEdgeCompatibilityResponse } from '@/lib/edgeCompatUtils';
 
 // Temporarily disable edge runtime due to Supabase compatibility issues
-export const runtime = 'edge';
+// export const runtime = 'edge';
 
 export async function POST(request: Request) {
   // If we're in the Edge Runtime, return an appropriate error
@@ -28,42 +27,63 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Backup ID is required' }, { status: 400 });
     }
     
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    // Get the backup data using direct HTTP call
+    const backupResponse = await fetch(`${supabaseUrl}/rest/v1/projects_backups?id=eq.${backupId}&select=projects_data`, {
+      headers: {
+        'Authorization': `Bearer ${supabaseKey}`,
+        'apikey': supabaseKey,
+        'Content-Type': 'application/json'
+      }
+    });
     
-    // Get the backup data
-    const { data: backupData, error: fetchError } = await supabase
-      .from('projects_backups')
-      .select('projects_data')
-      .eq('id', backupId)
-      .single();
-    
-    if (fetchError || !backupData) {
+    if (!backupResponse.ok || backupResponse.status === 404) {
       return NextResponse.json(
-        { error: fetchError?.message || 'Backup not found' }, 
-        { status: fetchError ? 500 : 404 }
+        { error: 'Backup not found' }, 
+        { status: 404 }
+      );
+    }
+
+    const backupData = await backupResponse.json();
+    if (!backupData || backupData.length === 0) {
+      return NextResponse.json(
+        { error: 'Backup not found' }, 
+        { status: 404 }
       );
     }
     
     // Get the projects from the backup
-    const projectsToRestore = backupData.projects_data;
+    const projectsToRestore = backupData[0].projects_data;
     
-    // Delete all current projects
-    const { error: deleteError } = await supabase
-      .from('projects')
-      .delete()
-      .neq('id', 0); // Using a dummy condition to delete all
+    // Delete all current projects using direct HTTP call
+    const deleteResponse = await fetch(`${supabaseUrl}/rest/v1/projects`, {
+      method: 'DELETE',
+      headers: {
+        'Authorization': `Bearer ${supabaseKey}`,
+        'apikey': supabaseKey,
+        'Content-Type': 'application/json'
+      }
+    });
     
-    if (deleteError) {
-      return NextResponse.json({ error: deleteError.message }, { status: 500 });
+    if (!deleteResponse.ok) {
+      const deleteError = await deleteResponse.json();
+      return NextResponse.json({ error: deleteError.message || 'Failed to clear existing projects' }, { status: deleteResponse.status });
     }
     
-    // Insert the backup projects
-    const { error: insertError } = await supabase
-      .from('projects')
-      .insert(projectsToRestore);
+    // Insert the backup projects using direct HTTP call
+    const insertResponse = await fetch(`${supabaseUrl}/rest/v1/projects`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${supabaseKey}`,
+        'apikey': supabaseKey,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=representation'
+      },
+      body: JSON.stringify(projectsToRestore)
+    });
     
-    if (insertError) {
-      return NextResponse.json({ error: insertError.message }, { status: 500 });
+    if (!insertResponse.ok) {
+      const insertError = await insertResponse.json();
+      return NextResponse.json({ error: insertError.message || 'Failed to restore projects' }, { status: insertResponse.status });
     }
     
     return NextResponse.json({ 
