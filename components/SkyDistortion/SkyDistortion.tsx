@@ -91,7 +91,8 @@ function useFluid(
 ) {
   useEffect(() => {
     // Add SSR safety check
-    if (typeof window === "undefined" || !enabled || !canvas || !container) return;
+    if (typeof window === "undefined" || !enabled || !canvas || !container)
+      return;
 
     const pointers: Pointer[] = [pointerPrototype()];
     const from = hexToRgb(palette.from); // e.g. #858ea6

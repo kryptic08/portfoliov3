@@ -172,8 +172,9 @@ const GlassSurface: React.FC<GlassSurfaceProps> = ({
 
   const supportsSVGFilters = () => {
     // Add SSR safety check
-    if (typeof window === "undefined" || typeof navigator === "undefined") return false;
-    
+    if (typeof window === "undefined" || typeof navigator === "undefined")
+      return false;
+
     const isWebkit =
       /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
     const isFirefox = /Firefox/.test(navigator.userAgent);
@@ -192,7 +193,8 @@ const GlassSurface: React.FC<GlassSurfaceProps> = ({
   };
 
   const supportsBackdropFilter = () => {
-    if (typeof window === "undefined" || typeof CSS === "undefined") return false;
+    if (typeof window === "undefined" || typeof CSS === "undefined")
+      return false;
     try {
       return CSS.supports("backdrop-filter", "blur(10px)");
     } catch {

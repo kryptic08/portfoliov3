@@ -15,12 +15,15 @@ import ScrollReveal from "@/components/ScrollReveal";
 import { JetBrains_Mono } from "next/font/google";
 
 // Dynamic import for CircularText to avoid SSR issues
-const CircularText = dynamic(() => import("@/components/CircularText/CircularText"), {
-  ssr: false,
-  loading: () => (
-    <div className="w-[70px] h-[70px] sm:w-[150px] sm:h-[150px] rounded-full border-2 border-white/20 animate-spin" />
-  ),
-});
+const CircularText = dynamic(
+  () => import("@/components/CircularText/CircularText"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-[70px] h-[70px] sm:w-[150px] sm:h-[150px] rounded-full border-2 border-white/20 animate-spin" />
+    ),
+  }
+);
 
 // Dynamic import for Three.js components to avoid SSR issues
 const SkillsCards = dynamic(() => import("@/components/ui/skills-cards"), {
@@ -36,26 +39,37 @@ import { MusicControls } from "@/components/ui/music-controls";
 
 // Dynamic imports for SSR-problematic components
 const SkyBackground = dynamic(
-  () => import("@/components/SkyDistortion/SkyDistortion").then(mod => ({ default: mod.SkyBackground })),
-  { 
+  () =>
+    import("@/components/SkyDistortion/SkyDistortion").then((mod) => ({
+      default: mod.SkyBackground,
+    })),
+  {
     ssr: false,
-    loading: () => <div className="absolute inset-0 bg-gradient-to-b from-blue-200 to-blue-100" />
+    loading: () => (
+      <div className="absolute inset-0 bg-gradient-to-b from-blue-200 to-blue-100" />
+    ),
   }
 );
 
 const SkyForeground = dynamic(
-  () => import("@/components/SkyDistortion/SkyDistortion").then(mod => ({ default: mod.SkyForeground })),
-  { 
+  () =>
+    import("@/components/SkyDistortion/SkyDistortion").then((mod) => ({
+      default: mod.SkyForeground,
+    })),
+  {
     ssr: false,
-    loading: () => <div className="absolute inset-0 pointer-events-none" />
+    loading: () => <div className="absolute inset-0 pointer-events-none" />,
   }
 );
 
 const RadialMenu = dynamic(
-  () => import("@/components/ui/radial-menu").then(mod => ({ default: mod.RadialMenu })),
-  { 
+  () =>
+    import("@/components/ui/radial-menu").then((mod) => ({
+      default: mod.RadialMenu,
+    })),
+  {
     ssr: false,
-    loading: () => null
+    loading: () => null,
   }
 );
 
@@ -148,7 +162,7 @@ export default function Home() {
   useEffect(() => {
     // Only run on client side
     if (typeof window === "undefined") return;
-    
+
     const handleResize = () => {
       setIsDesktop(window.innerWidth >= 768);
     };
@@ -192,7 +206,7 @@ export default function Home() {
   useEffect(() => {
     // Only run on client side
     if (typeof window === "undefined") return;
-    
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isDesktop && isIntroAnimationFinished) {
         // Set navigation source to modal toggle to prevent transitions and scroll reset

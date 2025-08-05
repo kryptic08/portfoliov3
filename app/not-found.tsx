@@ -13,12 +13,15 @@ import { useTheme } from "@/context/ThemeProvider";
 
 // Dynamic import for DotLottieReact to avoid SSR issues
 const DotLottieReact = dynamic(
-  () => import("@lottiefiles/dotlottie-react").then(mod => ({ default: mod.DotLottieReact })),
-  { 
+  () =>
+    import("@lottiefiles/dotlottie-react").then((mod) => ({
+      default: mod.DotLottieReact,
+    })),
+  {
     ssr: false,
     loading: () => (
       <div className="w-full h-full bg-gray-200 dark:bg-gray-800 rounded-lg animate-pulse" />
-    )
+    ),
   }
 );
 
