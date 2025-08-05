@@ -1,12 +1,20 @@
 "use client";
 import React, { useEffect, useRef } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-// Register ScrollTrigger plugin
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger);
-}
+// Dynamic imports to avoid SSR issues
+const loadGSAP = async () => {
+  if (typeof window === "undefined") return null;
+
+  const gsapModule = await import("gsap");
+  const scrollTriggerModule = await import("gsap/ScrollTrigger");
+
+  gsapModule.gsap.registerPlugin(scrollTriggerModule.ScrollTrigger);
+
+  return {
+    gsap: gsapModule.gsap,
+    ScrollTrigger: scrollTriggerModule.ScrollTrigger,
+  };
+};
 
 interface TextRevealProps {
   children: React.ReactNode;
@@ -32,41 +40,56 @@ const TextReveal: React.FC<TextRevealProps> = ({
 
     if (!container || !content) return;
 
-    // Clean up previous ScrollTrigger instance
-    ScrollTrigger.getAll().forEach((st) => {
-      if (st.trigger === container) {
-        st.kill();
-      }
-    });
+    let cleanup: (() => void) | undefined;
 
-    // Set initial state - content starts below the container
-    gsap.set(content, {
-      yPercent: 100,
-      opacity: 1,
-    });
+    const initAnimation = async () => {
+      const gsapModules = await loadGSAP();
+      if (!gsapModules) return;
 
-    // Create scroll-triggered animation
-    const animation = gsap.to(content, {
-      yPercent: 0,
-      duration: duration,
-      delay: delay,
-      ease: "power3.out",
-      scrollTrigger: {
-        trigger: container,
-        start: threshold,
-        toggleActions: "play none none reset", // Reset on scroll up to replay animation
-        refreshPriority: -1, // Lower priority for better performance
-        once: false, // Allow re-triggering for route changes
-      },
-    });
+      const { gsap, ScrollTrigger } = gsapModules;
 
-    return () => {
-      animation.kill();
-      ScrollTrigger.getAll().forEach((trigger) => {
-        if (trigger.trigger === container) {
-          trigger.kill();
+      // Clean up previous ScrollTrigger instance
+      ScrollTrigger.getAll().forEach((st) => {
+        if (st.trigger === container) {
+          st.kill();
         }
       });
+
+      // Set initial state - content starts below the container
+      gsap.set(content, {
+        yPercent: 100,
+        opacity: 1,
+      });
+
+      // Create scroll-triggered animation
+      const animation = gsap.to(content, {
+        yPercent: 0,
+        duration: duration,
+        delay: delay,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: container,
+          start: threshold,
+          toggleActions: "play none none reset", // Reset on scroll up to replay animation
+          refreshPriority: -1, // Lower priority for better performance
+          once: false, // Allow re-triggering for route changes
+        },
+      });
+
+      cleanup = () => {
+        animation.kill();
+        ScrollTrigger.getAll().forEach((trigger) => {
+          if (trigger.trigger === container) {
+            trigger.kill();
+          }
+        });
+      };
+    };
+
+    initAnimation();
+
+    return () => {
+      if (cleanup) cleanup();
     };
   }, [delay, duration, threshold]); // Re-run effect when these change
 

@@ -1,0 +1,47 @@
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
+  typescript: {
+    ignoreBuildErrors: true,
+  },
+  images: {
+    unoptimized: true,
+    domains: ['*'],
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: '**',
+      },
+    ],
+  },
+  poweredByHeader: false,
+  
+  // Webpack configuration for static assets and browser polyfills
+  webpack: (config, { webpack }) => {
+    config.module.rules.push({
+      test: /\.(png|jpg|jpeg|gif|webp|avif|ico|svg|mp4)$/i,
+      type: 'asset/resource',
+    });
+    
+    // Polyfill browser globals for SSG compatibility with three.js
+    config.resolve.fallback = {
+      ...config.resolve.fallback,
+    };
+    
+    // Add global polyfills for browser-only libraries during build
+    config.plugins.push(
+      new webpack.DefinePlugin({
+        'typeof window': '"object"',
+        'typeof self': '"object"',
+        'self': 'globalThis',
+      })
+    );
+    
+    return config;
+  },
+};
+
+export default nextConfig;

@@ -19,36 +19,8 @@ export default function PerformanceOptimizer() {
     const startTime = performance.now();
     console.log("Starting critical asset loading");
 
-    // Immediate function to start loading Lanyard
-    (async function preloadLanyard() {
-      try {
-        // Use a more direct path to the module
-        const lanyardModule = await import("@/components/Lanyard/Lanyard");
-        console.log("Lanyard component preloaded successfully");
-        markLanyardLoaded();
-      } catch (err) {
-        console.warn("Direct Lanyard preload failed, trying alternate:", err);
-        // If first method fails, try alternate chunking path
-        try {
-          // Dynamically build script tag to force immediate loading
-          const script = document.createElement("script");
-          script.src = "/_next/static/chunks/components_Lanyard_Lanyard.js";
-          script.async = false; // Force synchronous loading
-          script.onload = () => {
-            console.log("Lanyard script loaded via script tag");
-            markLanyardLoaded();
-          };
-          script.onerror = () => {
-            console.error("Failed to load Lanyard script");
-            markLanyardLoaded(); // Continue anyway
-          };
-          document.head.appendChild(script);
-        } catch (e) {
-          console.error("All Lanyard loading methods failed:", e);
-          markLanyardLoaded(); // Continue anyway
-        }
-      }
-    })();
+    // Skip Lanyard preloading completely to avoid SSG issues
+    // Lanyard will be loaded dynamically when needed
 
     // Immediately start loading background image
     const bgImg = new Image();
@@ -71,15 +43,9 @@ export default function PerformanceOptimizer() {
       markFontsLoaded(); // Skip if fonts API not available
     }
 
-    // Track loading state
-    let lanyardLoaded = false;
+    // Track loading state - no Lanyard loading
     let bgLoaded = false;
     let fontsLoaded = false;
-
-    function markLanyardLoaded() {
-      lanyardLoaded = true;
-      checkAllLoaded();
-    }
 
     function markBGLoaded() {
       bgLoaded = true;
@@ -91,9 +57,9 @@ export default function PerformanceOptimizer() {
       checkAllLoaded();
     }
 
-    // Check if all critical assets are loaded
+    // Check if all critical assets are loaded (excluding Lanyard)
     function checkAllLoaded() {
-      if (lanyardLoaded && bgLoaded && fontsLoaded) {
+      if (bgLoaded && fontsLoaded) {
         window.criticalAssetsLoaded = true;
         setAssetsLoaded(true);
         console.log(

@@ -4,13 +4,21 @@ import { JetBrains_Mono } from "next/font/google";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/context/ThemeProvider";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
 
-// Register ScrollTrigger with GSAP
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger);
-}
+// Dynamic imports to avoid SSR issues
+const loadGSAP = async () => {
+  if (typeof window === "undefined") return null;
+
+  const gsapModule = await import("gsap");
+  const scrollTriggerModule = await import("gsap/dist/ScrollTrigger");
+
+  gsapModule.default.registerPlugin(scrollTriggerModule.ScrollTrigger);
+
+  return {
+    gsap: gsapModule.default,
+    ScrollTrigger: scrollTriggerModule.ScrollTrigger,
+  };
+};
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -236,7 +244,7 @@ export default function VideoScroll({ contentVisible }: VideoScrollProps) {
         video.duration > 0
           ? snapPointsInTime
               .map((time) => Math.min(1, Math.max(0, time / video.duration)))
-              .filter((value, index, self) => self.indexOf(value) === index)
+              .filter((value, index, array) => array.indexOf(value) === index)
               .sort((a, b) => a - b)
           : [0, 1];
 
@@ -341,9 +349,9 @@ export default function VideoScroll({ contentVisible }: VideoScrollProps) {
               snapTween.kill();
             }
           },
-          onComplete: (self) => {
+          onComplete: (scrollTriggerSelf) => {
             if (!video.duration || !isFinite(video.duration)) return;
-            const targetProgress = self.progress;
+            const targetProgress = scrollTriggerSelf.progress;
             const targetVideoTime = targetProgress * video.duration;
 
             snapTween = gsap.to(video, {
@@ -359,13 +367,13 @@ export default function VideoScroll({ contentVisible }: VideoScrollProps) {
             });
           },
         },
-        onUpdate: (self) => {
+        onUpdate: (scrollTriggerSelf) => {
           if (
             video.readyState >= video.HAVE_METADATA &&
             video.duration &&
             isFinite(video.duration)
           ) {
-            let newVideoTime = self.progress * video.duration;
+            let newVideoTime = scrollTriggerSelf.progress * video.duration;
             newVideoTime = Math.max(0, Math.min(newVideoTime, video.duration));
 
             if (
@@ -381,8 +389,8 @@ export default function VideoScroll({ contentVisible }: VideoScrollProps) {
             updateTextAnimations(video.currentTime);
           }
         },
-        onToggle: (self) => {
-          if (!self.isActive) {
+        onToggle: (scrollTriggerSelf) => {
+          if (!scrollTriggerSelf.isActive) {
             if (snapTween) {
               snapTween.kill();
             }

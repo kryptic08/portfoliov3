@@ -16,11 +16,13 @@ const nextConfig = {
       },
     ],
   },
-  // Enable static export for Cloudflare Pages
-  output: 'export',
-  trailingSlash: false,
-  basePath: '',
-  assetPrefix: '',
+  // Only use static export for production builds, not development
+  ...(process.env.NODE_ENV === 'production' && {
+    output: 'export',
+    trailingSlash: false,
+    basePath: '',
+    assetPrefix: '',
+  }),
   poweredByHeader: false,
   
   // Webpack configuration for static assets
