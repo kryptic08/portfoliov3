@@ -47,7 +47,9 @@ export default function LottieLanding() {
       const { gsap, ScrollTrigger } = gsapModules;
 
       // Reset scroll position to top at the start
-      window.scrollTo({ top: 0, behavior: "instant" });
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
 
       const container = animationContainerRef.current;
       const video = videoRef.current;
@@ -55,10 +57,15 @@ export default function LottieLanding() {
       if (!container) return;
 
       // Calculate the target scroll position (just above the About section)
-      const aboutSection = document.getElementById("about");
+      const aboutSection =
+        typeof document !== "undefined"
+          ? document.getElementById("about")
+          : null;
       const targetScrollPosition = aboutSection
         ? aboutSection.offsetTop - 100
-        : window.innerHeight;
+        : typeof window !== "undefined"
+        ? window.innerHeight
+        : 1000;
 
       const lottieAnimation = lottie.loadAnimation({
         container,
@@ -113,7 +120,9 @@ export default function LottieLanding() {
 
               // Calculate scroll position based on the target position
               const scrollPosition = targetScrollPosition * easedProgress;
-              window.scrollTo({ top: scrollPosition, behavior: "instant" }); // Use instant for precise control
+              if (typeof window !== "undefined") {
+                window.scrollTo({ top: scrollPosition, behavior: "instant" }); // Use instant for precise control
+              }
 
               // Trigger video slightly earlier
               if (elapsed >= lottieDuration - 100 && !autoPlayComplete) {
@@ -133,10 +142,12 @@ export default function LottieLanding() {
             } else {
               if (rafId) cancelAnimationFrame(rafId);
               // Ensure scroll position is set to the end of autoplay
-              window.scrollTo({
-                top: targetScrollPosition,
-                behavior: "instant",
-              });
+              if (typeof window !== "undefined") {
+                window.scrollTo({
+                  top: targetScrollPosition,
+                  behavior: "instant",
+                });
+              }
             }
           };
 

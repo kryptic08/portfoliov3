@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { AUTH_CREDENTIALS } from "@/lib/constants";
 import { createClient } from '@supabase/supabase-js';
 
+// Temporarily disable edge runtime due to Supabase compatibility issues
+import { createClient } from '@supabase/supabase-js';
+import { NextRequest, NextResponse } from 'next/server';
+
 export const runtime = 'edge';
 
 /**

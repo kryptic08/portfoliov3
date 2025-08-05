@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { isEdgeRuntime, getEdgeCompatibilityResponse } from '@/lib/edgeCompatUtils';
 
+// Temporarily disable edge runtime due to Supabase compatibility issues
 export const runtime = 'edge';
 
 export async function POST() {

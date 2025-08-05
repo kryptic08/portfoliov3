@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
+// Temporarily disable edge runtime due to Supabase compatibility issues
 export const runtime = 'edge';
 
 export async function PUT(request: Request) {

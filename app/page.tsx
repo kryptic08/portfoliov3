@@ -11,9 +11,19 @@ import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
 import CircularText from "@/components/CircularText/CircularText";
 import DecryptedText from "@/components/DecryptedText/DecryptedText";
 import GlowingEffectDemoSecond from "@/components/GlowingEffectDemoSecond";
-import SkillsCards from "@/components/ui/skills-cards";
+import dynamic from "next/dynamic";
 import ScrollReveal from "@/components/ScrollReveal";
 import { JetBrains_Mono } from "next/font/google";
+
+// Dynamic import for Three.js components to avoid SSR issues
+const SkillsCards = dynamic(() => import("@/components/ui/skills-cards"), {
+  ssr: false,
+  loading: () => (
+    <div className="min-h-[400px] flex items-center justify-center">
+      Loading...
+    </div>
+  ),
+});
 import Footer from "@/components/Footer";
 import {
   SkyBackground,

@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 
-export const runtime = "edge";
+// Temporarily disable edge runtime for build compatibility
+// export const runtime = "edge";
 
 // Image metadata
 export const size = {

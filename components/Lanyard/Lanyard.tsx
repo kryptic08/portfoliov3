@@ -58,7 +58,7 @@ export default function Lanyard({
   // More accurate browser zoom detection
   useEffect(() => {
     const detectZoomAndUpdateViewport = () => {
-      if (!containerRef.current) return;
+      if (typeof window === "undefined" || !containerRef.current) return;
 
       // Get physical pixel dimensions
       const { width, height } = containerRef.current.getBoundingClientRect();
@@ -73,66 +73,68 @@ export default function Lanyard({
     detectZoomAndUpdateViewport();
 
     // Multiple event listeners for comprehensive detection
-    window.addEventListener("resize", detectZoomAndUpdateViewport);
-    window
-      .matchMedia("(resolution: .5dppx)")
-      .addEventListener("change", detectZoomAndUpdateViewport);
-    window
-      .matchMedia("(resolution: .75dppx)")
-      .addEventListener("change", detectZoomAndUpdateViewport);
-    window
-      .matchMedia("(resolution: 1dppx)")
-      .addEventListener("change", detectZoomAndUpdateViewport);
-    window
-      .matchMedia("(resolution: 1.25dppx)")
-      .addEventListener("change", detectZoomAndUpdateViewport);
-    window
-      .matchMedia("(resolution: 1.5dppx)")
-      .addEventListener("change", detectZoomAndUpdateViewport);
-    window
-      .matchMedia("(resolution: 2dppx)")
-      .addEventListener("change", detectZoomAndUpdateViewport);
-    window
-      .matchMedia("(resolution: 3dppx)")
-      .addEventListener("change", detectZoomAndUpdateViewport);
-    window
-      .matchMedia("(resolution: 4dppx)")
-      .addEventListener("change", detectZoomAndUpdateViewport);
-
-    // Track actual size changes with ResizeObserver
-    const observer = new ResizeObserver(detectZoomAndUpdateViewport);
-    if (containerRef.current) observer.observe(containerRef.current);
-
-    return () => {
-      window.removeEventListener("resize", detectZoomAndUpdateViewport);
-      // Remove media query listeners
+    if (typeof window !== "undefined") {
+      window.addEventListener("resize", detectZoomAndUpdateViewport);
       window
         .matchMedia("(resolution: .5dppx)")
-        .removeEventListener("change", detectZoomAndUpdateViewport);
+        .addEventListener("change", detectZoomAndUpdateViewport);
       window
         .matchMedia("(resolution: .75dppx)")
-        .removeEventListener("change", detectZoomAndUpdateViewport);
+        .addEventListener("change", detectZoomAndUpdateViewport);
       window
         .matchMedia("(resolution: 1dppx)")
-        .removeEventListener("change", detectZoomAndUpdateViewport);
+        .addEventListener("change", detectZoomAndUpdateViewport);
       window
         .matchMedia("(resolution: 1.25dppx)")
-        .removeEventListener("change", detectZoomAndUpdateViewport);
+        .addEventListener("change", detectZoomAndUpdateViewport);
       window
         .matchMedia("(resolution: 1.5dppx)")
-        .removeEventListener("change", detectZoomAndUpdateViewport);
+        .addEventListener("change", detectZoomAndUpdateViewport);
       window
         .matchMedia("(resolution: 2dppx)")
-        .removeEventListener("change", detectZoomAndUpdateViewport);
+        .addEventListener("change", detectZoomAndUpdateViewport);
       window
         .matchMedia("(resolution: 3dppx)")
-        .removeEventListener("change", detectZoomAndUpdateViewport);
+        .addEventListener("change", detectZoomAndUpdateViewport);
       window
         .matchMedia("(resolution: 4dppx)")
-        .removeEventListener("change", detectZoomAndUpdateViewport);
+        .addEventListener("change", detectZoomAndUpdateViewport);
 
-      if (containerRef.current) observer.unobserve(containerRef.current);
-    };
+      // Track actual size changes with ResizeObserver
+      const observer = new ResizeObserver(detectZoomAndUpdateViewport);
+      if (containerRef.current) observer.observe(containerRef.current);
+
+      return () => {
+        window.removeEventListener("resize", detectZoomAndUpdateViewport);
+        // Remove media query listeners
+        window
+          .matchMedia("(resolution: .5dppx)")
+          .removeEventListener("change", detectZoomAndUpdateViewport);
+        window
+          .matchMedia("(resolution: .75dppx)")
+          .removeEventListener("change", detectZoomAndUpdateViewport);
+        window
+          .matchMedia("(resolution: 1dppx)")
+          .removeEventListener("change", detectZoomAndUpdateViewport);
+        window
+          .matchMedia("(resolution: 1.25dppx)")
+          .removeEventListener("change", detectZoomAndUpdateViewport);
+        window
+          .matchMedia("(resolution: 1.5dppx)")
+          .removeEventListener("change", detectZoomAndUpdateViewport);
+        window
+          .matchMedia("(resolution: 2dppx)")
+          .removeEventListener("change", detectZoomAndUpdateViewport);
+        window
+          .matchMedia("(resolution: 3dppx)")
+          .removeEventListener("change", detectZoomAndUpdateViewport);
+        window
+          .matchMedia("(resolution: 4dppx)")
+          .removeEventListener("change", detectZoomAndUpdateViewport);
+
+        if (containerRef.current) observer.unobserve(containerRef.current);
+      };
+    }
   }, []);
 
   // Calculate a size factor that's consistent across zoom levels
@@ -186,7 +188,9 @@ export default function Lanyard({
           }}
           onCreated={({ gl, camera }) => {
             gl.setClearColor(new THREE.Color(0x000000), 0); // Force transparent background (alpha = 0)
-            gl.pixelRatio = Math.min(window.devicePixelRatio, 2); // Limit pixel ratio for performance
+            if (typeof window !== "undefined") {
+              gl.pixelRatio = Math.min(window.devicePixelRatio, 2); // Limit pixel ratio for performance
+            }
             camera.updateProjectionMatrix();
           }}
           resize={{ scroll: false }} // Prevent resize on scroll
@@ -427,11 +431,15 @@ function Band({
 
   useEffect(() => {
     const handleResize = (): void => {
-      setIsSmall(window.innerWidth < 1024);
+      if (typeof window !== "undefined") {
+        setIsSmall(window.innerWidth < 1024);
+      }
     };
 
-    window.addEventListener("resize", handleResize);
-    return (): void => window.removeEventListener("resize", handleResize);
+    if (typeof window !== "undefined") {
+      window.addEventListener("resize", handleResize);
+      return (): void => window.removeEventListener("resize", handleResize);
+    }
   }, []);
 
   const [browserZoomLevel, setBrowserZoomLevel] = useState(1);
@@ -439,6 +447,8 @@ function Band({
   // Enhanced zoom level detection for extreme zoom ranges
   useEffect(() => {
     const detectZoom = () => {
+      if (typeof window === "undefined") return;
+
       // Combine multiple methods for better accuracy across browsers
       let ratio = 1;
 
@@ -461,22 +471,24 @@ function Band({
 
     detectZoom();
 
-    // Multiple event listeners for different zoom change scenarios
-    window.addEventListener("resize", detectZoom);
-    window.addEventListener("scroll", detectZoom);
-    window.addEventListener("orientationchange", detectZoom);
+    if (typeof window !== "undefined") {
+      // Multiple event listeners for different zoom change scenarios
+      window.addEventListener("resize", detectZoom);
+      window.addEventListener("scroll", detectZoom);
+      window.addEventListener("orientationchange", detectZoom);
 
-    // Zoom-specific events
-    window.addEventListener("wheel", (e) => {
-      if (e.ctrlKey || e.metaKey) setTimeout(detectZoom, 100);
-    });
+      // Zoom-specific events
+      window.addEventListener("wheel", (e) => {
+        if (e.ctrlKey || e.metaKey) setTimeout(detectZoom, 100);
+      });
 
-    return () => {
-      window.removeEventListener("resize", detectZoom);
-      window.removeEventListener("scroll", detectZoom);
-      window.removeEventListener("orientationchange", detectZoom);
-      window.removeEventListener("wheel", detectZoom);
-    };
+      return () => {
+        window.removeEventListener("resize", detectZoom);
+        window.removeEventListener("scroll", detectZoom);
+        window.removeEventListener("orientationchange", detectZoom);
+        window.removeEventListener("wheel", detectZoom);
+      };
+    }
   }, []);
 
   // Calculate aspect ratio for texture
@@ -528,10 +540,12 @@ function Band({
 
   useEffect(() => {
     if (hovered) {
-      document.body.style.cursor = dragged ? "grabbing" : "grab";
-      return () => {
-        document.body.style.cursor = "auto";
-      };
+      if (typeof document !== "undefined") {
+        document.body.style.cursor = dragged ? "grabbing" : "grab";
+        return () => {
+          document.body.style.cursor = "auto";
+        };
+      }
     }
   }, [hovered, dragged]);
 
@@ -540,11 +554,13 @@ function Band({
 
   // Check if device supports touch events
   useEffect(() => {
-    const isTouchCapable =
-      "ontouchstart" in window ||
-      navigator.maxTouchPoints > 0 ||
-      (navigator as any).msMaxTouchPoints > 0;
-    setIsTouchDevice(isTouchCapable);
+    if (typeof window !== "undefined" && typeof navigator !== "undefined") {
+      const isTouchCapable =
+        "ontouchstart" in window ||
+        navigator.maxTouchPoints > 0 ||
+        (navigator as any).msMaxTouchPoints > 0;
+      setIsTouchDevice(isTouchCapable);
+    }
   }, []);
 
   // Add a function to apply random impulse for flick effect
@@ -642,7 +658,10 @@ function Band({
 
       // Convert navbarHeight from pixels to Three.js world units
       // We need to scale the navbar height to match the 3D world coordinates
-      const navbarWorldHeight = (navbarHeight / window.innerHeight) * topY * 2;
+      const navbarWorldHeight =
+        typeof window !== "undefined"
+          ? (navbarHeight / window.innerHeight) * topY * 2
+          : 0;
 
       // Improved positioning - move anchor point higher to ensure it's at navbar level
       // Use a smaller offset to ensure it's attached to the navbar
