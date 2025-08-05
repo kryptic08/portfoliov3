@@ -2,7 +2,8 @@ name = "portfoliov3"
 compatibility_date = "2024-07-15"
 compatibility_flags = ["nodejs_compat"]
 
-pages_build_output_dir = ".vercel/output/static"
+# Set the correct output directory for Next.js static export
+pages_build_output_dir = "out"
 
 [[env.production.bindings]]
 name = "AI"

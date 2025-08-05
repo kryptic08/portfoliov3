@@ -36,3 +36,5 @@ const nextConfig = {
 };
 
 export default nextConfig;
+
+// This file should be deleted to avoid conflicts with next.config.ts
