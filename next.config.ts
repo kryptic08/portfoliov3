@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   },
   images: {
     unoptimized: true,
+    domains: ['*'],
     remotePatterns: [
       {
         protocol: 'https',
@@ -19,10 +20,17 @@ const nextConfig: NextConfig = {
   // Enable static export for Cloudflare Pages
   output: 'export',
   trailingSlash: false,
+  basePath: '',
+  assetPrefix: '',
   poweredByHeader: false,
-  // Ensure all API routes use Edge Runtime
-  experimental: {
-    runtime: 'edge',
+  
+  // Webpack configuration for static assets
+  webpack: (config) => {
+    config.module.rules.push({
+      test: /\.(png|jpg|jpeg|gif|webp|avif|ico|svg|mp4)$/i,
+      type: 'asset/resource',
+    });
+    return config;
   },
 };
 
