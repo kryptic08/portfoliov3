@@ -90,7 +90,8 @@ function useFluid(
   palette: { from: string; to: string }
 ) {
   useEffect(() => {
-    if (!enabled || !canvas || !container) return;
+    // Add SSR safety check
+    if (typeof window === "undefined" || !enabled || !canvas || !container) return;
 
     const pointers: Pointer[] = [pointerPrototype()];
     const from = hexToRgb(palette.from); // e.g. #858ea6
@@ -716,6 +717,7 @@ function useFluid(
     };
 
     function resizeCanvasToContainer() {
+      if (!container || !canvas) return;
       const rect = container.getBoundingClientRect();
       const width = scaleByPixelRatio(rect.width);
       const height = scaleByPixelRatio(rect.height);
@@ -729,6 +731,7 @@ function useFluid(
     resizeCanvasToContainer();
 
     function localPos(e: MouseEvent) {
+      if (!container) return { x: 0, y: 0, w: 0, h: 0 };
       const rect = container.getBoundingClientRect();
       const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
       const y = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
@@ -742,6 +745,7 @@ function useFluid(
       posY: number,
       color: ColorRGB
     ) {
+      if (!canvas) return;
       pointer.prevTexcoordX = pointer.texcoordX;
       pointer.prevTexcoordY = pointer.texcoordY;
       pointer.texcoordX = posX / canvas.width;
@@ -760,6 +764,7 @@ function useFluid(
       dy: number,
       color: ColorRGB
     ) {
+      if (!canvas) return;
       gl!.useProgram(splatP);
       gl!.uniform1i(u.splat_uTarget, velocity.read.attach(0));
       gl!.uniform1f(u.splat_aspectRatio, canvas.width / canvas.height);

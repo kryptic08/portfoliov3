@@ -2,6 +2,7 @@ import { useState, FormEvent, useEffect } from "react";
 import { useRouter } from "next/router";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   ArrowLeft,
   ShieldCheck,
@@ -20,11 +21,20 @@ import { JetBrains_Mono } from "next/font/google";
 import { AUTH_CREDENTIALS } from "@/lib/constants";
 import { GlowingButton } from "@/components/ui/glowing-button";
 import PageTransition from "@/components/page-transition";
-import LoadingScreen from "@/components/LoadingScreen";
 import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
 import { RadialMenu } from "@/components/ui/radial-menu";
 import { cn } from "@/lib/utils";
 import ProjectEditor from "@/components/admin/ProjectEditor";
+
+// Dynamic import for LoadingScreen to avoid SSR issues
+const LoadingScreen = dynamic(() => import("@/components/LoadingScreen"), {
+  ssr: false,
+  loading: () => (
+    <div className="fixed inset-0 bg-black flex items-center justify-center z-[9999]">
+      <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+    </div>
+  )
+});
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],

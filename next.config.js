@@ -34,6 +34,11 @@ const nextConfig = {
   }),
   poweredByHeader: false,
   
+  // Disable prerendering for problematic routes
+  experimental: {
+    skipTrailingSlashRedirect: true,
+  },
+  
   // Webpack configuration for static assets and browser polyfills
   webpack: (config, { webpack, isServer }) => {
     config.module.rules.push({
@@ -52,6 +57,17 @@ const nextConfig = {
       config.externals.push({
         'ua-parser-js': 'commonjs ua-parser-js'
       });
+    }
+    
+    // Prevent DotLottieReact from being bundled on server side
+    if (isServer) {
+      config.externals = config.externals || [];
+      if (Array.isArray(config.externals)) {
+        config.externals.push({
+          '@lottiefiles/dotlottie-react': 'commonjs @lottiefiles/dotlottie-react',
+          '@lottiefiles/dotlottie-web': 'commonjs @lottiefiles/dotlottie-web'
+        });
+      }
     }
     
     // Add global polyfills for SSG builds - this fixes the "self is not defined" error

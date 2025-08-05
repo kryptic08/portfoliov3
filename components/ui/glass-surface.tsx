@@ -171,6 +171,9 @@ const GlassSurface: React.FC<GlassSurfaceProps> = ({
   }, [width, height]);
 
   const supportsSVGFilters = () => {
+    // Add SSR safety check
+    if (typeof window === "undefined" || typeof navigator === "undefined") return false;
+    
     const isWebkit =
       /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
     const isFirefox = /Firefox/.test(navigator.userAgent);
@@ -179,14 +182,22 @@ const GlassSurface: React.FC<GlassSurfaceProps> = ({
       return false;
     }
 
-    const div = document.createElement("div");
-    div.style.backdropFilter = `url(#${filterId})`;
-    return div.style.backdropFilter !== "";
+    try {
+      const div = document.createElement("div");
+      div.style.backdropFilter = `url(#${filterId})`;
+      return div.style.backdropFilter !== "";
+    } catch {
+      return false;
+    }
   };
 
   const supportsBackdropFilter = () => {
-    if (typeof window === "undefined") return false;
-    return CSS.supports("backdrop-filter", "blur(10px)");
+    if (typeof window === "undefined" || typeof CSS === "undefined") return false;
+    try {
+      return CSS.supports("backdrop-filter", "blur(10px)");
+    } catch {
+      return false;
+    }
   };
 
   const getContainerStyles = (): React.CSSProperties => {

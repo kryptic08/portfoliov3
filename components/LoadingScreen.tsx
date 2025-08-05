@@ -1,7 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import { useTheme } from "@/context/ThemeProvider";
 
 export default function LoadingScreen() {
@@ -139,13 +138,17 @@ export default function LoadingScreen() {
               theme === "light" ? "invert" : ""
             } transition-all duration-300`}
           >
-            <DotLottieReact
-              src="https://lottie.host/198fc033-63f2-4c3b-809d-1e757c0e28e1/pbtSsgwAAG.lottie"
-              loop
-              autoplay
-              speed={1.75} // Speed up the animation by 1.75x
-              style={{ width: "100%", height: "100%" }}
-            />
+            {isClient ? (
+              <DotLottieReact
+                src="https://lottie.host/198fc033-63f2-4c3b-809d-1e757c0e28e1/pbtSsgwAAG.lottie"
+                loop
+                autoplay
+                speed={1.75} // Speed up the animation by 1.75x
+                style={{ width: "100%", height: "100%" }}
+              />
+            ) : (
+              <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto" />
+            )}
           </div>
         </div>
 

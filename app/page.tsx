@@ -8,12 +8,19 @@ import { usePathname } from "next/navigation";
 import IntroAnimation from "@/components/IntroAnimation";
 import { motion, AnimatePresence } from "framer-motion";
 import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
-import CircularText from "@/components/CircularText/CircularText";
 import DecryptedText from "@/components/DecryptedText/DecryptedText";
 import GlowingEffectDemoSecond from "@/components/GlowingEffectDemoSecond";
 import dynamic from "next/dynamic";
 import ScrollReveal from "@/components/ScrollReveal";
 import { JetBrains_Mono } from "next/font/google";
+
+// Dynamic import for CircularText to avoid SSR issues
+const CircularText = dynamic(() => import("@/components/CircularText/CircularText"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-[70px] h-[70px] sm:w-[150px] sm:h-[150px] rounded-full border-2 border-white/20 animate-spin" />
+  ),
+});
 
 // Dynamic import for Three.js components to avoid SSR issues
 const SkillsCards = dynamic(() => import("@/components/ui/skills-cards"), {
@@ -25,12 +32,32 @@ const SkillsCards = dynamic(() => import("@/components/ui/skills-cards"), {
   ),
 });
 import Footer from "@/components/Footer";
-import {
-  SkyBackground,
-  SkyForeground,
-} from "@/components/SkyDistortion/SkyDistortion";
-import { RadialMenu } from "@/components/ui/radial-menu";
 import { MusicControls } from "@/components/ui/music-controls";
+
+// Dynamic imports for SSR-problematic components
+const SkyBackground = dynamic(
+  () => import("@/components/SkyDistortion/SkyDistortion").then(mod => ({ default: mod.SkyBackground })),
+  { 
+    ssr: false,
+    loading: () => <div className="absolute inset-0 bg-gradient-to-b from-blue-200 to-blue-100" />
+  }
+);
+
+const SkyForeground = dynamic(
+  () => import("@/components/SkyDistortion/SkyDistortion").then(mod => ({ default: mod.SkyForeground })),
+  { 
+    ssr: false,
+    loading: () => <div className="absolute inset-0 pointer-events-none" />
+  }
+);
+
+const RadialMenu = dynamic(
+  () => import("@/components/ui/radial-menu").then(mod => ({ default: mod.RadialMenu })),
+  { 
+    ssr: false,
+    loading: () => null
+  }
+);
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -119,6 +146,9 @@ export default function Home() {
 
   // Handle window resize to determine if desktop
   useEffect(() => {
+    // Only run on client side
+    if (typeof window === "undefined") return;
+    
     const handleResize = () => {
       setIsDesktop(window.innerWidth >= 768);
     };
@@ -147,7 +177,9 @@ export default function Home() {
 
   const handleIntroComplete = () => {
     // Ensure we're at the top when intro completes
-    window.scrollTo(0, 0);
+    if (typeof window !== "undefined") {
+      window.scrollTo(0, 0);
+    }
     setIsIntroAnimationFinished(true);
     setIntroComplete(true); // Signal to the context that the intro is complete
   };
@@ -158,6 +190,9 @@ export default function Home() {
 
   // ESC key listener for desktop radial menu only
   useEffect(() => {
+    // Only run on client side
+    if (typeof window === "undefined") return;
+    
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isDesktop && isIntroAnimationFinished) {
         // Set navigation source to modal toggle to prevent transitions and scroll reset
@@ -283,7 +318,7 @@ export default function Home() {
                       </p>
                     </TextReveal>
                   </div>
-                  <div className="absolute bottom-[10vh] right-10 z-[100] p-4 sm:p-8 lg:p-10">
+                  <div className="absolute bottom-[10vh] right-[10vw] z-[100] p-4 sm:p-8 lg:p-10">
                     <TextReveal
                       key={`kirby-${pathname}`}
                       threshold="top 100%"
@@ -302,7 +337,7 @@ export default function Home() {
                 </div>
 
                 {/* Transition cloud image between hero and about sections */}
-                <div className="absolute top-[49vh] left-0 w-full h-[95vh] z-[150]">
+                <div className="absolute lg:top-[49vh] xs:top-[53vh] left-0 w-full h-[95vh] z-[150]">
                   <img
                     className="w-full h-full object-cover"
                     src="/Sky/Transi.png"
@@ -346,27 +381,31 @@ export default function Home() {
                                 : "from-gray-700/20 via-gray-500/50 to-gray-700/20"
                             } transition-colors duration-300`}
                           />
-                          <h1
-                            className={`font-inter-tight lg:text-[105px] xs:text-[20px]  font-semibold uppercase ${
-                              theme === "light" ? "text-gray-800" : "text-white"
-                            } flex items-center justify-center gap-2 transition-colors duration-300 tracking-wide`}
-                          >
-                            ABOUT ME
-                          </h1>
+                          <ScrollReveal variant="slideUp" delay={0.2}>
+                            <h1
+                              className={`font-inter-tight lg:text-[105px] xs:text-[20px]  font-semibold uppercase ${
+                                theme === "light"
+                                  ? "text-gray-800"
+                                  : "text-white"
+                              } flex items-center justify-center gap-2 transition-colors duration-300 tracking-wide`}
+                            >
+                              ABOUT ME
+                            </h1>
+                          </ScrollReveal>
                         </div>
                       </ScrollReveal>
 
-                      <div className="max-w-5xl mx-auto px-2 sm:px-6 md:px-10">
-                        <ScrollReveal variant="fadeIn" delay={0.2}>
+                      <div className="max-w-full mx-auto px-2 sm:px-6 md:px-10">
+                        <ScrollReveal variant="slideUp" delay={0.2}>
                           <DecryptedText
-                            text="Hello, I'm Kirby Cope. A passionate developer and designer creating beautiful and functional web experiences. I specialize in coding, design, and animation."
+                            text="I Mix Design, Animation, and Code to create a unique digital experience that converts. User Interface and Experience that drops!"
                             speed={10}
                             maxIterations={45}
                             sequential={true}
                             revealDirection="start"
-                            className="font-inter-tight text-gray-900 dark:text-white lg:text-[30px] font-bold uppercase transition-colors duration-300"
+                            className="font-inter-tight text-gray-900 dark:text-white lg:text-[45px] xs:text-[30px] font-bold uppercase transition-colors duration-300"
                             encryptedClassName="text-gray-500"
-                            parentClassName="text-left mb-12 md:mb-20 max-w-[92vw] mx-auto sm:max-w-none"
+                            parentClassName="text-justify mb-12 md:mb-20 max-w-[100vw] mx-auto sm:max-w-none"
                             textSize=""
                           />
                         </ScrollReveal>
