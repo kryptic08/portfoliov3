@@ -1,3 +1,6 @@
+// Import polyfill FIRST before any other code
+require('./polyfill-first.js');
+
 /** @type {import('next').NextConfig} */
 
 // Load polyfill before anything else
@@ -52,22 +55,34 @@ const nextConfig = {
     }
     
     // Add global polyfills for SSG builds - this fixes the "self is not defined" error
-    const definePluginConfig = {
-      'typeof window': JSON.stringify('object'),
-      'typeof self': JSON.stringify('object'),
-      'typeof global': JSON.stringify('object'),
-    };
+    // Temporarily disabled to fix window.location issues
+    // const definePluginConfig = {
+    //   'typeof window': JSON.stringify('object'),
+    //   'typeof self': JSON.stringify('object'),
+    //   'typeof global': JSON.stringify('object'),
+    // };
 
-    if (isServer) {
-      // For server-side builds, provide mock objects
-      definePluginConfig['self'] = 'globalThis';
-      definePluginConfig['window'] = 'globalThis';
-      definePluginConfig['global'] = 'globalThis';
-    }
+    // if (isServer) {
+    //   // For server-side builds, provide mock objects
+    //   definePluginConfig['self'] = 'globalThis';
+    //   definePluginConfig['window'] = JSON.stringify({
+    //     location: {
+    //       protocol: 'http:',
+    //       hostname: 'localhost',
+    //       port: '3000',
+    //       origin: 'http://localhost:3000',
+    //       pathname: '/',
+    //       search: '',
+    //       hash: '',
+    //       href: 'http://localhost:3000/'
+    //     }
+    //   });
+    //   definePluginConfig['global'] = 'globalThis';
+    // }
 
-    config.plugins.push(
-      new webpack.DefinePlugin(definePluginConfig)
-    );
+    // config.plugins.push(
+    //   new webpack.DefinePlugin(definePluginConfig)
+    // );
     
     return config;
   },

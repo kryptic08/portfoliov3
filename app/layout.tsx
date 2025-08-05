@@ -11,7 +11,9 @@ import { ChatProvider } from "@/context/ChatProvider";
 import { LottieProvider } from "@/context/LottieProvider";
 import { NavigationProvider } from "@/context/NavigationProvider";
 
-export const runtime = "edge"; // Ensure this file runs on the Edge Runtime
+// Temporarily disable edge runtime to fix window.location issues during development
+// export const runtime =
+//   process.env.NODE_ENV === "production" ? "edge" : undefined;
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",

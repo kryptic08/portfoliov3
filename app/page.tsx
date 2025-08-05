@@ -40,6 +40,7 @@ const jetbrains = JetBrains_Mono({
 import { useScroll, useTransform } from "framer-motion";
 import TextReveal from "@/components/TextReveal";
 import PageTransition from "@/components/page-transition";
+import ScrollVelocity from "@/components/ScrollVelocity";
 
 function ParallaxFallingVideo() {
   // Read page scroll progress [0..1]
@@ -259,10 +260,10 @@ export default function Home() {
                       delay={0.3}
                       duration={1.0}
                     >
-                      <h1 className="font-inter-tight font-semibold text-left xs:text-center text-6xl sm:text-8xl lg:text-[120px] text-white drop-shadow-lg">
+                      <h1 className="font-inter-tight font-semibold text-left xs:text-center text-6xl sm:text-8xl lg:text-[80px] text-white drop-shadow-lg">
                         PORTFOLIO
                       </h1>
-                      <p className="font-inter-tight font-semibold text-lg sm:text-md lg:text-2md text-white drop-shadow-lg xs:text-center xs:text-[40px] lg:text-[20px] lg:text-right">
+                      <p className="font-inter-tight font-semibold text-lg sm:text-md lg:text-2md text-white drop-shadow-lg xs:text-center xs:text-[40px] lg:text-[15px] lg:text-right">
                         <span className="italic xs:text-[15px] lg:text-[20px]">
                           V3, Redesigned.
                         </span>{" "}
@@ -301,7 +302,16 @@ export default function Home() {
                 </div>
 
                 {/* Transition cloud image between hero and about sections */}
-                <div className="absolute top-[49vh] left-0 w-full h-[100vh] z-[150]">
+                <div className="absolute top-[49vh] left-0 w-full h-[95vh] z-[150]">
+                  <img
+                    className="w-full h-full object-cover"
+                    src="/Sky/Transi.png"
+                    alt="transition cloud"
+                  />
+                </div>
+
+                {/* Transition cloud image between hero and about sections */}
+                <div className="absolute xs:bottom-[145vh] lg:bottom-[89vh] left-0 w-full h-[100vh] z-[150]">
                   <img
                     className="w-full h-full object-cover"
                     src="/Sky/Transi.png"
@@ -319,6 +329,13 @@ export default function Home() {
                       theme === "light" ? "bg-gray-100" : "bg-gray-950"
                     } transition-colors duration-300`}
                   >
+                    <div className="static bottom-2 pt-40">
+                      <ScrollVelocity
+                        texts={["WEB DEVELOPER", "DESIGNER", "ANIMATOR"]}
+                        velocity={60}
+                        className="pb-1 font-inter-tight custom-scroll-text"
+                      />
+                    </div>
                     <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 py-16 md:py-24 relative z-90">
                       <ScrollReveal variant="slideUp" duration={0.4}>
                         <div className="w-full text-center mb-10 md:mb-14 pt-4 md:pt-10">
@@ -347,10 +364,10 @@ export default function Home() {
                             maxIterations={45}
                             sequential={true}
                             revealDirection="start"
-                            className="font-jetbrains-mono text-gray-900 dark:text-white text-3xl md:text-5xl lg:text-6xl font-bold transition-colors duration-300"
+                            className="font-inter-tight text-gray-900 dark:text-white lg:text-[30px] font-bold uppercase transition-colors duration-300"
                             encryptedClassName="text-gray-500"
-                            parentClassName="text-center mb-12 md:mb-20 max-w-[92vw] mx-auto sm:max-w-none"
-                            textSize="1em"
+                            parentClassName="text-left mb-12 md:mb-20 max-w-[92vw] mx-auto sm:max-w-none"
+                            textSize=""
                           />
                         </ScrollReveal>
 
@@ -400,6 +417,12 @@ export default function Home() {
                       </ScrollReveal>
                     </div>
                   </section>
+                </div>
+
+                <div className="absolute bottom-[9vh] left-[2vw] w-full h-[100vh] z-[150]">
+                  <h1 className="font-inter-tight font-semibold xs:text-[15px] lg:text-[120px] text-white drop-shadow-lg">
+                    Save me from from falling from AI schlopp
+                  </h1>
                 </div>
 
                 {/* Footer moved to bottom with proper spacing */}

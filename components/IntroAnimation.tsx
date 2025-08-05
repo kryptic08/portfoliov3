@@ -45,8 +45,14 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({
 
       // Check if page was accessed directly (not from navigation)
       const isDirectAccess =
+        typeof document === "undefined" ||
         !document.referrer ||
-        new URL(document.referrer).origin !== window.location.origin;
+        (typeof window !== "undefined" &&
+          window.location &&
+          window.location.origin &&
+          typeof document !== "undefined" &&
+          document.referrer &&
+          new URL(document.referrer).origin !== window.location.origin);
 
       // Check session storage flag
       const hasSeenIntroThisSession =
@@ -57,8 +63,11 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({
       // 2. AND we haven't shown the intro this session
       // 3. AND we're on the homepage
       const isHomePage =
-        window.location.pathname === "/" ||
-        window.location.pathname === "/index";
+        typeof window !== "undefined" &&
+        window.location &&
+        window.location.pathname &&
+        (window.location.pathname === "/" ||
+          window.location.pathname === "/index");
 
       if (
         (isReload || (isDirectAccess && isHomePage)) &&

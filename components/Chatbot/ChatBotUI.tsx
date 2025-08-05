@@ -213,7 +213,8 @@ export function ChatBotUI({
                 linkHref = `https://${linkHref}`;
               } else if (linkHref.startsWith("/")) {
                 const baseUrl =
-                  process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+                  process.env.NEXT_PUBLIC_SITE_URL ||
+                  (typeof window !== "undefined" ? window.location.origin : "");
                 linkHref = `${baseUrl}${linkHref}`;
               }
             }
