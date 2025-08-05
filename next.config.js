@@ -1,4 +1,8 @@
 /** @type {import('next').NextConfig} */
+
+// Load polyfill before anything else
+require('./polyfill.js');
+
 const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
@@ -16,8 +20,10 @@ const nextConfig = {
       },
     ],
   },
-  // Only use static export for production builds, not development
-  ...(process.env.NODE_ENV === 'production' && {
+  // Disable static export for Cloudflare Pages compatibility
+  // Static export disabled because it causes "self is not defined" errors during SSG
+  // Cloudflare Pages can work with standard Next.js builds
+  ...(process.env.ENABLE_STATIC_EXPORT === 'true' && {
     output: 'export',
     trailingSlash: false,
     basePath: '',
@@ -37,14 +43,30 @@ const nextConfig = {
       ...config.resolve.fallback,
     };
     
-    // Add global polyfills for browser-only libraries during build
-    // These are needed for SSG but we'll handle Edge Runtime detection differently
+    // Prevent UAParser from being bundled in edge runtime builds
+    config.externals = config.externals || [];
+    if (Array.isArray(config.externals)) {
+      config.externals.push({
+        'ua-parser-js': 'commonjs ua-parser-js'
+      });
+    }
+    
+    // Add global polyfills for SSG builds - this fixes the "self is not defined" error
+    const definePluginConfig = {
+      'typeof window': JSON.stringify('object'),
+      'typeof self': JSON.stringify('object'),
+      'typeof global': JSON.stringify('object'),
+    };
+
+    if (isServer) {
+      // For server-side builds, provide mock objects
+      definePluginConfig['self'] = 'globalThis';
+      definePluginConfig['window'] = 'globalThis';
+      definePluginConfig['global'] = 'globalThis';
+    }
+
     config.plugins.push(
-      new webpack.DefinePlugin({
-        'typeof window': '"object"',
-        'typeof self': '"object"',
-        'self': 'globalThis',
-      })
+      new webpack.DefinePlugin(definePluginConfig)
     );
     
     return config;

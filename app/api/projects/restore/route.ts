@@ -1,17 +1,9 @@
 import { NextResponse } from 'next/server';
-import { isEdgeRuntime, getEdgeCompatibilityResponse } from '@/lib/edgeCompatUtils';
 
-// Temporarily disable edge runtime due to Supabase compatibility issues
+// Using Node.js runtime for full Supabase compatibility
 // export const runtime = 'edge';
 
 export async function POST(request: Request) {
-  // If we're in the Edge Runtime, return an appropriate error
-  if (isEdgeRuntime()) {
-    return NextResponse.json(
-      getEdgeCompatibilityResponse('Database restore'),
-      { status: 400 }
-    );
-  }
   
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;

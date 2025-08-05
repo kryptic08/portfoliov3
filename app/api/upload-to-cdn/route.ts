@@ -13,7 +13,7 @@ const GITHUB_REPO_NAME = "videoreposite";
 const GITHUB_REPO_BRANCH = "main";
 
 // Temporarily disable edge runtime due to UAParser compatibility issues  
-export const runtime = 'edge';
+// export const runtime = 'edge';
 
 // Helper function to validate authentication
 const validateAuth = (request: NextRequest) => {

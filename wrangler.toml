@@ -2,8 +2,12 @@ name = "portfoliov3"
 compatibility_date = "2024-07-15"
 compatibility_flags = ["nodejs_compat"]
 
-# Set the correct output directory for Next.js static export
-pages_build_output_dir = "out"
+# Cloudflare Pages configuration for Next.js with @cloudflare/next-on-pages
+# No pages_build_output_dir needed - @cloudflare/next-on-pages handles output automatically
+
+# Build configuration for Cloudflare Pages
+[build]
+command = "npx @cloudflare/next-on-pages@1"
 
 [[env.production.bindings]]
 name = "AI"

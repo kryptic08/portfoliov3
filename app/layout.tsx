@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { JetBrains_Mono, Inter_Tight } from "next/font/google";
 import "./globals.css";
+import "@/lib/globalPolyfill"; // Global polyfills for SSG and Edge Runtime
 import PerformanceOptimizer from "@/components/PerformanceOptimizer";
 import { CriticalPreload } from "./critical-preload";
 import { ThemeProvider } from "@/context/ThemeProvider";

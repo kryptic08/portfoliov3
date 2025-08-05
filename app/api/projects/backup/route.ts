@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
-// Using Edge Runtime with direct HTTP calls to Supabase API
-export const runtime = 'edge';
+// Using Node.js runtime for full Supabase compatibility due to UAParser issues
+// export const runtime = 'edge';
 
 export async function POST() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
