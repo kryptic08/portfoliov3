@@ -113,6 +113,10 @@ function ParallaxFallingVideo() {
       style={{ y, scale, willChange: "transform" }}
     >
       <source src="/lottie-scroll/Solo 3 seconds.webm" type="video/webm" />
+      <source
+        src="https://video.kirbycope.com/Public/Mefall.webm"
+        type="video/mp4"
+      />
     </motion.video>
   );
 }

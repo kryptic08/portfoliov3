@@ -1,22 +1,8 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import dynamic from "next/dynamic";
+import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import { useTheme } from "@/context/ThemeProvider";
-
-// Dynamic import for DotLottieReact to avoid SSR issues
-const DotLottieReact = dynamic(
-  () =>
-    import("@lottiefiles/dotlottie-react").then((mod) => ({
-      default: mod.DotLottieReact,
-    })),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
-    ),
-  }
-);
 
 export default function LoadingScreen() {
   const { theme } = useTheme();
@@ -25,15 +11,9 @@ export default function LoadingScreen() {
   const [loadingText, setLoadingText] = useState("Loading assets");
   const [loadingTooLong, setLoadingTooLong] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-  const [isClient, setIsClient] = useState(false);
 
   // Track if animation is playing to avoid performance issues
   const animatingRef = useRef(false);
-
-  // Client-side detection
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
 
   // Detect mobile devices immediately
   useEffect(() => {
@@ -159,17 +139,13 @@ export default function LoadingScreen() {
               theme === "light" ? "invert" : ""
             } transition-all duration-300`}
           >
-            {isClient ? (
-              <DotLottieReact
-                src="https://lottie.host/198fc033-63f2-4c3b-809d-1e757c0e28e1/pbtSsgwAAG.lottie"
-                loop
-                autoplay
-                speed={1.75} // Speed up the animation by 1.75x
-                style={{ width: "100%", height: "100%" }}
-              />
-            ) : (
-              <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto" />
-            )}
+            <DotLottieReact
+              src="https://lottie.host/198fc033-63f2-4c3b-809d-1e757c0e28e1/pbtSsgwAAG.lottie"
+              loop
+              autoplay
+              speed={1.75} // Speed up the animation by 1.75x
+              style={{ width: "100%", height: "100%" }}
+            />
           </div>
         </div>
 
