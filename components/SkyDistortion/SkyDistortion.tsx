@@ -965,9 +965,14 @@ export const SkyBackground: React.FC<SkyBackgroundProps> = ({
 }) => {
   const [loaded, setLoaded] = useState(false);
 
+  const primarySrc = "/Sky/Sky Background.png";
+  const fallbackSrc =
+    "https://cdn.jsdelivr.net/gh/kryptic08/videoreposite@main/Public/SkyBackground.png";
+  const [imageSrc, setImageSrc] = useState(primarySrc);
+
   return (
     <SkyImage
-      src="/Sky/Sky Background.png"
+      src={imageSrc}
       alt="Sky background"
       className={className}
       distortion={distortion}
@@ -976,7 +981,10 @@ export const SkyBackground: React.FC<SkyBackgroundProps> = ({
         setLoaded(true);
       }}
       onError={(e) => {
-        console.error("Background image failed to load", e);
+        console.error(`Background image failed to load from ${imageSrc}`, e);
+        if (imageSrc === primarySrc) {
+          setImageSrc(fallbackSrc);
+        }
       }}
     />
   );
@@ -993,9 +1001,14 @@ export const SkyForeground: React.FC<SkyForegroundProps> = ({
 }) => {
   const [loaded, setLoaded] = useState(false);
 
+  const primarySrc = "/Sky/Sky Foregound.png";
+  const fallbackSrc =
+    "https://cdn.jsdelivr.net/gh/kryptic08/videoreposite@main/Public/SkyForeground.png";
+  const [imageSrc, setImageSrc] = useState(primarySrc);
+
   return (
     <SkyImage
-      src="/Sky/Sky Foregound.png"
+      src={imageSrc}
       alt="Sky foreground"
       className={`${className}`}
       distortion={distortion}
@@ -1004,7 +1017,10 @@ export const SkyForeground: React.FC<SkyForegroundProps> = ({
         setLoaded(true);
       }}
       onError={(e) => {
-        console.error("Foreground image failed to load", e);
+        console.error(`Foreground image failed to load from ${imageSrc}`, e);
+        if (imageSrc === primarySrc) {
+          setImageSrc(fallbackSrc);
+        }
       }}
     />
   );

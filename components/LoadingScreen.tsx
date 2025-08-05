@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { useTheme } from "@/context/ThemeProvider";
+import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 
 export default function LoadingScreen() {
   const { theme } = useTheme();
