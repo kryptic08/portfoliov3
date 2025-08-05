@@ -7,6 +7,7 @@ require('./polyfill-first.js');
 require('./polyfill.js');
 
 const nextConfig = {
+  reactStrictMode: true,
   eslint: {
     ignoreDuringBuilds: true,
   },
@@ -14,42 +15,56 @@ const nextConfig = {
     ignoreBuildErrors: true,
   },
   images: {
-    unoptimized: true,
-    domains: ['*'],
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**',
-      },
-    ],
+    domains: ['cloudflare-pages.com'],
+    formats: ['image/avif', 'image/webp'],
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+    minimumCacheTTL: 60,
+    unoptimized: true, // Required for Cloudflare Pages
   },
-  // Disable static export for Cloudflare Pages compatibility
-  // Static export disabled because it causes "self is not defined" errors during SSG
-  // Cloudflare Pages can work with standard Next.js builds
-  ...(process.env.ENABLE_STATIC_EXPORT === 'true' && {
-    output: 'export',
-    trailingSlash: false,
-    basePath: '',
-    assetPrefix: '',
-  }),
   poweredByHeader: false,
   
-  // Disable prerendering for problematic routes
+  // Enable static file serving through /public directory
+  assetPrefix: '',
+  // Allow importing .glb files
+  pageExtensions: ['tsx', 'ts', 'jsx', 'js', 'glb'],
   experimental: {
+    // Enable optimizations for faster loading
+    optimizeCss: true,
+    scrollRestoration: true,
+    optimizePackageImports: ['framer-motion', '@react-three/drei'],
+    serverComponentsExternalPackages: ['@google/generative-ai'],
     skipTrailingSlashRedirect: true,
   },
   
-  // Webpack configuration for static assets and browser polyfills
-  webpack: (config, { webpack, isServer }) => {
+  webpack(config, { isServer }) {
+    // Add support for video files
     config.module.rules.push({
-      test: /\.(png|jpg|jpeg|gif|webp|avif|ico|svg|mp4)$/i,
-      type: 'asset/resource',
+      test: /\.(mp4|webm)$/,
+      use: {
+        loader: 'file-loader',
+        options: {
+          publicPath: '/_next/static/videos/',
+          outputPath: 'static/videos/',
+          name: '[name].[hash].[ext]',
+        },
+      },
     });
     
-    // Polyfill browser globals for SSG compatibility with three.js and other client libraries
-    config.resolve.fallback = {
-      ...config.resolve.fallback,
-    };
+    // Add support for glb and gltf files
+    config.module.rules.push({
+      test: /\.(glb|gltf)$/,
+      type: 'asset/resource',
+      generator: {
+        filename: 'static/chunks/[path][name][ext]'
+      }
+    });
+    
+    // Add support for other static assets
+    config.module.rules.push({
+      test: /\.(png|jpg|jpeg|gif|webp|avif|ico|svg)$/i,
+      type: 'asset/resource',
+    });
     
     // Prevent UAParser from being bundled in edge runtime builds
     config.externals = config.externals || [];
@@ -70,38 +85,10 @@ const nextConfig = {
       }
     }
     
-    // Add global polyfills for SSG builds - this fixes the "self is not defined" error
-    // Temporarily disabled to fix window.location issues
-    // const definePluginConfig = {
-    //   'typeof window': JSON.stringify('object'),
-    //   'typeof self': JSON.stringify('object'),
-    //   'typeof global': JSON.stringify('object'),
-    // };
-
-    // if (isServer) {
-    //   // For server-side builds, provide mock objects
-    //   definePluginConfig['self'] = 'globalThis';
-    //   definePluginConfig['window'] = JSON.stringify({
-    //     location: {
-    //       protocol: 'http:',
-    //       hostname: 'localhost',
-    //       port: '3000',
-    //       origin: 'http://localhost:3000',
-    //       pathname: '/',
-    //       search: '',
-    //       hash: '',
-    //       href: 'http://localhost:3000/'
-    //     }
-    //   });
-    //   definePluginConfig['global'] = 'globalThis';
-    // }
-
-    // config.plugins.push(
-    //   new webpack.DefinePlugin(definePluginConfig)
-    // );
-    
     return config;
   },
 };
+
+
 
 module.exports = nextConfig;

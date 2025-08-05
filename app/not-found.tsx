@@ -6,8 +6,6 @@ import { GlowingButton } from "@/components/ui/glowing-button";
 import { Home } from "lucide-react";
 import Image from "next/image";
 import dynamic from "next/dynamic";
-// Remove PageTransition import - 404 pages don't need transitions
-// import PageTransition from "@/components/page-transition";
 import { JetBrains_Mono } from "next/font/google";
 import { useTheme } from "@/context/ThemeProvider";
 
