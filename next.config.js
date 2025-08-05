@@ -26,7 +26,7 @@ const nextConfig = {
   poweredByHeader: false,
   
   // Webpack configuration for static assets and browser polyfills
-  webpack: (config, { webpack }) => {
+  webpack: (config, { webpack, isServer }) => {
     config.module.rules.push({
       test: /\.(png|jpg|jpeg|gif|webp|avif|ico|svg|mp4)$/i,
       type: 'asset/resource',
@@ -38,6 +38,7 @@ const nextConfig = {
     };
     
     // Add global polyfills for browser-only libraries during build
+    // These are needed for SSG but we'll handle Edge Runtime detection differently
     config.plugins.push(
       new webpack.DefinePlugin({
         'typeof window': '"object"',
