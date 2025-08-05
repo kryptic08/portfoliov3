@@ -10,6 +10,8 @@ import { ChatProvider } from "@/context/ChatProvider";
 import { LottieProvider } from "@/context/LottieProvider";
 import { NavigationProvider } from "@/context/NavigationProvider";
 
+export const runtime = "edge"; // Ensure this file runs on the Edge Runtime
+
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
   variable: "--font-geist-sans",
