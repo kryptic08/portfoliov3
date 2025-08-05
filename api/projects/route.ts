@@ -347,7 +347,7 @@ export async function PUT(request: NextRequest) {
       .update(body)
       .eq('id', body.id);
 
-    if (error) {
+    if error {
       console.error('Error updating project:', error);
       return NextResponse.json(
         { error: "Failed to update project" },
