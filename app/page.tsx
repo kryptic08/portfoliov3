@@ -82,6 +82,11 @@ import { useScroll, useTransform } from "framer-motion";
 import TextReveal from "@/components/TextReveal";
 import PageTransition from "@/components/page-transition";
 import ScrollVelocity from "@/components/ScrollVelocity";
+import TechMarquee from "@/components/TechMarquee";
+import DotGrid from "@/components/DotGrid";
+import { UserPlus } from "lucide-react";
+import GlassSurface from "@/components/ui/glass-surface";
+import BlobTextReveal from "@/components/BlobTextReveal";
 
 function ParallaxFallingVideo() {
   // Read page scroll progress [0..1]
@@ -277,7 +282,7 @@ export default function Home() {
                 {/* Hero section with Sky background and centered webm */}
                 <div className="relative w-full min-h-screen overflow-hidden z-0">
                   {/* Sky background layer */}
-                  <SkyBackground className="z-[1]" distortion={true} />
+                  <SkyBackground className="z-[40]" distortion={true} />
 
                   {/* Centered looping webm with scroll-linked parallax fall into the foreground */}
                   <div className="relative z-[50] flex items-center justify-center w-full h-full px-3 sm:px-6">
@@ -304,6 +309,28 @@ export default function Home() {
                         spinDuration={30}
                       />
                     </ScrollReveal>
+                  </div>
+
+                  <div className="fixed w-[100vw] h-[100vh] z-[45] ">
+                    <DotGrid
+                      dotSize={1}
+                      gap={15}
+                      baseColor="#b3b9c9/60"
+                      activeColor="#b3b9c9"
+                      proximity={150}
+                      shockRadius={250}
+                      shockStrength={5}
+                      resistance={750}
+                      returnDuration={1.5}
+                    />
+                  </div>
+                  <div className="absolute bottom-[60vh] left-1/2 -translate-x-1/2 z-[100] border border-white/20 rounded-[30px] p-4 w-max backdrop-blur-sm">
+                    <TextReveal delay={0.3} duration={1.0}>
+                      <h1 className="font-inter-tight font-semibold text-center text-sm sm:text-base lg:text-lg text-white drop-shadow-lg flex items-center">
+                        Make your world!
+                        <UserPlus className="inline-block w-4 h-4 ml-2 text-white" />
+                      </h1>
+                    </TextReveal>
                   </div>
 
                   {/* "PORTFOLIO" text positioned on top left */}
@@ -364,7 +391,7 @@ export default function Home() {
                 </div>
 
                 {/* Transition cloud image between hero and about sections */}
-                <div className="absolute xs:bottom-[145vh] lg:bottom-[89vh] left-0 w-full h-[100vh] z-[150]">
+                <div className="absolute xs:bottom-[145vh] lg:bottom-[100vh] left-0 w-full h-[100vh] z-[150]">
                   <img
                     className="w-full h-full object-cover"
                     src="/Sky/Transi.png"
@@ -401,7 +428,7 @@ export default function Home() {
                           />
                           <ScrollReveal variant="slideUp" delay={0.2}>
                             <h1
-                              className={`font-inter-tight lg:text-[105px] xs:text-[20px]  font-semibold uppercase ${
+                              className={`font-inter-tight lg:text-[105px] xs:text-[60px]  font-semibold uppercase ${
                                 theme === "light"
                                   ? "text-gray-800"
                                   : "text-white"
@@ -409,6 +436,15 @@ export default function Home() {
                             >
                               ABOUT ME
                             </h1>
+                          </ScrollReveal>
+                          <ScrollReveal variant="slideUp" delay={0.2}>
+                            <div className="flex flex-col items-center justify-center mb-8">
+                              <img
+                                src="/Sky/Sculpt.png"
+                                alt="Me as a sculpture"
+                                className="absolute w-[196vw] sm:w-[96vw] xs:w-[550px] xs:top-[-15vh] md:w-[84vw] lg:w-[1080px] lg:top-[-35vh] max-w-[1980px] max-h-[78vh] sm:max-h-[76vh] object-contain rounded-xl pointer-events-none "
+                              />
+                            </div>
                           </ScrollReveal>
                         </div>
                       </ScrollReveal>
@@ -428,7 +464,7 @@ export default function Home() {
                           />
                         </ScrollReveal>
 
-                        <div className="relative w-full py-10 md:py-18">
+                        <div className="relative w-[100%] py-9 center object-center origin-center">
                           <ScrollReveal variant="scale" threshold={0.2}>
                             <GlowingEffectDemoSecond />
                           </ScrollReveal>
@@ -443,7 +479,7 @@ export default function Home() {
                       theme === "light" ? "bg-gray-100" : "bg-gray-950"
                     } transition-colors duration-300`}
                   >
-                    <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 py-16 md:py-24">
+                    <div className="max-w-7xl mx-auto h-[120vh] px-5 sm:px-8 lg:px-10 py-19 md:py-24">
                       <ScrollReveal variant="slideUp">
                         <div className="w-full text-center mb-10 md:mb-14">
                           <div
@@ -474,6 +510,18 @@ export default function Home() {
                       </ScrollReveal>
                     </div>
                   </section>
+                </div>
+                <div className="inline-flex gap-2 flex-wrap center left-1/2 -translate-x-1/2 pt-[30vh] h-[300vh] z-[150] relative">
+                  <BlobTextReveal
+                    text="Hello World! Thissd is a test."
+                    className="font-inter-tight text-gray-900 dark:text-white font-semibold uppercase"
+                    skeletonColor="hsl(200 20% 30%)"
+                    paddingX={1}
+                    paddingY={1}
+                    fontSize="1.5rem"
+                    revealSpeed={2} // Faster reveal
+                    cascadeDelay={0.2} // 200ms delay between each word
+                  />
                 </div>
 
                 <div className="absolute bottom-[9vh] left-[2vw] w-full h-[100vh] z-[150]">

@@ -176,13 +176,13 @@ const TechMarquee = () => {
 
   return (
     <div
-      className={`relative w-full overflow-hidden py-6 md:py-10 before:absolute before:left-0 before:top-0 before:z-[2] before:h-full before:w-[50px] md:before:w-[100px] ${
+      className={`relative w-[100%] overflow-hidden py-6 md:py-10 before:absolute before:left-0 before:top-0 before:z-[2] before:h-full before:w-[50px] md:before:w-[100%] ${
         theme === "light"
-          ? "before:bg-gradient-to-r before:from-gray-50 before:to-transparent"
+          ? "before:bg-gradient-to-r before:from-gray-80 before:to-transparent"
           : "before:bg-gradient-to-r before:from-gray-950 before:to-transparent"
-      } after:absolute after:right-0 after:top-0 after:z-[2] after:h-full after:w-[50px] md:after:w-[100px] ${
+      } after:absolute after:right-0 after:top-0 after:z-[2] after:h-full after:w-full md:after:w-[100px] ${
         theme === "light"
-          ? "after:bg-gradient-to-l after:from-gray-50 after:to-transparent"
+          ? "after:bg-gradient-to-l after:from-gray-80 after:to-transparent"
           : "after:bg-gradient-to-l after:from-gray-950 after:to-transparent"
       } transition-colors duration-300`}
     >
