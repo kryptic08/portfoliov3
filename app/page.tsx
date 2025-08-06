@@ -84,7 +84,7 @@ import PageTransition from "@/components/page-transition";
 import ScrollVelocity from "@/components/ScrollVelocity";
 import TechMarquee from "@/components/TechMarquee";
 import DotGrid from "@/components/DotGrid";
-import { UserPlus } from "lucide-react";
+import { ArrowUpRight, UserPlus } from "lucide-react";
 import GlassSurface from "@/components/ui/glass-surface";
 import BlobTextReveal from "@/components/BlobTextReveal";
 
@@ -165,6 +165,8 @@ export default function Home() {
     useState(false);
   const [isRadialMenuOpen, setIsRadialMenuOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
+  const [isNavbarVisible, setIsNavbarVisible] = useState(true);
+  const [lastScrollY, setLastScrollY] = useState(0);
   const spacerRef = useRef<HTMLDivElement>(null);
 
   // Handle window resize to determine if desktop
@@ -183,28 +185,70 @@ export default function Home() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  // Handle navbar scroll animation
+  useEffect(() => {
+    if (typeof window === "undefined" || !isIntroAnimationFinished) return;
+
+    let timeoutId: NodeJS.Timeout;
+    let lastY = 0; // Use local variable instead of state
+
+    const handleScroll = () => {
+      // Clear previous timeout
+      if (timeoutId) clearTimeout(timeoutId);
+
+      // Debounce the scroll handler to prevent interference
+      timeoutId = setTimeout(() => {
+        const currentScrollY = window.scrollY;
+
+        // Simple navbar visibility logic
+        if (currentScrollY < 50) {
+          // Always show at top
+          setIsNavbarVisible(true);
+        } else {
+          // Check scroll direction
+          const scrollingDown = currentScrollY > lastY;
+          const scrollingUp = currentScrollY < lastY;
+
+          if (scrollingDown && currentScrollY > 100) {
+            setIsNavbarVisible(false);
+          } else if (scrollingUp) {
+            setIsNavbarVisible(true);
+          }
+        }
+
+        lastY = currentScrollY; // Update local variable
+        setLastScrollY(currentScrollY); // Update state for other potential uses
+      }, 10);
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [isIntroAnimationFinished]); // Only depend on intro animation state
+
   useEffect(() => {
     setLottieTheme(theme === "dark" ? "dark" : "light");
   }, [theme, setLottieTheme]);
 
   useEffect(() => {
     if (isIntroAnimationFinished && spacerRef.current) {
-      // Ensure the browser has painted before we measure.
-      requestAnimationFrame(() => {
+      // Use a longer delay to ensure layout is stable
+      const timeoutId = setTimeout(() => {
         if (spacerRef.current) {
           setScrollableHeight(spacerRef.current.offsetHeight);
         }
-      });
+      }, 500); // Increased delay
+
+      return () => clearTimeout(timeoutId);
     }
   }, [isIntroAnimationFinished, setScrollableHeight]);
 
   const handleIntroComplete = () => {
-    // Ensure we're at the top when intro completes
-    if (typeof window !== "undefined") {
-      window.scrollTo(0, 0);
-    }
     setIsIntroAnimationFinished(true);
-    setIntroComplete(true); // Signal to the context that the intro is complete
+    setIntroComplete(true);
+    // Remove the automatic scroll to top that might interfere
   };
 
   const handleIntroSeventyFive = () => {
@@ -246,13 +290,22 @@ export default function Home() {
     <>
       {/* Fixed navbar and music controls - centered together */}
       {isIntroAnimationFinished && (
-        <div
+        <motion.div
           className="fixed bottom-4 left-4 right-4 z-[9999] flex justify-center items-center gap-4 pointer-events-none"
           style={{
             position: "fixed",
             willChange: "auto",
             transform: "translateZ(0)", // Force hardware acceleration and new stacking context
             backfaceVisibility: "hidden", // Ensure stability
+          }}
+          initial={{ y: 0, opacity: 1 }}
+          animate={{
+            y: isNavbarVisible ? 0 : 100,
+            opacity: isNavbarVisible ? 1 : 0,
+          }}
+          transition={{
+            duration: 0.3,
+            ease: [0.25, 0.46, 0.45, 0.94], // easeOutQuart for smooth animation
           }}
         >
           <div className="pointer-events-auto">
@@ -261,7 +314,7 @@ export default function Home() {
           <div className="pointer-events-auto">
             <MusicControls />
           </div>
-        </div>
+        </motion.div>
       )}
 
       <PageTransition>
@@ -280,7 +333,7 @@ export default function Home() {
                 transition={{ duration: 0.5 }}
               >
                 {/* Hero section with Sky background and centered webm */}
-                <div className="relative w-full min-h-screen overflow-hidden z-0">
+                <div className="relative w-full min-h-screen z-0">
                   {/* Sky background layer */}
                   <SkyBackground className="z-[40]" distortion={true} />
 
@@ -324,14 +377,32 @@ export default function Home() {
                       returnDuration={1.5}
                     />
                   </div>
-                  <div className="absolute bottom-[60vh] left-1/2 -translate-x-1/2 z-[100] border border-white/20 rounded-[30px] p-4 w-max backdrop-blur-sm">
+                  <button
+                    onClick={() => {
+                      const footerElement = document.querySelector("#footer");
+                      if (footerElement) {
+                        footerElement.scrollIntoView({
+                          behavior: "smooth",
+                          block: "start",
+                          inline: "nearest",
+                        });
+                      } else {
+                        // Fallback: scroll to bottom of page
+                        window.scrollTo({
+                          top: document.documentElement.scrollHeight,
+                          behavior: "smooth",
+                        });
+                      }
+                    }}
+                    className="absolute bottom-[60vh] left-1/2 -translate-x-1/2 z-[100] border border-white/20 rounded-[30px] p-4 w-max bg-purple-500/20 contrast-125 backdrop-blur-sm hover:brightness-125 transition-colors cursor-pointer"
+                  >
                     <TextReveal delay={0.3} duration={1.0}>
                       <h1 className="font-inter-tight font-semibold text-center text-sm sm:text-base lg:text-lg text-white drop-shadow-lg flex items-center">
                         Make your world!
-                        <UserPlus className="inline-block w-4 h-4 ml-2 text-white" />
+                        <ArrowUpRight className="inline-block w-4 h-4 ml-2 text-white" />
                       </h1>
                     </TextReveal>
-                  </div>
+                  </button>
 
                   {/* "PORTFOLIO" text positioned on top left */}
                   <div className="absolute top-5 left-0 z-[100] p-4 sm:p-8 lg:p-10">
@@ -391,7 +462,7 @@ export default function Home() {
                 </div>
 
                 {/* Transition cloud image between hero and about sections */}
-                <div className="absolute xs:bottom-[145vh] lg:bottom-[100vh] left-0 w-full h-[100vh] z-[150]">
+                <div className="absolute xs:bottom-[145vh] lg:bottom-[100vh] bottom-[-100vh] left-0 w-full h-[100vh] z-[150]">
                   <img
                     className="w-full h-full object-cover"
                     src="/Sky/Transi.png"
@@ -479,55 +550,59 @@ export default function Home() {
                       theme === "light" ? "bg-gray-100" : "bg-gray-950"
                     } transition-colors duration-300`}
                   >
-                    <div className="max-w-7xl mx-auto h-[120vh] px-5 sm:px-8 lg:px-10 py-19 md:py-24">
-                      <ScrollReveal variant="slideUp">
-                        <div className="w-full text-center mb-10 md:mb-14">
-                          <div
-                            className={`w-full h-px mb-6 md:mb-8 bg-gradient-to-r ${
-                              theme === "light"
-                                ? "from-gray-300/20 via-gray-500/50 to-gray-300/20"
-                                : "from-gray-700/20 via-gray-500/50 to-gray-700/20"
-                            } transition-colors duration-300`}
-                          />
-                          <h1
-                            className={`font-inter-tight text-2xl sm:text-3xl md:text-4xl font-semibold uppercase ${
-                              theme === "light" ? "text-gray-800" : "text-white"
-                            } flex items-center justify-center gap-2 transition-colors duration-300 tracking-wide`}
-                          >
-                            MY SKILLS
-                          </h1>
-                        </div>
-                      </ScrollReveal>
-
-                      <ScrollReveal
-                        variant="slideUp"
-                        delay={0.5}
-                        threshold={0.15}
-                      >
-                        <div id="skills" className="mt-8 md:mt-12">
-                          <SkillsCards />
-                        </div>
-                      </ScrollReveal>
+                    <div className="gap-2 flex flex-col left-1/2 p-[2vw] -translate-x-1/2 pt-[10vh] xs:pt-[2vh] h-[90vh] xs:h-[90vh] w-[95vw] z-[150] relative ">
+                      <h1 className="font-inter-tight text-gray-900 dark:text-white font-semibold uppercase text-center text-[30px] xs:text-[30px]">
+                        Technologies I Use
+                      </h1>
+                      <BlobTextReveal
+                        text="Next.js Tailwind Framer Motion GSAP Supabase"
+                        className="font-inter-tight text-gray-900 dark:text-white flex-wrap font-bold uppercase flex items-center justify-center xs:left-1/2"
+                        skeletonColor="hsl(200 20% 30%)"
+                        paddingX={3}
+                        paddingY={1}
+                        fontSize="60px"
+                        revealSpeed={5} // Faster reveal
+                        cascadeDelay={0.2} // 200ms delay between each word
+                      />
+                      <BlobTextReveal
+                        text="After Effects Blender Illustrator Photoshop"
+                        className="font-inter-tight text-gray-900 dark:text-white font-semibold flex items-center justify-center xs:left-1/2"
+                        skeletonColor="hsl(200 20% 30%)"
+                        paddingX={3}
+                        paddingY={1}
+                        fontSize="25px"
+                        revealSpeed={5} // Faster reveal
+                        cascadeDelay={0.2} // 200ms delay between each word
+                      />
                     </div>
                   </section>
-                </div>
-                <div className="inline-flex gap-2 flex-wrap center left-1/2 -translate-x-1/2 pt-[30vh] h-[300vh] z-[150] relative">
-                  <BlobTextReveal
-                    text="Hello World! Thissd is a test."
-                    className="font-inter-tight text-gray-900 dark:text-white font-semibold uppercase"
-                    skeletonColor="hsl(200 20% 30%)"
-                    paddingX={1}
-                    paddingY={1}
-                    fontSize="1.5rem"
-                    revealSpeed={2} // Faster reveal
-                    cascadeDelay={0.2} // 200ms delay between each word
-                  />
+                  <div className="w-[100%] mx-auto h-[100vh] bg-gray-100 dark:bg-gray-950">
+                    <ScrollReveal variant="slideUp">
+                      <div className="w-full text-center">
+                        <h1
+                          className={`font-inter-tight text-[300px] lg:text-[195px] xs:text-[75px] pt-[10vh] font-semibold uppercase ${
+                            theme === "light" ? "text-gray-800" : "text-white"
+                          } flex items-center justify-center gap-2 transition-colors duration-300 tracking-wide`}
+                        >
+                          MY SKILLS
+                        </h1>
+                        <div
+                          id="skills"
+                          className="lg:scale-100 xs:scale-75 flex flex-row translate-y-[50vh] xs:translate-y-[-40vh] relative h-[100vh] w-full"
+                        >
+                          <SkillsCards />
+                        </div>
+                      </div>
+                    </ScrollReveal>
+                  </div>
                 </div>
 
                 <div className="absolute bottom-[9vh] left-[2vw] w-full h-[100vh] z-[150]">
-                  <h1 className="font-inter-tight font-semibold xs:text-[15px] lg:text-[120px] text-white drop-shadow-lg">
-                    Save me from from falling from AI schlopp
-                  </h1>
+                  <ScrollReveal variant="slideUp">
+                    <h1 className="font-inter-tight font-semibold xs:text-[65px] lg:text-[120px] text-center translate-y-[-50vh] text-white drop-shadow-lg">
+                      Still Falling.... Contact me!
+                    </h1>
+                  </ScrollReveal>
                 </div>
 
                 {/* Footer moved to bottom with proper spacing */}

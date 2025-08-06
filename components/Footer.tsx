@@ -30,6 +30,7 @@ export default function Footer() {
 
   return (
     <footer
+      id="footer"
       className={`w-full ${theme === "light" ? "bg-gray-100" : "bg-gray-950"} ${
         theme === "light" ? "border-gray-300/30" : "border-gray-800/30"
       } border-t py-12 transition-colors duration-300`}

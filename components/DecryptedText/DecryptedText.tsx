@@ -75,7 +75,7 @@ export default function DecryptedText({
   };
 
   // Improved words detection for better highlighting - more comprehensive list
-  const namesToDetect = ["kirby", "cope", "design", "animation", "coding"];
+  const namesToDetect = ["kirby", "cope", "design", "animation", "code"];
 
   // Function to check if a word should be highlighted
   const shouldHighlight = (

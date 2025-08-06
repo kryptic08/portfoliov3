@@ -1,4 +1,5 @@
 "use client";
+
 import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CanvasRevealEffect } from "@/components/ui/canvas-reveal-effect";
@@ -19,6 +20,7 @@ export default function SkillsCards() {
           [236, 72, 153],
           [232, 121, 249],
         ]}
+        size="md"
       />
       <SkillCard
         title="Animation"
@@ -27,6 +29,7 @@ export default function SkillsCards() {
         media="/glow-krylogo-anim.mp4"
         mediaType="video"
         colors={[[125, 211, 252]]}
+        size="md"
       />
       <SkillCard
         title="Coding"
@@ -38,6 +41,7 @@ export default function SkillsCards() {
           [167, 139, 250],
           [96, 165, 250],
         ]}
+        size="md"
       />
     </div>
   );
@@ -66,6 +70,7 @@ interface SkillCardProps {
   media: string;
   mediaType: "image" | "video";
   colors?: number[][];
+  size?: "sm" | "md" | "lg";
 }
 
 const SkillCard = ({
@@ -75,6 +80,7 @@ const SkillCard = ({
   media,
   mediaType = "image",
   colors = [[255, 255, 255]],
+  size = "md",
 }: SkillCardProps) => {
   const { theme } = useTheme();
   const [hovered, setHovered] = React.useState(false);
@@ -83,21 +89,42 @@ const SkillCard = ({
   const [isLoading, setIsLoading] = React.useState(true);
   const cardRef = React.useRef<HTMLDivElement>(null);
 
+  // Size-specific styles
+  const sizeStyles = {
+    sm: {
+      container: "max-w-[16rem] p-4 aspect-[3/4] sm:aspect-square",
+      icon: "h-8 w-8",
+      title: "text-lg",
+      description: "text-sm max-w-[12rem]",
+    },
+    md: {
+      container: "max-w-sm p-6 aspect-square",
+      icon: "h-10 w-10",
+      title: "text-2xl",
+      description: "text-base max-w-xs",
+    },
+    lg: {
+      container: "max-w-md p-8 aspect-square",
+      icon: "h-12 w-12",
+      title: "text-3xl",
+      description: "text-lg max-w-sm",
+    },
+  };
+
   // Use Intersection Observer to detect when the card is visible
   React.useEffect(() => {
-    const currentCard = cardRef.current; // Store ref in variable
+    const currentCard = cardRef.current;
 
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             setIsVisible(true);
-            // Once we've seen it, no need to keep observing
             if (currentCard) observer.unobserve(currentCard);
           }
         });
       },
-      { threshold: 0.1 } // Trigger when at least 10% visible
+      { threshold: 0.1 }
     );
 
     if (currentCard) {
@@ -106,7 +133,7 @@ const SkillCard = ({
 
     return () => {
       if (currentCard) {
-        observer.unobserve(currentCard); // Use stored variable
+        observer.unobserve(currentCard);
       }
     };
   }, []);
@@ -114,37 +141,26 @@ const SkillCard = ({
   // Play video when hovered and visible
   React.useEffect(() => {
     if (mediaType === "video" && videoRef.current) {
-      if (hovered && isVisible) {
-        // Only attempt to play if the document is visible (tab is active)
-        if (document.visibilityState === "visible") {
-          videoRef.current
-            .play()
-            .catch((err) => console.error("Video play error:", err));
-        }
+      if (hovered && isVisible && document.visibilityState === "visible") {
+        videoRef.current
+          .play()
+          .catch((err) => console.error("Video play error:", err));
       } else if (videoRef.current) {
         videoRef.current.pause();
-
-        // If no longer visible, consider removing src to free up memory
         if (!isVisible && videoRef.current.src) {
           const currentSrc = videoRef.current.src;
           const resetSrcAfterInvisible = () => {
-            // Only reset if it's been invisible for a while (scrolled far away)
             if (!isVisible && videoRef.current) {
               videoRef.current.src = "";
-
-              // Setup to reload when visible again
               const observer = new IntersectionObserver((entries) => {
                 if (entries[0].isIntersecting && videoRef.current) {
                   videoRef.current.src = currentSrc;
                   observer.disconnect();
                 }
               });
-
               if (cardRef.current) observer.observe(cardRef.current);
             }
           };
-
-          // Wait a bit before unloading to avoid flickering during normal scrolling
           setTimeout(resetSrcAfterInvisible, 5000);
         }
       }
@@ -161,39 +177,48 @@ const SkillCard = ({
       ref={cardRef}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className={`border ${
-        theme === "light"
-          ? "border-gray-300/50 bg-gray-100/60"
-          : "border-gray-700/30 bg-gray-950/60"
-      } group/skill-card flex flex-col items-center justify-center max-w-sm w-full p-6 relative aspect-square rounded-2xl overflow-hidden backdrop-blur-sm transition-colors duration-300`}
+      className={`
+        border 
+        ${
+          theme === "light"
+            ? "border-gray-200/50 bg-gray-50/50"
+            : "border-gray-800/50 bg-gray-900/50"
+        }
+        group/skill-card flex flex-col items-center justify-center w-full
+        ${sizeStyles[size].container}
+        relative rounded-3xl overflow-hidden backdrop-blur-md
+        transition-all duration-500 hover:shadow-xl hover:scale-105
+        shadow-md hover:shadow-gray-400/20
+      `}
     >
       <Icon
-        className={`absolute h-6 w-6 -top-3 -left-3 ${
-          theme === "light" ? "text-gray-600" : "text-gray-400"
-        }`}
+        className={`absolute h-5 w-5 top-2 left-2 ${
+          theme === "light" ? "text-gray-500/50" : "text-gray-400/50"
+        } opacity-60 transition-opacity duration-300 group-hover/skill-card:opacity-20`}
       />
       <Icon
-        className={`absolute h-6 w-6 -bottom-3 -left-3 ${
-          theme === "light" ? "text-gray-600" : "text-gray-400"
-        }`}
+        className={`absolute h-5 w-5 bottom-2 left-2 ${
+          theme === "light" ? "text-gray-500/50" : "text-gray-400/50"
+        } opacity-60 transition-opacity duration-300 group-hover/skill-card:opacity-20`}
       />
       <Icon
-        className={`absolute h-6 w-6 -top-3 -right-3 ${
-          theme === "light" ? "text-gray-600" : "text-gray-400"
-        }`}
+        className={`absolute h-5 w-5 top-2 right-2 ${
+          theme === "light" ? "text-gray-500/50" : "text-gray-400/50"
+        } opacity-60 transition-opacity duration-300 group-hover/skill-card:opacity-20`}
       />
       <Icon
-        className={`absolute h-6 w-6 -bottom-3 -right-3 ${
-          theme === "light" ? "text-gray-600" : "text-gray-400"
-        }`}
+        className={`absolute h-5 w-5 bottom-2 right-2 ${
+          theme === "light" ? "text-gray-500/50" : "text-gray-400/50"
+        } opacity-60 transition-opacity duration-300 group-hover/skill-card:opacity-20`}
       />
 
       <AnimatePresence>
         {hovered && (
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            transition={{ duration: 0.3, ease: "easeOut" }}
             className="h-full w-full absolute inset-0"
           >
             <div className="absolute inset-0 flex items-center justify-center">
@@ -201,7 +226,7 @@ const SkillCard = ({
                 <img
                   src={media}
                   alt={title}
-                  className="object-cover h-full w-full"
+                  className="object-cover h-full w-full rounded-3xl"
                   style={{ mixBlendMode: "normal" }}
                   loading="lazy"
                 />
@@ -210,11 +235,11 @@ const SkillCard = ({
                   {isLoading && isVisible && (
                     <div
                       className={`absolute inset-0 flex items-center justify-center ${
-                        theme === "light" ? "bg-gray-200/30" : "bg-black/20"
-                      } backdrop-blur-sm`}
+                        theme === "light" ? "bg-gray-100/40" : "bg-black/30"
+                      } backdrop-blur-sm rounded-3xl`}
                     >
                       <KirbyLoader
-                        size="80px"
+                        size="60px"
                         color={theme === "light" ? "#333333" : "#ffffff"}
                       />
                     </div>
@@ -226,7 +251,7 @@ const SkillCard = ({
                     muted
                     loop
                     playsInline
-                    className="object-cover h-full w-full"
+                    className="object-cover h-full w-full rounded-3xl"
                     style={{ mixBlendMode: "normal" }}
                     preload="none"
                     onLoadedData={handleVideoLoaded}
@@ -235,32 +260,42 @@ const SkillCard = ({
               )}
             </div>
             <CanvasRevealEffect
-              animationSpeed={2.5}
-              containerClassName="bg-transparent"
+              animationSpeed={2}
+              containerClassName="bg-transparent rounded-3xl"
             />
           </motion.div>
         )}
       </AnimatePresence>
 
-      <div className="relative z-20 flex flex-col items-center justify-center text-center w-full">
+      <div className="relative z-20 flex flex-col items-center justify-center text-center w-full h-full">
         <div
-          className={`flex items-center justify-center group-hover/skill-card:-translate-y-4 group-hover/skill-card:opacity-0 transition duration-300 w-full mx-auto ${
-            theme === "light" ? "text-purple-600" : "text-gray-300"
-          }`}
+          className={`
+            flex items-center justify-center 
+            group-hover/skill-card:-translate-y-3 group-hover/skill-card:opacity-0 
+            transition duration-400 ease-out
+            ${theme === "light" ? "text-purple-600" : "text-gray-200"}
+            ${sizeStyles[size].icon}
+          `}
         >
           {icon}
         </div>
         <h2
-          className={`${
-            theme === "light" ? "text-purple-800" : "text-white"
-          } text-2xl mt-6 font-bold group-hover/skill-card:-translate-y-2 transition duration-300`}
+          className={`
+            ${theme === "light" ? "text-purple-900" : "text-white"}
+            ${sizeStyles[size].title} mt-4 font-bold 
+            group-hover/skill-card:-translate-y-2 group-hover/skill-card:opacity-0 
+            transition duration-400 ease-out
+          `}
         >
           {title}
         </h2>
         <p
-          className={`${
-            theme === "light" ? "text-purple-600" : "text-gray-400"
-          } mt-3 text-center mx-auto max-w-xs group-hover/skill-card:opacity-0 transition duration-300`}
+          className={`
+            ${theme === "light" ? "text-purple-700" : "text-gray-300"}
+            ${sizeStyles[size].description} mt-2 text-center
+            group-hover/skill-card:opacity-0 
+            transition duration-400 ease-out
+          `}
         >
           {description}
         </p>
