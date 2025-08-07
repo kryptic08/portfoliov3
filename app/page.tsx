@@ -87,6 +87,8 @@ import DotGrid from "@/components/DotGrid";
 import { ArrowUpRight, UserPlus } from "lucide-react";
 import GlassSurface from "@/components/ui/glass-surface";
 import BlobTextReveal from "@/components/BlobTextReveal";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import ChatBot from "@/components/Chatbot/ChatBot";
 
 function ParallaxFallingVideo() {
   // Read page scroll progress [0..1]
@@ -108,14 +110,16 @@ function ParallaxFallingVideo() {
       loop
       muted
       playsInline
-      initial={{ y: -80, opacity: 0, scale: 0.985 }}
-      animate={{ y: 0, opacity: 1, scale: 1 }}
+      preload="auto"
+      initial={{ y: -500 }} // Start higher for a more dramatic drop
+      animate={{ y: 0 }}
       transition={{
-        y: { duration: 0.6, ease: [0.22, 0.61, 0.36, 1] },
-        opacity: { duration: 0.45, ease: "easeOut" },
-        scale: { duration: 0.6, ease: "easeOut" },
+        y: {
+          duration: 1.2, // Faster duration for a quick drop
+          ease: [0.19, 1, 0.21, 1], // Custom cubic-bezier for smooth, natural fall
+        },
       }}
-      style={{ y, scale, willChange: "transform" }}
+      style={{ y, willChange: "transform" }}
     >
       <source src="/lottie-scroll/Solo 3 seconds.webm" type="video/webm" />
       <source
@@ -342,7 +346,7 @@ export default function Home() {
                     {/* Sticky wrapper keeps the video pinned while the page scrolls */}
                     <motion.div
                       className="w-full flex justify-center fixed top-[16vh] sm:top-[16vh] md:top-[18vh] lg:top-[20vh] px-3 sm:px-6"
-                      initial={{ opacity: 0 }}
+                      initial={{ opacity: 1 }}
                       animate={{ opacity: 1 }}
                       transition={{ duration: 0.4, ease: "easeOut" }}
                     >
@@ -394,15 +398,19 @@ export default function Home() {
                         });
                       }
                     }}
-                    className="absolute bottom-[60vh] left-1/2 -translate-x-1/2 z-[100] border border-white/20 rounded-[30px] p-4 w-max bg-purple-500/20 contrast-125 backdrop-blur-sm hover:brightness-125 transition-colors cursor-pointer"
+                    className="absolute bottom-[60vh] left-1/2 -translate-x-1/2 z-[100] border border-white/20 rounded-[30px] p-4 w-max bg-purple-500/20 contrast-125 backdrop-blur-sm hover:brightness-125 transition-colors"
                   >
                     <TextReveal delay={0.3} duration={1.0}>
-                      <h1 className="font-inter-tight font-semibold text-center text-sm sm:text-base lg:text-lg text-white drop-shadow-lg flex items-center">
+                      <button className="font-inter-tight font-semibold text-center text-sm sm:text-base lg:text-lg text-white drop-shadow-lg flex items-center">
                         Make your world!
                         <ArrowUpRight className="inline-block w-4 h-4 ml-2 text-white" />
-                      </h1>
+                      </button>
                     </TextReveal>
                   </button>
+
+                  <div className="absolute bottom-[90vh] right-2 -translate-x-1/2 z-[900]">
+                    <ThemeToggle />
+                  </div>
 
                   {/* "PORTFOLIO" text positioned on top left */}
                   <div className="absolute top-5 left-0 z-[100] p-4 sm:p-8 lg:p-10">
@@ -621,6 +629,10 @@ export default function Home() {
               isMobile={!isDesktop}
             />
           )}
+
+          <div className="fixed z-[999]">
+            <ChatBot position="right" />
+          </div>
         </main>
       </PageTransition>
     </>

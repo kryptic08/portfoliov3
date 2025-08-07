@@ -121,7 +121,7 @@ export const Menu = ({
     >
       <nav
         onMouseLeave={() => setActive(null)}
-        className="flex items-center justify-between w-full"
+        className="flex items-center p-4 justify-between w-full"
       >
         <Link
           href="/"
@@ -153,10 +153,8 @@ export const Menu = ({
             </span>
           </div>
         </Link>
-
         <div className="flex items-center justify-end gap-3 sm:gap-4">
           {children}
-          <ThemeToggle className="ml-2 sm:ml-3" />
         </div>
       </nav>
     </GlassSurface>
