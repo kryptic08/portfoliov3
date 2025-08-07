@@ -89,6 +89,7 @@ import GlassSurface from "@/components/ui/glass-surface";
 import BlobTextReveal from "@/components/BlobTextReveal";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import ChatBot from "@/components/Chatbot/ChatBot";
+import Lenis from "lenis";
 
 function ParallaxFallingVideo() {
   // Read page scroll progress [0..1]
@@ -155,6 +156,15 @@ function getAcademicStatus() {
 }
 
 export default function Home() {
+  useEffect(() => {
+    const lenis = new Lenis();
+    function raf(time: any) {
+      lenis.raf(time);
+      requestAnimationFrame(raf);
+    }
+    requestAnimationFrame(raf);
+  }, []);
+
   const { theme } = useTheme();
   const { play } = useSound();
   const { setNavigationSource, setShouldTriggerTransition } = useNavigation();
@@ -312,6 +322,9 @@ export default function Home() {
             ease: [0.25, 0.46, 0.45, 0.94], // easeOutQuart for smooth animation
           }}
         >
+          <div className="pointer-events-auto fixed z-[999]">
+            <ChatBot position="right" />
+          </div>
           <div className="pointer-events-auto">
             <NavbarMenuGlass onMenuToggle={handleMenuToggle} />
           </div>
@@ -401,10 +414,10 @@ export default function Home() {
                     className="absolute bottom-[60vh] left-1/2 -translate-x-1/2 z-[100] border border-white/20 rounded-[30px] p-4 w-max bg-purple-500/20 contrast-125 backdrop-blur-sm hover:brightness-125 transition-colors"
                   >
                     <TextReveal delay={0.3} duration={1.0}>
-                      <button className="font-inter-tight font-semibold text-center text-sm sm:text-base lg:text-lg text-white drop-shadow-lg flex items-center">
+                      <h1 className="font-inter-tight font-semibold text-center text-sm sm:text-base lg:text-lg text-white drop-shadow-lg flex items-center">
                         Make your world!
                         <ArrowUpRight className="inline-block w-4 h-4 ml-2 text-white" />
-                      </button>
+                      </h1>
                     </TextReveal>
                   </button>
 
@@ -629,10 +642,6 @@ export default function Home() {
               isMobile={!isDesktop}
             />
           )}
-
-          <div className="fixed z-[999]">
-            <ChatBot position="right" />
-          </div>
         </main>
       </PageTransition>
     </>
