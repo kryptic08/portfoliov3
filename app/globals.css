@@ -2,20 +2,75 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Hide scrollbar for the entire page - more aggressive approach */
-html, body {
-  overflow-y: auto;
-  overflow-x: hidden;
-  -ms-overflow-style: none !important;  /* IE and Edge */
-  scrollbar-width: none !important;  /* Firefox */
+/* Custom scrollbar for desktop only - sleek gradient design */
+@media (min-width: 768px) {
+  html, body {
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(147, 51, 234, 0.6) transparent;
+  }
+
+  html::-webkit-scrollbar, 
+  body::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  html::-webkit-scrollbar-track,
+  body::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 4px;
+  }
+
+  html::-webkit-scrollbar-thumb,
+  body::-webkit-scrollbar-thumb {
+    background: linear-gradient(
+      180deg, 
+      rgba(147, 51, 234, 0.8) 0%, 
+      rgba(99, 102, 241, 0.6) 50%, 
+      rgba(147, 51, 234, 0.4) 100%
+    );
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 2px 8px rgba(147, 51, 234, 0.3);
+    transition: all 0.3s ease;
+  }
+
+  html::-webkit-scrollbar-thumb:hover,
+  body::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(
+      180deg, 
+      rgba(147, 51, 234, 1) 0%, 
+      rgba(99, 102, 241, 0.8) 50%, 
+      rgba(147, 51, 234, 0.6) 100%
+    );
+    box-shadow: 0 4px 12px rgba(147, 51, 234, 0.5);
+    transform: scaleX(1.2);
+  }
+
+  html::-webkit-scrollbar-corner,
+  body::-webkit-scrollbar-corner {
+    background: transparent;
+  }
 }
 
-html::-webkit-scrollbar, 
-body::-webkit-scrollbar {
-  width: 0 !important;
-  height: 0 !important;
-  display: none !important;  /* Chrome, Safari and Opera */
-  background: transparent !important;
+/* Hide scrollbar on mobile and tablets */
+@media (max-width: 767px) {
+  html, body {
+    overflow-y: auto;
+    overflow-x: hidden;
+    -ms-overflow-style: none !important;
+    scrollbar-width: none !important;
+  }
+
+  html::-webkit-scrollbar, 
+  body::-webkit-scrollbar {
+    width: 0 !important;
+    height: 0 !important;
+    display: none !important;
+    background: transparent !important;
+  }
 }
 
 @layer base {
@@ -99,25 +154,56 @@ body::-webkit-scrollbar {
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
   }
+
+  /* Dark theme scrollbar */
+  .dark {
+    scrollbar-color: rgba(99, 102, 241, 0.6) transparent;
+  }
+
+  .dark::-webkit-scrollbar-thumb {
+    background: linear-gradient(
+      180deg, 
+      rgba(99, 102, 241, 0.8) 0%, 
+      rgba(147, 51, 234, 0.6) 50%, 
+      rgba(99, 102, 241, 0.4) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+  }
+
+  .dark::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(
+      180deg, 
+      rgba(99, 102, 241, 1) 0%, 
+      rgba(147, 51, 234, 0.8) 50%, 
+      rgba(99, 102, 241, 0.6) 100%
+    );
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.5);
+  }
 }
 
 @layer base {
   * {
     @apply border-neutral-800 !scroll-smooth;
-    /* Also apply scrollbar hiding to all elements */
-    scrollbar-width: none !important;
-    -ms-overflow-style: none !important;
   }
   
-  *::-webkit-scrollbar {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
-    background: transparent !important;
+  /* Apply custom scrollbar only to desktop */
+  @media (max-width: 767px) {
+    * {
+      scrollbar-width: none !important;
+      -ms-overflow-style: none !important;
+    }
+    
+    *::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
+      background: transparent !important;
+    }
   }
   
   body {
-    @apply bg-background text-foreground scrollbar-hide;
+    @apply bg-background text-foreground;
     transition: background-color 0.3s ease, color 0.3s ease;
   }
   

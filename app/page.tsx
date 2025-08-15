@@ -322,14 +322,8 @@ export default function Home() {
             ease: [0.25, 0.46, 0.45, 0.94], // easeOutQuart for smooth animation
           }}
         >
-          <div className="pointer-events-auto fixed z-[999]">
-            <ChatBot position="right" />
-          </div>
           <div className="pointer-events-auto">
             <NavbarMenuGlass onMenuToggle={handleMenuToggle} />
-          </div>
-          <div className="pointer-events-auto">
-            <MusicControls />
           </div>
         </motion.div>
       )}
@@ -456,6 +450,9 @@ export default function Home() {
                     </TextReveal>
                   </div>
                   <div className="absolute bottom-[10vh] right-[10vw] z-[100] p-4 sm:p-8 lg:p-10">
+                    <div className="pointer-events-auto">
+                      <MusicControls />
+                    </div>
                     <TextReveal
                       key={`kirby-${pathname}`}
                       threshold="top 100%"
@@ -474,7 +471,7 @@ export default function Home() {
                 </div>
 
                 {/* Transition cloud image between hero and about sections */}
-                <div className="absolute lg:top-[49vh] xs:top-[53vh] left-0 w-full h-[95vh] z-[150]">
+                <div className="absolute lg:top-[49vh] xs:top-[53vh] left-0 w-full h-[95vh] z-[150] pointer-events-none">
                   <img
                     className="w-full h-full object-cover"
                     src="/Sky/Transi.png"
@@ -483,7 +480,7 @@ export default function Home() {
                 </div>
 
                 {/* Transition cloud image between hero and about sections */}
-                <div className="absolute xs:bottom-[145vh] lg:bottom-[100vh] bottom-[-100vh] left-0 w-full h-[100vh] z-[150]">
+                <div className="absolute xs:bottom-[145vh] lg:bottom-[100vh] bottom-[-100vh] left-0 w-full h-[100vh] z-[150] pointer-events-none">
                   <img
                     className="w-full h-full object-cover"
                     src="/Sky/Transi.png"
@@ -632,6 +629,9 @@ export default function Home() {
                 </div>
               </motion.div>
             )}
+            <div className="pointer-events-auto fixed z-[999]">
+              <ChatBot position="right" />
+            </div>
           </AnimatePresence>
 
           {/* Single Radial Menu instance - shows for both mobile and desktop */}

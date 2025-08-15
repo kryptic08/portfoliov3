@@ -29,6 +29,68 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({
   const [criticalAssetsReady, setCriticalAssetsReady] = useState(false);
   const [shouldDisplayIntro, setShouldDisplayIntro] = useState(false);
   const [showLoadingScreen, setShowLoadingScreen] = useState(false);
+  const [videoAssetsLoaded, setVideoAssetsLoaded] = useState(false);
+  const [allAssetsReady, setAllAssetsReady] = useState(false);
+
+  // Check for video asset readiness
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const checkVideoAssets = async () => {
+      try {
+        // Create a temporary video element to test if the video can load
+        const testVideo = document.createElement("video");
+        testVideo.preload = "metadata";
+        testVideo.muted = true;
+
+        const videoSources = [
+          "/lottie-scroll/Solo 3 seconds.webm",
+          "https://video.kirbycope.com/Public/Mefall.webm",
+        ];
+
+        let videoLoaded = false;
+
+        for (const src of videoSources) {
+          testVideo.src = src;
+
+          try {
+            await new Promise((resolve, reject) => {
+              const timeout = setTimeout(
+                () => reject(new Error("Timeout")),
+                3000
+              );
+
+              testVideo.onloadedmetadata = () => {
+                clearTimeout(timeout);
+                videoLoaded = true;
+                resolve(true);
+              };
+
+              testVideo.onerror = () => {
+                clearTimeout(timeout);
+                reject(new Error("Video load error"));
+              };
+
+              testVideo.load();
+            });
+
+            if (videoLoaded) break;
+          } catch (error) {
+            console.warn(`Failed to load video: ${src}`, error);
+          }
+        }
+
+        setVideoAssetsLoaded(true);
+        testVideo.remove();
+      } catch (error) {
+        console.warn("Video asset check failed, continuing anyway:", error);
+        // Continue anyway after timeout
+        setTimeout(() => setVideoAssetsLoaded(true), 1000);
+      }
+    };
+
+    checkVideoAssets();
+  }, []);
 
   // Improved reload detection - only show on actual site reload/refresh
   useEffect(() => {
@@ -79,78 +141,112 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({
     return () => clearTimeout(timer);
   }, [onComplete]);
 
-  // Wait for critical assets with a much shorter timeout
+  // Check if all assets are ready
   useEffect(() => {
     if (typeof window === "undefined" || !shouldDisplayIntro) return;
 
-    if ((window as any).criticalAssetsLoaded) {
-      setShowLoadingScreen(false);
-      setCriticalAssetsReady(true);
-      return;
-    }
+    const checkAllAssetsReady = () => {
+      const basicAssetsReady = (window as any).criticalAssetsLoaded || false;
+
+      if (basicAssetsReady && videoAssetsLoaded) {
+        setAllAssetsReady(true);
+        setShowLoadingScreen(false);
+        setCriticalAssetsReady(true);
+        return true;
+      }
+      return false;
+    };
+
+    if (checkAllAssetsReady()) return;
 
     const handleAssetsLoaded = () => {
-      setShowLoadingScreen(false);
-      setCriticalAssetsReady(true);
+      if (videoAssetsLoaded) {
+        setAllAssetsReady(true);
+        setShowLoadingScreen(false);
+        setCriticalAssetsReady(true);
+      }
     };
 
     window.addEventListener("criticalAssetsLoaded", handleAssetsLoaded);
 
+    // Extended timeout to ensure video assets are properly loaded
     const timeout = setTimeout(() => {
+      console.warn("Assets loading timeout, proceeding anyway");
+      setAllAssetsReady(true);
       setShowLoadingScreen(false);
       setCriticalAssetsReady(true);
-    }, 800);
+    }, 5000);
 
     return () => {
       window.removeEventListener("criticalAssetsLoaded", handleAssetsLoaded);
       clearTimeout(timeout);
     };
-  }, [shouldDisplayIntro]);
+  }, [shouldDisplayIntro, videoAssetsLoaded]);
 
-  // Ensure immediate start once critical assets are loaded
+  // Start greeting animation immediately when intro should display
   useEffect(() => {
-    if (!criticalAssetsReady || !shouldDisplayIntro) return;
+    if (!shouldDisplayIntro) return;
+
+    // Show curtain and start greeting animation immediately
+    setShowCurtain(true);
     setIsReady(true);
+
     requestAnimationFrame(() => {
       if (currentGreeting === 0) {
         document.body.classList.add("intro-started");
       }
     });
-  }, [criticalAssetsReady, currentGreeting, shouldDisplayIntro]);
+  }, [shouldDisplayIntro, currentGreeting]);
 
-  // Start curtain immediately when ready; run greetings quickly while curtain is visible.
+  // Cycle through greetings continuously while waiting for assets
   useEffect(() => {
-    if (!isReady || !criticalAssetsReady || !shouldDisplayIntro) return;
+    if (!isReady || !showCurtain || !shouldDisplayIntro) return;
 
-    // Ensure curtain is visible as soon as we begin greetings
-    if (!showCurtain) {
-      setShowCurtain(true);
-    }
-
-    if (currentGreeting < greetings.length) {
+    // Continue cycling greetings even during loading
+    if (!allAssetsReady || currentGreeting < greetings.length) {
       const timer = setTimeout(() => {
-        setCurrentGreeting((g) => g + 1);
-      }, 220); // faster cycle so text appears clearly before exit
+        setCurrentGreeting((prev) => {
+          // If assets aren't ready, cycle back to beginning after last greeting
+          if (!allAssetsReady && prev >= greetings.length - 1) {
+            return 0;
+          }
+          // If assets are ready, proceed normally
+          return prev + 1;
+        });
+      }, 220);
       return () => clearTimeout(timer);
     }
   }, [
     currentGreeting,
     showCurtain,
     isReady,
-    criticalAssetsReady,
     shouldDisplayIntro,
+    allAssetsReady,
   ]);
 
-  // Trigger exit sequence after brief greeting display while curtain is visible
+  // Trigger exit sequence only after assets are loaded AND greetings have completed
   useEffect(() => {
-    if (showCurtain && !exitAnimation && shouldDisplayIntro) {
+    if (
+      showCurtain &&
+      !exitAnimation &&
+      shouldDisplayIntro &&
+      allAssetsReady &&
+      currentGreeting >= greetings.length
+    ) {
       const timer = setTimeout(() => {
         onSeventyFivePercent();
         setExitAnimation(true);
-      }, 650); // allow a short readable moment for greetings before splitting
+      }, 300); // Shorter delay since assets are already loaded
       return () => clearTimeout(timer);
     }
-  }, [showCurtain, exitAnimation, shouldDisplayIntro, onSeventyFivePercent]);
+  }, [
+    showCurtain,
+    exitAnimation,
+    shouldDisplayIntro,
+    onSeventyFivePercent,
+    allAssetsReady,
+    currentGreeting,
+  ]);
 
   // Completion timing
   useEffect(() => {
@@ -252,8 +348,7 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({
       : "linear-gradient(to top, #0a0f1d, #060a14)";
 
   // Show loading screen if we should display intro but assets aren't ready
-  // Ensure the curtain intro still renders on top to avoid late reveal
-  if (shouldDisplayIntro && showLoadingScreen) {
+  if (shouldDisplayIntro && (showLoadingScreen || !videoAssetsLoaded)) {
     return (
       <div className={`fixed inset-0 z-[100]`} style={{ zIndex: 9999 }}>
         {/* Render intro overlay with curtains and text even during loading */}
@@ -273,20 +368,7 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({
 
   if (!shouldDisplayIntro || curtainComplete) return null;
 
-  if (!criticalAssetsReady && !isReady) {
-    // Render an invisible overlay so the curtain can still mount immediately once ready
-    return (
-      <div
-        className={`fixed inset-0 ${bgBase} z-[100]`}
-        style={{ background: "transparent" }}
-      ></div>
-    );
-  }
-
-  const currentText =
-    currentGreeting < greetings.length
-      ? greetings[currentGreeting]
-      : greetings[greetings.length - 1];
+  const currentText = greetings[currentGreeting % greetings.length];
 
   return (
     <motion.div
@@ -306,8 +388,42 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({
         background: "transparent",
       }}
     >
-      {/* Text is rendered inside each curtain half so it appears, then exits with the halves */}
-      {/* Standalone top-level text container removed */}
+      {/* Background loading indicator - subtle and non-intrusive */}
+      {shouldDisplayIntro && !allAssetsReady && (
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-[105]">
+          <motion.div
+            className={`flex items-center gap-3 px-4 py-2 rounded-full backdrop-blur-sm ${
+              theme === "light"
+                ? "bg-white/20 text-indigo-900"
+                : "bg-black/20 text-white"
+            }`}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 1 }}
+          >
+            <div className="flex gap-1">
+              {[0, 1, 2].map((i) => (
+                <motion.div
+                  key={i}
+                  className={`w-2 h-2 rounded-full ${
+                    theme === "light" ? "bg-indigo-600" : "bg-white"
+                  }`}
+                  animate={{
+                    scale: [1, 1.2, 1],
+                    opacity: [0.5, 1, 0.5],
+                  }}
+                  transition={{
+                    duration: 1.2,
+                    repeat: Infinity,
+                    delay: i * 0.2,
+                  }}
+                />
+              ))}
+            </div>
+            <span className="text-sm font-medium">Loading assets...</span>
+          </motion.div>
+        </div>
+      )}
 
       {/* Curtain halves that break at the horizontal center */}
       {showCurtain && (
@@ -335,7 +451,6 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({
             initial="initial"
             animate={exitAnimation ? "exit" : "hold"}
           >
-            {/* Top text inside top curtain; bias downward using translate for precise visual centering */}
             <div
               className="absolute left-1/2 top-1/2 -translate-x-1/2 translate-y-[20vh]"
               style={{
@@ -345,24 +460,22 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({
               }}
             >
               <AnimatePresence mode="wait">
-                {currentGreeting < greetings.length && (
-                  <motion.div
-                    key={`top-${currentGreeting}`}
-                    className={`${inter.className} ${
-                      theme === "light"
-                        ? "text-indigo-900 drop-shadow-md"
-                        : "text-white"
-                    } text-5xl sm:text-7xl md:text-8xl lg:text-8xl font-semibold uppercase tracking-tight`}
-                    initial={{ opacity: 0.001, y: 8, scale: 0.985 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit="exit"
-                    transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
-                    variants={textTopExit}
-                    style={{ textRendering: "optimizeLegibility" }}
-                  >
-                    {currentText}
-                  </motion.div>
-                )}
+                <motion.div
+                  key={`top-${currentGreeting}`}
+                  className={`${inter.className} ${
+                    theme === "light"
+                      ? "text-indigo-900 drop-shadow-md"
+                      : "text-white"
+                  } text-5xl sm:text-7xl md:text-8xl lg:text-8xl font-semibold uppercase tracking-tight`}
+                  initial={{ opacity: 0.001, y: 8, scale: 0.985 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit="exit"
+                  transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
+                  variants={textTopExit}
+                  style={{ textRendering: "optimizeLegibility" }}
+                >
+                  {currentText}
+                </motion.div>
               </AnimatePresence>
             </div>
           </motion.div>
@@ -390,7 +503,6 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({
             initial="initial"
             animate={exitAnimation ? "exit" : "hold"}
           >
-            {/* Bottom text inside bottom curtain; bias upward using translate for precise visual centering */}
             <div
               className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[30vh]"
               style={{
@@ -400,24 +512,22 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({
               }}
             >
               <AnimatePresence mode="wait">
-                {currentGreeting < greetings.length && (
-                  <motion.div
-                    key={`bottom-${currentGreeting}`}
-                    className={`${inter.className} ${
-                      theme === "light"
-                        ? "text-indigo-900 drop-shadow-md"
-                        : "text-white"
-                    } text-5xl sm:text-7xl md:text-8xl lg:text-8xl font-semibold uppercase tracking-tight`}
-                    initial={{ opacity: 0.001, y: -8, scale: 0.985 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit="exit"
-                    transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
-                    variants={textBottomExit}
-                    style={{ textRendering: "optimizeLegibility" }}
-                  >
-                    {currentText}
-                  </motion.div>
-                )}
+                <motion.div
+                  key={`bottom-${currentGreeting}`}
+                  className={`${inter.className} ${
+                    theme === "light"
+                      ? "text-indigo-900 drop-shadow-md"
+                      : "text-white"
+                  } text-5xl sm:text-7xl md:text-8xl lg:text-8xl font-semibold uppercase tracking-tight`}
+                  initial={{ opacity: 0.001, y: -8, scale: 0.985 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit="exit"
+                  transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
+                  variants={textBottomExit}
+                  style={{ textRendering: "optimizeLegibility" }}
+                >
+                  {currentText}
+                </motion.div>
               </AnimatePresence>
             </div>
           </motion.div>

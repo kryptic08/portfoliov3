@@ -1,12 +1,11 @@
 "use client";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 interface SoundConfig {
   volume?: number;
   loop?: boolean;
   preload?: boolean;
 }
-
 interface SoundMap {
   [key: string]: {
     audio: HTMLAudioElement;
@@ -14,173 +13,210 @@ interface SoundMap {
   };
 }
 
-export function useSound() {
-  const [isEnabled, setIsEnabled] = useState(true); // Audio enabled by default
-  const [ambientPlaying, setAmbientPlaying] = useState(false);
-  const soundsRef = useRef<SoundMap>({});
-  const ambientRef = useRef<HTMLAudioElement | null>(null);
-  const isInitialized = useRef(false);
+// ---------------------
+// Module-scoped manager
+// ---------------------
+const audioManager = {
+  isEnabled: true,
+  ambientPlaying: false,
+  sounds: {} as SoundMap,
+  ambient: null as HTMLAudioElement | null,
+  isInitialized: false,
+  wasAmbientPlayingBeforeDisable: false,
+  subscribers: new Set<() => void>(),
+};
 
-  // Check if audio file exists
-  const checkAudioFile = async (url: string): Promise<boolean> => {
+const notify = () => {
+  audioManager.subscribers.forEach((cb) => {
     try {
-      const response = await fetch(url, { method: "HEAD" });
-      return response.ok && response.headers.get("content-type")?.includes("audio");
-    } catch {
-      return false;
-    }
+      cb();
+    } catch {}
+  });
+};
+
+const checkAudioFile = async (url: string): Promise<boolean> => {
+  try {
+    const response = await fetch(url, { method: "HEAD" });
+    return (
+      response.ok &&
+      (response.headers.get("content-type")?.includes("audio") ||
+        // Some hosts may not set content-type correctly on HEAD
+        true)
+    );
+  } catch {
+    return false;
+  }
+};
+
+const initializeAudio = async () => {
+  if (typeof window === "undefined" || audioManager.isInitialized) return;
+  audioManager.isInitialized = true;
+
+  // Load SFX
+  const soundsToLoad: Record<string, SoundConfig> = {
+    "button-click": { volume: 0.3, preload: true },
+    "modal-open": { volume: 0.2, preload: true },
+    "modal-close": { volume: 0.2, preload: true },
   };
+  const soundFileMap: { [key: string]: string[] } = {
+    "button-click": ["Button-click", "button-click"],
+    "modal-open": ["Open-Modal", "Open-Modal(1)", "modal-open"],
+    "modal-close": ["Open-Modal", "Open-Modal(1)", "modal-close"],
+  };
+  const audioFormats = ["mp3", "wav", "ogg"];
 
-  // Initialize audio
+  for (const [name, config] of Object.entries(soundsToLoad)) {
+    const possibleNames = soundFileMap[name] || [name];
+    let audioLoaded = false;
+
+    for (const soundName of possibleNames) {
+      for (const format of audioFormats) {
+        const audioPath = `/Sounds/${soundName}.${format}`;
+        if (await checkAudioFile(audioPath)) {
+          try {
+            const audio = new Audio(audioPath);
+            audio.volume = config.volume ?? 0.5;
+            audio.preload = config.preload ? "auto" : "none";
+            // audio.load(); // Not awaited; load() is synchronous trigger
+            audioManager.sounds[name] = { audio, config };
+            audioLoaded = true;
+            break;
+          } catch {
+            continue;
+          }
+        }
+      }
+      if (audioLoaded) break;
+    }
+  }
+
+  // Load Ambient
+  const ambientNames = ["Ambient-Space", "ambient"];
+  for (const ambientName of ambientNames) {
+    let loaded = false;
+    for (const format of audioFormats) {
+      const ambientPath = `/Sounds/${ambientName}.${format}`;
+      if (await checkAudioFile(ambientPath)) {
+        try {
+          const ambientAudio = new Audio(ambientPath);
+          ambientAudio.volume = 0.25;
+          ambientAudio.loop = true;
+          ambientAudio.preload = "auto";
+          // ambientAudio.load();
+          audioManager.ambient = ambientAudio;
+
+          // Try autoplay; if blocked, wait for user interaction
+          try {
+            await ambientAudio.play();
+            audioManager.ambientPlaying = true;
+            audioManager.wasAmbientPlayingBeforeDisable = true;
+            notify();
+          } catch {
+            const handleInteraction = async () => {
+              try {
+                // Read current flag at interaction time (no stale closure)
+                if (audioManager.ambient && audioManager.isEnabled) {
+                  await audioManager.ambient.play();
+                  audioManager.ambientPlaying = true;
+                  audioManager.wasAmbientPlayingBeforeDisable = true;
+                  notify();
+                }
+              } catch {}
+              document.removeEventListener("click", handleInteraction);
+              document.removeEventListener("keydown", handleInteraction);
+            };
+            document.addEventListener("click", handleInteraction, { once: true });
+            document.addEventListener("keydown", handleInteraction, { once: true });
+          }
+
+          loaded = true;
+          break;
+        } catch {
+          continue;
+        }
+      }
+    }
+    if (loaded) break;
+  }
+};
+
+const playInternal = (soundName: string) => {
+  if (!audioManager.isEnabled) return;
+  const entry = audioManager.sounds[soundName];
+  if (!entry) return;
+
+  try {
+    entry.audio.currentTime = 0;
+    entry.audio.play().catch(() => {});
+  } catch {}
+};
+
+const toggleSoundInternal = () => {
+  audioManager.isEnabled = !audioManager.isEnabled;
+
+  if (!audioManager.isEnabled) {
+    // Disable: pause ambient and all SFX
+    if (audioManager.ambient) {
+      audioManager.wasAmbientPlayingBeforeDisable = !audioManager.ambient.paused;
+      audioManager.ambient.pause();
+      audioManager.ambientPlaying = false;
+    }
+    Object.values(audioManager.sounds).forEach(({ audio }) => {
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch {}
+    });
+  } else {
+    // Enable: resume ambient only if it was playing before disable
+    if (audioManager.ambient && audioManager.wasAmbientPlayingBeforeDisable) {
+      audioManager.ambient
+        .play()
+        .then(() => {
+          audioManager.ambientPlaying = true;
+          notify();
+        })
+        .catch(() => {
+          audioManager.ambientPlaying = false;
+          notify();
+        });
+    }
+  }
+
+  notify();
+};
+
+// ---------------------
+// React hook facade
+// ---------------------
+export function useSound() {
   useEffect(() => {
-    if (typeof window === "undefined" || isInitialized.current) return;
-
-    const initializeAudio = async () => {
-      isInitialized.current = true;
-
-      // Load sound effects
-      const sounds = {
-        "button-click": { volume: 0.3, preload: true },
-        "modal-open": { volume: 0.2, preload: true },
-        "modal-close": { volume: 0.2, preload: true },
-      };
-
-      const soundFileMap: { [key: string]: string[] } = {
-        "button-click": ["Button-click", "button-click"],
-        "modal-open": ["Open-Modal", "Open-Modal(1)", "modal-open"],
-        "modal-close": ["Open-Modal", "Open-Modal(1)", "modal-close"],
-      };
-
-      const audioFormats = ["mp3", "wav", "ogg"];
-
-      for (const [name, config] of Object.entries(sounds)) {
-        const possibleNames = soundFileMap[name] || [name];
-        let audioLoaded = false;
-
-        for (const soundName of possibleNames) {
-          for (const format of audioFormats) {
-            const audioPath = `/Sounds/${soundName}.${format}`;
-            if (await checkAudioFile(audioPath)) {
-              try {
-                const audio = new Audio(audioPath);
-                audio.volume = config.volume ?? 0.5;
-                audio.preload = config.preload ? "auto" : "none";
-                await audio.load();
-                soundsRef.current[name] = { audio, config };
-                audioLoaded = true;
-                break;
-              } catch {
-                continue;
-              }
-            }
-          }
-          if (audioLoaded) break;
-        }
-      }
-
-      // Load ambient music
-      const ambientNames = ["Ambient-Space", "ambient"];
-      let ambientLoaded = false;
-
-      for (const ambientName of ambientNames) {
-        for (const format of audioFormats) {
-          const ambientPath = `/Sounds/${ambientName}.${format}`;
-          if (await checkAudioFile(ambientPath)) {
-            try {
-              const ambientAudio = new Audio(ambientPath);
-              ambientAudio.volume = 0.25;
-              ambientAudio.loop = true;
-              ambientAudio.preload = "auto";
-              await ambientAudio.load();
-              ambientRef.current = ambientAudio;
-              ambientLoaded = true;
-
-              // Start ambient music automatically
-              try {
-                await ambientAudio.play();
-                setAmbientPlaying(true);
-              } catch (error) {
-                // Handle autoplay restriction
-                const handleInteraction = async () => {
-                  try {
-                    if (ambientRef.current && isEnabled) {
-                      await ambientRef.current.play();
-                      setAmbientPlaying(true);
-                    }
-                  } catch {
-                    // Silent error handling
-                  }
-                  document.removeEventListener("click", handleInteraction);
-                  document.removeEventListener("keydown", handleInteraction);
-                };
-                document.addEventListener("click", handleInteraction, { once: true });
-                document.addEventListener("keydown", handleInteraction, { once: true });
-              }
-              break;
-            } catch {
-              continue;
-            }
-          }
-        }
-        if (ambientLoaded) break;
-      }
-    };
-
     initializeAudio();
   }, []);
 
-  // Play sound effect
-  const play = useCallback(
-    (soundName: string) => {
-      if (!isEnabled || !soundsRef.current[soundName]) return;
+  const [snapshot, setSnapshot] = useState({
+    isEnabled: audioManager.isEnabled,
+    ambientPlaying: audioManager.ambientPlaying,
+  });
 
-      const { audio } = soundsRef.current[soundName];
-      try {
-        audio.currentTime = 0;
-        audio.play().catch(() => {});
-      } catch {
-        // Silent error handling
-      }
-    },
-    [isEnabled]
-  );
-
-  // Toggle all audio
-  const toggleSound = useCallback(() => {
-    const newState = !isEnabled;
-    setIsEnabled(newState);
-
-    if (ambientRef.current) {
-      if (newState) {
-        // Resume ambient music
-        ambientRef.current.play().then(() => {
-          setAmbientPlaying(true);
-        }).catch(() => {});
-      } else {
-        // Pause ambient music
-        ambientRef.current.pause();
-        setAmbientPlaying(false);
-      }
-    }
-  }, [isEnabled]);
-
-  // Cleanup
   useEffect(() => {
-    return () => {
-      Object.values(soundsRef.current).forEach(({ audio }) => {
-        audio.pause();
-        audio.src = "";
+    const sub = () =>
+      setSnapshot({
+        isEnabled: audioManager.isEnabled,
+        ambientPlaying: audioManager.ambientPlaying,
       });
-      if (ambientRef.current) {
-        ambientRef.current.pause();
-        ambientRef.current.src = "";
-      }
+    audioManager.subscribers.add(sub);
+    return () => {
+      audioManager.subscribers.delete(sub);
     };
   }, []);
 
+  const play = useCallback((name: string) => playInternal(name), []);
+  const toggleSound = useCallback(() => toggleSoundInternal(), []);
+
   return {
-    isEnabled,
-    ambientPlaying,
+    isEnabled: snapshot.isEnabled,
+    ambientPlaying: snapshot.ambientPlaying,
     play,
     toggleSound,
   };
