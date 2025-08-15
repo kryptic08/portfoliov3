@@ -1,5 +1,8 @@
 "use client";
 
+// Enable edge runtime for Cloudflare Pages compatibility
+export const runtime = "edge";
+
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -39,7 +42,7 @@ interface Certificate {
 export default function CertificateDetailPage() {
   const router = useRouter();
   const params = useParams();
-  const certificateId = params.id as string;
+  const certificateId = params?.id as string;
   const [certificate, setCertificate] = useState<Certificate | null>(null);
   const [loading, setLoading] = useState(true);
   const { theme } = useTheme();
@@ -561,7 +564,10 @@ export default function CertificateDetailPage() {
                                             className="absolute inset-0 w-full h-full object-contain hover:opacity-90 transition-opacity z-10"
                                             onClick={(e) => {
                                               e.stopPropagation();
-                                              openImageModal(certificate.image);
+                                              const imageUrl = Array.isArray(certificate.image) 
+                                                ? certificate.image[0] 
+                                                : certificate.image;
+                                              openImageModal(imageUrl);
                                             }}
                                           />
                                         )}

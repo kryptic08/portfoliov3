@@ -474,13 +474,18 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
                   theme === "light"
                     ? "bg-white/90 border-2 border-gray-300"
                     : "bg-gray-800/90 border-2 border-gray-600"
-                } backdrop-blur-md flex items-center justify-center cursor-pointer hover:scale-110 transition-transform shadow-xl`}
+                } backdrop-blur-md flex flex-col items-center justify-center cursor-pointer hover:scale-110 transition-transform shadow-xl`}
                 onClick={handleHomeClick}
               >
                 <Home
                   size={isMobile ? 20 : 24}
                   className={theme === "light" ? "text-gray-700" : "text-white"}
                 />
+                <p className="text-[8px] max-w-[50px] font-extralight text-center xs:visible:none">
+                  or press{" "}
+                  <span className="font-extrabold text-red-600">Esc</span> key
+                  on dekstop
+                </p>
               </div>
             </motion.div>
 
