@@ -3,6 +3,9 @@
 // Force Node.js runtime for homepage to avoid Cloudflare Edge Runtime issues
 export const runtime = "nodejs";
 
+// Prevent static generation to avoid SSR issues with GSAP
+export const dynamic = "force-dynamic";
+
 import { useState, useEffect, useRef } from "react";
 import { useTheme } from "@/context/ThemeProvider";
 import { useLottie } from "@/context/LottieProvider";
@@ -14,12 +17,12 @@ import { motion, AnimatePresence } from "framer-motion";
 import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
 import DecryptedText from "@/components/DecryptedText/DecryptedText";
 import GlowingEffectDemoSecond from "@/components/GlowingEffectDemoSecond";
-import dynamic from "next/dynamic";
+import nextDynamic from "next/dynamic";
 import ScrollReveal from "@/components/ScrollReveal";
 import { JetBrains_Mono } from "next/font/google";
 
 // Dynamic import for CircularText to avoid SSR issues
-const CircularText = dynamic(
+const CircularText = nextDynamic(
   () => import("@/components/CircularText/CircularText"),
   {
     ssr: false,
@@ -30,7 +33,7 @@ const CircularText = dynamic(
 );
 
 // Dynamic import for Three.js components to avoid SSR issues
-const SkillsCards = dynamic(() => import("@/components/ui/skills-cards"), {
+const SkillsCards = nextDynamic(() => import("@/components/ui/skills-cards"), {
   ssr: false,
   loading: () => (
     <div className="min-h-[400px] flex items-center justify-center">
@@ -42,7 +45,7 @@ import Footer from "@/components/Footer";
 import { MusicControls } from "@/components/ui/music-controls";
 
 // Dynamic imports for SSR-problematic components
-const SkyBackground = dynamic(
+const SkyBackground = nextDynamic(
   () =>
     import("@/components/SkyDistortion/SkyDistortion").then((mod) => ({
       default: mod.SkyBackground,
@@ -55,7 +58,7 @@ const SkyBackground = dynamic(
   }
 );
 
-const SkyForeground = dynamic(
+const SkyForeground = nextDynamic(
   () =>
     import("@/components/SkyDistortion/SkyDistortion").then((mod) => ({
       default: mod.SkyForeground,
@@ -66,7 +69,7 @@ const SkyForeground = dynamic(
   }
 );
 
-const RadialMenu = dynamic(
+const RadialMenu = nextDynamic(
   () =>
     import("@/components/ui/radial-menu").then((mod) => ({
       default: mod.RadialMenu,
@@ -83,11 +86,17 @@ const jetbrains = JetBrains_Mono({
 });
 
 import { useScroll, useTransform } from "framer-motion";
-import TextReveal from "@/components/TextReveal";
+const TextReveal = nextDynamic(() => import("@/components/TextReveal"), {
+  ssr: false,
+  loading: () => <div className="opacity-0" />,
+});
 import PageTransition from "@/components/page-transition";
 import ScrollVelocity from "@/components/ScrollVelocity";
 import TechMarquee from "@/components/TechMarquee";
-import DotGrid from "@/components/DotGrid";
+const DotGrid = nextDynamic(() => import("@/components/DotGrid"), {
+  ssr: false,
+  loading: () => <div className="fixed w-[100vw] h-[100vh] z-[45]" />,
+});
 import { ArrowUpRight, UserPlus } from "lucide-react";
 import GlassSurface from "@/components/ui/glass-surface";
 import BlobTextReveal from "@/components/BlobTextReveal";

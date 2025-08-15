@@ -6,12 +6,21 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { gsap } from "gsap";
-import { InertiaPlugin } from "gsap/InertiaPlugin";
 
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(InertiaPlugin);
-}
+// Dynamic GSAP loading for SSR safety
+const loadGSAP = async () => {
+  if (typeof window === "undefined") return null;
+
+  const gsapModule = await import("gsap");
+  const inertiaModule = await import("gsap/InertiaPlugin");
+
+  gsapModule.default.registerPlugin(inertiaModule.InertiaPlugin);
+
+  return {
+    gsap: gsapModule.default,
+    InertiaPlugin: inertiaModule.InertiaPlugin,
+  };
+};
 
 const throttle = (func: (...args: any[]) => void, limit: number) => {
   let lastCall = 0;
@@ -77,6 +86,7 @@ const DotGrid: React.FC<DotGridProps> = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dotsRef = useRef<Dot[]>([]);
   const [mounted, setMounted] = useState(false);
+  const [gsapLoaded, setGsapLoaded] = useState<any>(null);
   const pointerRef = useRef({
     x: 0,
     y: 0,
@@ -87,6 +97,17 @@ const DotGrid: React.FC<DotGridProps> = ({
     lastX: 0,
     lastY: 0,
   });
+
+  // Load GSAP on mount
+  useEffect(() => {
+    const initGSAP = async () => {
+      const gsapModules = await loadGSAP();
+      if (gsapModules) {
+        setGsapLoaded(gsapModules.gsap);
+      }
+    };
+    initGSAP();
+  }, []);
 
   const baseRgb = useMemo(() => hexToRgb(baseColor), [baseColor]);
   const activeRgb = useMemo(() => hexToRgb(activeColor), [activeColor]);
@@ -210,7 +231,7 @@ const DotGrid: React.FC<DotGridProps> = ({
   }, [buildGrid, mounted]);
 
   useEffect(() => {
-    if (!mounted || typeof window === "undefined") return;
+    if (!mounted || typeof window === "undefined" || !gsapLoaded) return;
 
     const onMove = (e: MouseEvent) => {
       const now = performance.now();
@@ -242,13 +263,13 @@ const DotGrid: React.FC<DotGridProps> = ({
         const dist = Math.hypot(dot.cx - pr.x, dot.cy - pr.y);
         if (speed > speedTrigger && dist < proximity && !dot._inertiaApplied) {
           dot._inertiaApplied = true;
-          gsap.killTweensOf(dot);
+          gsapLoaded.killTweensOf(dot);
           const pushX = dot.cx - pr.x + vx * 0.005;
           const pushY = dot.cy - pr.y + vy * 0.005;
-          gsap.to(dot, {
+          gsapLoaded.to(dot, {
             inertia: { xOffset: pushX, yOffset: pushY, resistance },
             onComplete: () => {
-              gsap.to(dot, {
+              gsapLoaded.to(dot, {
                 xOffset: 0,
                 yOffset: 0,
                 duration: returnDuration,
@@ -269,14 +290,14 @@ const DotGrid: React.FC<DotGridProps> = ({
         const dist = Math.hypot(dot.cx - cx, dot.cy - cy);
         if (dist < shockRadius && !dot._inertiaApplied) {
           dot._inertiaApplied = true;
-          gsap.killTweensOf(dot);
+          gsapLoaded.killTweensOf(dot);
           const falloff = Math.max(0, 1 - dist / shockRadius);
           const pushX = (dot.cx - cx) * shockStrength * falloff;
           const pushY = (dot.cy - cy) * shockStrength * falloff;
-          gsap.to(dot, {
+          gsapLoaded.to(dot, {
             inertia: { xOffset: pushX, yOffset: pushY, resistance },
             onComplete: () => {
-              gsap.to(dot, {
+              gsapLoaded.to(dot, {
                 xOffset: 0,
                 yOffset: 0,
                 duration: returnDuration,
@@ -306,10 +327,11 @@ const DotGrid: React.FC<DotGridProps> = ({
     shockRadius,
     shockStrength,
     mounted,
+    gsapLoaded,
   ]);
 
-  // Don't render canvas until mounted
-  if (!mounted) {
+  // Don't render canvas until mounted and GSAP is loaded
+  if (!mounted || !gsapLoaded) {
     return (
       <section
         className={`p-4 flex items-center justify-center h-full w-full relative ${className}`}
