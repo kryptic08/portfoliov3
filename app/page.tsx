@@ -160,14 +160,28 @@ function getAcademicStatus() {
 }
 
 export default function Home() {
+  // Add SSR safety check
+  const [isClient, setIsClient] = useState(false);
+
   useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  useEffect(() => {
+    // Only initialize Lenis on client side
+    if (!isClient) return;
+
     const lenis = new Lenis();
     function raf(time: any) {
       lenis.raf(time);
       requestAnimationFrame(raf);
     }
     requestAnimationFrame(raf);
-  }, []);
+
+    return () => {
+      lenis.destroy();
+    };
+  }, [isClient]);
 
   const { theme } = useTheme();
   const { play } = useSound();
@@ -190,7 +204,7 @@ export default function Home() {
   // Handle window resize to determine if desktop
   useEffect(() => {
     // Only run on client side
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !isClient) return;
 
     const handleResize = () => {
       setIsDesktop(window.innerWidth >= 768);
@@ -201,11 +215,12 @@ export default function Home() {
 
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
-  }, []);
+  }, [isClient]);
 
   // Handle navbar scroll animation
   useEffect(() => {
-    if (typeof window === "undefined" || !isIntroAnimationFinished) return;
+    if (typeof window === "undefined" || !isIntroAnimationFinished || !isClient)
+      return;
 
     let timeoutId: NodeJS.Timeout;
     let lastY = 0; // Use local variable instead of state
@@ -244,7 +259,7 @@ export default function Home() {
       window.removeEventListener("scroll", handleScroll);
       if (timeoutId) clearTimeout(timeoutId);
     };
-  }, [isIntroAnimationFinished]); // Only depend on intro animation state
+  }, [isIntroAnimationFinished, isClient]); // Add isClient dependency
 
   useEffect(() => {
     setLottieTheme(theme === "dark" ? "dark" : "light");
@@ -276,7 +291,7 @@ export default function Home() {
   // ESC key listener for desktop radial menu only
   useEffect(() => {
     // Only run on client side
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !isClient) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isDesktop && isIntroAnimationFinished) {
@@ -295,6 +310,7 @@ export default function Home() {
     isDesktop,
     setNavigationSource,
     setShouldTriggerTransition,
+    isClient, // Add isClient dependency
   ]);
 
   const handleMenuToggle = () => {

@@ -28,13 +28,15 @@ const nextConfig = {
   assetPrefix: '',
   // Allow importing .glb files
   pageExtensions: ['tsx', 'ts', 'jsx', 'js', 'glb'],
+  // Move skipTrailingSlashRedirect to root level (out of experimental)
+  skipTrailingSlashRedirect: true,
+  
   experimental: {
     // Enable optimizations for faster loading
     optimizeCss: true,
     scrollRestoration: true,
     optimizePackageImports: ['framer-motion', '@react-three/drei'],
     serverComponentsExternalPackages: ['@google/generative-ai'],
-    skipTrailingSlashRedirect: true,
   },
   
   webpack(config, { isServer }) {

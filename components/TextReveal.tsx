@@ -8,10 +8,10 @@ const loadGSAP = async () => {
   const gsapModule = await import("gsap");
   const scrollTriggerModule = await import("gsap/ScrollTrigger");
 
-  gsapModule.gsap.registerPlugin(scrollTriggerModule.ScrollTrigger);
+  gsapModule.default.registerPlugin(scrollTriggerModule.ScrollTrigger);
 
   return {
-    gsap: gsapModule.gsap,
+    gsap: gsapModule.default,
     ScrollTrigger: scrollTriggerModule.ScrollTrigger,
   };
 };
