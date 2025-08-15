@@ -11,9 +11,6 @@ import { ChatProvider } from "@/context/ChatProvider";
 import { LottieProvider } from "@/context/LottieProvider";
 import { NavigationProvider } from "@/context/NavigationProvider";
 
-// Enable edge runtime for Cloudflare Pages compatibility
-export const runtime = "edge";
-
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
   variable: "--font-geist-sans",

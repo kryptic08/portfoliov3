@@ -1,4 +1,8 @@
 "use client";
+
+// Force Node.js runtime for homepage to avoid Cloudflare Edge Runtime issues
+export const runtime = "nodejs";
+
 import { useState, useEffect, useRef } from "react";
 import { useTheme } from "@/context/ThemeProvider";
 import { useLottie } from "@/context/LottieProvider";
