@@ -564,8 +564,10 @@ export default function CertificateDetailPage() {
                                             className="absolute inset-0 w-full h-full object-contain hover:opacity-90 transition-opacity z-10"
                                             onClick={(e) => {
                                               e.stopPropagation();
-                                              const imageUrl = Array.isArray(certificate.image) 
-                                                ? certificate.image[0] 
+                                              const imageUrl = Array.isArray(
+                                                certificate.image
+                                              )
+                                                ? certificate.image[0]
                                                 : certificate.image;
                                               openImageModal(imageUrl);
                                             }}

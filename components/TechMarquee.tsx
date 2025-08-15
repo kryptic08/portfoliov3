@@ -188,11 +188,11 @@ const TechMarquee = () => {
     >
       <div className="w-full text-center mb-4 md:mb-8">
         <h2
-          className={`text-xl md:text-2xl font-bold ${
+          className={`text-xl md:text-[95px] font-bold ${
             theme === "light" ? "text-purple-900" : "text-white"
-          } transition-colors duration-300`}
+          } transition-colors duration-300 font-inter-tight`}
         >
-          My Tech/Software I Use!
+          My Playground
         </h2>
       </div>
 

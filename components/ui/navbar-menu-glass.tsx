@@ -113,30 +113,32 @@ export const Menu = ({
   return (
     <GlassSurface
       width="auto"
-      height={80}
-      borderRadius={80}
-      opacity={0.93}
-      blur={12}
-      className="px-6 sm:px-6"
+      height="auto"
+      borderRadius={100}
+      borderWidth={0.0103}
+      opacity={90}
+      blueOffset={1}
+      redOffset={2}
+      greenOffset={3}
+      blur={10}
+      displace={0.06}
+      className="px-6 my-0.5 sm:my-1 sm:px-6"
     >
       <nav
         onMouseLeave={() => setActive(null)}
-        className="flex items-center p-4 justify-between w-full"
+        className="flex items-left p-1 sm:p-4 gap-1 sm:gap-12 w-full justify-between"
       >
-        <Link
-          href="/"
-          className="flex-shrink-0 flex items-center space-x-2 sm:space-x-3"
-        >
+        <Link href="/" className="flex items-center space-x-2 sm:space-x-10">
           <div
-            className={`relative flex items-center justify-center w-[28px] h-[28px] sm:w-[32px] sm:h-[32px] p-1.5 sm:p-2 bg-transparent rounded-md border ${
+            className={`relative flex items-center justify-center w-[45px] h-[45px] sm:w-[50px] sm:h-[50px] p-2 sm:p-3 bg-transparent rounded-full border ${
               theme === "light" ? "border-gray-400/50" : "border-white/50"
             } transition-colors duration-300`}
           >
             <Image
               src="/kirby-icon-logo.svg"
               alt="Kirby Logo"
-              width={22}
-              height={22}
+              width={50}
+              height={50}
               className={`w-full h-full ${
                 theme === "light" ? "brightness-0" : "brightness-0 invert"
               } transition-colors duration-300`}

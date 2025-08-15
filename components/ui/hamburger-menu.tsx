@@ -20,15 +20,13 @@ export const HamburgerMenu = ({ onToggle }: HamburgerMenuProps) => {
   return (
     <motion.button
       onClick={toggleMenu}
-      className={`relative z-[200] p-2 rounded-lg transition-colors duration-300 ${
-        theme === "light"
-          ? "text-gray-700 hover:bg-gray-100"
-          : "text-gray-200 hover:bg-gray-800"
+      className={`relative z-[200] p-2 rounded-full border border-gray-600/20 dark:border-gray-300 transition-colors duration-300 ${
+        theme === "light" ? "text-gray-700 " : "text-gray-200 "
       }`}
       whileTap={{ scale: 0.95 }}
       aria-label="Toggle menu"
     >
-      <Menu size={20} />
+      <Menu size={30} />
     </motion.button>
   );
 };

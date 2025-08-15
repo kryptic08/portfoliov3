@@ -5,6 +5,7 @@ import ReactMarkdown from "react-markdown";
 import { useEffect, useState } from "react";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
+import { ThemeToggle } from "../ui/theme-toggle";
 
 interface ChatBotUIProps {
   messages: Array<{
@@ -624,6 +625,7 @@ export function ChatBotUI({
                   </div>
                 </div>
               </div>
+              <ThemeToggle />
               <div className="flex space-x-2">
                 <button
                   onClick={onClose}

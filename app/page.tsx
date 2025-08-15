@@ -103,6 +103,8 @@ import BlobTextReveal from "@/components/BlobTextReveal";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import ChatBot from "@/components/Chatbot/ChatBot";
 import Lenis from "lenis";
+import TextScroll from "@/components/TextScroll";
+import WeatherCompact from "@/components/ui/WeatherCompact";
 
 function ParallaxFallingVideo() {
   // Read page scroll progress [0..1]
@@ -348,10 +350,10 @@ export default function Home() {
           }}
           transition={{
             duration: 0.3,
-            ease: [0.25, 0.46, 0.45, 0.94], // easeOutQuart for smooth animation
+            ease: [0.25, 0.26, 0.45, 0.94], // easeOutQuart for smooth animation
           }}
         >
-          <div className="pointer-events-auto">
+          <div className="pointer-events-auto absolute left-10 bottom-1/16 transform -translate-y-1/2">
             <NavbarMenuGlass onMenuToggle={handleMenuToggle} />
           </div>
         </motion.div>
@@ -365,6 +367,9 @@ export default function Home() {
           />
 
           <AnimatePresence>
+            <div className="pointer-events-auto fixed z-[999]">
+              <ChatBot position="right" />
+            </div>
             {isIntroAnimationFinished && (
               <motion.div
                 initial={{ opacity: 0 }}
@@ -450,6 +455,7 @@ export default function Home() {
 
                   {/* "PORTFOLIO" text positioned on top left */}
                   <div className="absolute top-5 left-0 z-[100] p-4 sm:p-8 lg:p-10">
+                    <WeatherCompact city="Bicol" />
                     <TextReveal
                       key={`portfolio-${pathname}`}
                       delay={0.3}
@@ -469,7 +475,7 @@ export default function Home() {
                             <span className="">CS {getAcademicStatus()}</span>
                           </span>
                           {"  "}
-                          Falling to the
+                          Falling into the
                           <span className="font-inter-tight font-extrabold italic">
                             {" "}
                             AI World
@@ -520,7 +526,7 @@ export default function Home() {
                 {/* Fixed scroll indicator (right-center) */}
 
                 {/* About wrapper elevated above hero */}
-                <div className="relative top-[25vh] bg-gray-950 z-[90]">
+                <div className="relative top-[25vh] bg-gray-100 dark:bg-gray-950 z-[90]">
                   <section
                     id="about"
                     className={`w-full ${
@@ -597,32 +603,74 @@ export default function Home() {
                       theme === "light" ? "bg-gray-100" : "bg-gray-950"
                     } transition-colors duration-300`}
                   >
-                    <div className="gap-2 flex flex-col left-1/2 p-[2vw] -translate-x-1/2 pt-[10vh] xs:pt-[2vh] h-[90vh] xs:h-[90vh] w-[95vw] z-[150] relative ">
-                      <h1 className="font-inter-tight text-gray-900 dark:text-white font-semibold uppercase text-center text-[30px] xs:text-[30px]">
-                        Technologies I Use
-                      </h1>
+                    <h1 className="font-inter-tight text-gray-900 dark:text-white font-semibold uppercase text-center text-[20px] xs:text-[30px]">
+                      Technologies I Use in creating this portfolio
+                    </h1>
+                    <div className="flex md:flex-row flex-col scale-75 md:scale-[90%] left-1/2 -translate-x-1/2 h-[90vh] xs:h-[90vh] w-[95vw] z-[150] relative ">
                       <BlobTextReveal
-                        text="Next.js Tailwind Framer Motion GSAP Supabase"
-                        className="font-inter-tight text-gray-900 dark:text-white flex-wrap font-bold uppercase flex items-center justify-center xs:left-1/2"
+                        text="<Next.js/> <Tailwind/> <Framer Motion/> <GSAP/> <Supabase/> <Lenis/> <Lucide/>"
+                        className="flex font-inter-tight text-gray-900 max-w-full md:max-w-[75%] dark:text-white font-bold uppercase justify-items-start xs:left-1/2"
                         skeletonColor="hsl(200 20% 30%)"
-                        paddingX={3}
+                        paddingX={60}
                         paddingY={1}
-                        fontSize="60px"
+                        fontSize="70px"
                         revealSpeed={5} // Faster reveal
                         cascadeDelay={0.2} // 200ms delay between each word
                       />
                       <BlobTextReveal
                         text="After Effects Blender Illustrator Photoshop"
-                        className="font-inter-tight text-gray-900 dark:text-white font-semibold flex items-center justify-center xs:left-1/2"
+                        className="font-inter-tight text-gray-900 max-w-full md:max-w-[90%] dark:text-white font-semibold ml-2 items-center justify-center xs:left-1/2"
                         skeletonColor="hsl(200 20% 30%)"
-                        paddingX={3}
+                        paddingX={15}
                         paddingY={1}
-                        fontSize="25px"
+                        fontSize="45px"
                         revealSpeed={5} // Faster reveal
                         cascadeDelay={0.2} // 200ms delay between each word
                       />
                     </div>
+                    <div className="my-[20vh] sm:my-[20vh] md:my-[20vh]"></div>
+                    <ScrollReveal variant="slideUp">
+                      <TechMarquee />
+                    </ScrollReveal>
                   </section>
+
+                  <section
+                    className={`w-full ${
+                      theme === "light" ? "bg-gray-100" : "bg-gray-950"
+                    } transition-colors duration-300`}
+                  >
+                    <div className="flex flex-row xs:flex-col xs:scale-[0.75] max-w-full font-inter-tight font-semibold uppercase my-2 ">
+                      <TextScroll
+                        enableBlur={true}
+                        baseOpacity={0.15}
+                        baseRotation={-3}
+                        textClassName="sticky text-red-900 dark:text-red-900 text-center text-[85px] mx-[5vw] sm:mx-[5vw] sm:text-[140px] text-justify max-w-full "
+                      >
+                        "AI will replace you"
+                      </TextScroll>
+                      <TextScroll
+                        enableBlur={true}
+                        baseOpacity={0.15}
+                        baseRotation={2}
+                        blurStrength={30}
+                        textClassName="text-gray-900 dark:text-white text-right text-[85px] mx-[-5vw] sm:mx-[-5vw] sm:text-[140px] text-center max-w-full "
+                      >
+                        Why fall against your will,
+                      </TextScroll>
+                    </div>
+                    <div className="flex flex-row max-w-full xs:scale-[0.75] justify-items-center gap-4 font-inter-tight font-semibold justify-center uppercase my-2 mx-4 ">
+                      <TextScroll
+                        enableBlur={true}
+                        baseOpacity={0.15}
+                        baseRotation={2}
+                        blurStrength={30}
+                        textClassName="text-purple-900 dark:text-purple text-center text-[85px] mx-[-8px] sm:text-[140px] text-center justify-center max-w-full "
+                      >
+                        when you can rise above it?
+                      </TextScroll>
+                    </div>
+                  </section>
+
                   <div className="w-[100%] mx-auto h-[100vh] bg-gray-100 dark:bg-gray-950">
                     <ScrollReveal variant="slideUp">
                       <div className="w-full text-center">
@@ -658,9 +706,6 @@ export default function Home() {
                 </div>
               </motion.div>
             )}
-            <div className="pointer-events-auto fixed z-[999]">
-              <ChatBot position="right" />
-            </div>
           </AnimatePresence>
 
           {/* Single Radial Menu instance - shows for both mobile and desktop */}
