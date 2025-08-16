@@ -105,6 +105,8 @@ import ChatBot from "@/components/Chatbot/ChatBot";
 import Lenis from "lenis";
 import TextScroll from "@/components/TextScroll";
 import WeatherCompact from "@/components/ui/WeatherCompact";
+import TurbulentImage from "@/components/TurbulentImage";
+import Link from "next/link";
 
 function ParallaxFallingVideo() {
   // Read page scroll progress [0..1]
@@ -121,7 +123,7 @@ function ParallaxFallingVideo() {
 
   return (
     <motion.video
-      className="w-[196vw] sm:w-[96vw] md:w-[84vw] lg:w-[960px] max-w-[960px] max-h-[78vh] sm:max-h-[76vh] object-contain rounded-xl"
+      className="w-[196vw] sm:w-[96vw] md:w-[125vw] lg:w-[960px] max-w-[960px] max-h-[78vh] sm:max-h-[76vh] object-contain rounded-xl"
       autoPlay
       loop
       muted
@@ -360,7 +362,7 @@ export default function Home() {
       )}
 
       <PageTransition>
-        <main className="min-h-screen w-full bg-gray-50 dark:bg-gray-950 transition-colors duration-300 relative">
+        <main className="min-h-screen w-full bg-gray-100 dark:bg-gray-950 transition-colors duration-300 relative">
           <IntroAnimation
             onComplete={handleIntroComplete}
             onSeventyFivePercent={handleIntroSeventyFive}
@@ -439,7 +441,7 @@ export default function Home() {
                         });
                       }
                     }}
-                    className="absolute bottom-[60vh] left-1/2 -translate-x-1/2 z-[100] border border-white/20 rounded-[30px] p-4 w-max bg-purple-500/20 contrast-125 backdrop-blur-sm hover:brightness-125 transition-colors"
+                    className="absolute bottom-[70vh] left-1/2 -translate-x-1/2 z-[100] md:bottom-[70vh] border border-white/20 rounded-[30px] p-4 w-max bg-purple-500/20 contrast-125 backdrop-blur-sm hover:brightness-125 transition-colors"
                   >
                     <TextReveal delay={0.3} duration={1.0}>
                       <h1 className="font-inter-tight font-semibold text-center text-sm sm:text-base lg:text-lg text-white drop-shadow-lg flex items-center">
@@ -449,13 +451,39 @@ export default function Home() {
                     </TextReveal>
                   </button>
 
-                  <div className="absolute bottom-[90vh] right-2 -translate-x-1/2 z-[900]">
+                  <div className="font-inter-tight text-gray-100 dark:text-gray-100 font-semibold xs:invisible lg:visible absolute flex lg:flex-grow max-w-[70%] gap-4 top-10 right-0 --translate -translate-x-[15vw] z-[100] p-4 sm:p-8 lg:p-10">
+                    <h1 className="italic ">
+                      <span role="img" aria-label="Philippines Flag">
+                        🇵🇭
+                      </span>{" "}
+                      Based
+                    </h1>
+                    <Link
+                      className=" underline-offset-1 hover:underline  "
+                      href={"#about"}
+                    >
+                      About
+                    </Link>
+                    <Link
+                      className=" underline-offset-1 hover:underline  "
+                      href={"#tech-stack"}
+                    >
+                      Tech Stack
+                    </Link>
+                    <div className="bg-gray-900 rounded-full border border-gray-100 border-opacity-20 px-4 py-2">
+                      <Link className="italic" href={"#contact"}>
+                        Contact Me{" "}
+                        <ArrowUpRight className="inline-block w-4 h-4 ml-2 text-white" />
+                      </Link>
+                    </div>
+                  </div>
+
+                  <div className="absolute bottom-[90vh] flex flex-col right-2 -translate-x-1/2 z-[900]">
                     <ThemeToggle />
                   </div>
 
                   {/* "PORTFOLIO" text positioned on top left */}
                   <div className="absolute top-5 left-0 z-[100] p-4 sm:p-8 lg:p-10">
-                    <WeatherCompact city="Bicol" />
                     <TextReveal
                       key={`portfolio-${pathname}`}
                       delay={0.3}
@@ -502,25 +530,45 @@ export default function Home() {
                         more text
                       </p>
                     </TextReveal>
+                    <div className="mt-4">
+                      <WeatherCompact city="Bicol" />
+                    </div>
                   </div>
                 </div>
 
                 {/* Transition cloud image between hero and about sections */}
-                <div className="absolute lg:top-[49vh] xs:top-[53vh] left-0 w-full h-[95vh] z-[150] pointer-events-none">
-                  <img
-                    className="w-full h-full object-cover"
-                    src="/Sky/Transi.png"
-                    alt="transition cloud"
-                  />
+
+                <div className="absolute lg:top-[49vh] scale-125 xs:top-[45vh] left-0 w-full h-[95vh] z-[150] pointer-events-none">
+                  <TurbulentImage
+                    className="w-full h-full relative"
+                    baseFrequency={0.02}
+                    numOctaves={5}
+                    scale={10}
+                    animationSpeed={0.25}
+                  >
+                    <img
+                      className="w-full h-full object-cover"
+                      src="/Sky/Transi.png"
+                      alt="transition cloud"
+                    />
+                  </TurbulentImage>
                 </div>
 
-                {/* Transition cloud image between hero and about sections */}
-                <div className="absolute xs:bottom-[145vh] lg:bottom-[100vh] bottom-[-100vh] left-0 w-full h-[100vh] z-[150] pointer-events-none">
-                  <img
-                    className="w-full h-full object-cover"
-                    src="/Sky/Transi.png"
-                    alt="transition cloud"
-                  />
+                {/* Transition cloud footer*/}
+                <div className="absolute xs:bottom-[185vh] lg:bottom-[100vh] scale-125 bottom-[-100vh] left-0 w-full h-[100vh] z-[150] pointer-events-none">
+                  <TurbulentImage
+                    className="w-full h-full relative"
+                    baseFrequency={0.02}
+                    numOctaves={5}
+                    scale={10}
+                    animationSpeed={0.25}
+                  >
+                    <img
+                      className="w-full h-full object-cover"
+                      src="/Sky/Transi.png"
+                      alt="transition cloud"
+                    />
+                  </TurbulentImage>
                 </div>
 
                 {/* Fixed scroll indicator (right-center) */}
@@ -528,7 +576,6 @@ export default function Home() {
                 {/* About wrapper elevated above hero */}
                 <div className="relative top-[25vh] bg-gray-100 dark:bg-gray-950 z-[90]">
                   <section
-                    id="about"
                     className={`w-full ${
                       theme === "light" ? "bg-gray-100" : "bg-gray-950"
                     } transition-colors duration-300`}
@@ -540,7 +587,10 @@ export default function Home() {
                         className="pb-1 font-inter-tight custom-scroll-text"
                       />
                     </div>
-                    <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 py-16 md:py-24 relative z-90">
+                    <div
+                      id="about"
+                      className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 py-16 md:py-24 relative z-90"
+                    >
                       <ScrollReveal variant="slideUp" duration={0.4}>
                         <div className="w-full text-center mb-10 md:mb-14 pt-4 md:pt-10">
                           <div
@@ -572,7 +622,6 @@ export default function Home() {
                           </ScrollReveal>
                         </div>
                       </ScrollReveal>
-
                       <div className="max-w-full mx-auto px-2 sm:px-6 md:px-10">
                         <ScrollReveal variant="slideUp" delay={0.2}>
                           <DecryptedText
@@ -598,7 +647,7 @@ export default function Home() {
                   </section>
 
                   <section
-                    id="skills-section"
+                    id="tech-stack"
                     className={`w-full ${
                       theme === "light" ? "bg-gray-100" : "bg-gray-950"
                     } transition-colors duration-300`}
@@ -683,7 +732,7 @@ export default function Home() {
                         </h1>
                         <div
                           id="skills"
-                          className="lg:scale-100 xs:scale-75 flex flex-row translate-y-[50vh] xs:translate-y-[-40vh] relative h-[100vh] w-full"
+                          className="lg:scale-100 xs:scale-75 flex flex-grow translate-y-[50vh] xs:translate-y-[-40vh] relative h-[100vh] w-full"
                         >
                           <SkillsCards />
                         </div>

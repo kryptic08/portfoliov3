@@ -10,24 +10,25 @@ import {
   Thermometer,
   Loader2,
   AlertCircle,
+  Wind,
 } from "lucide-react";
-
-// Lightweight local types
-type ForecastItem = {
-  day: string;
-  temperature: string;
-  description?: string;
-};
-
-type GoWeatherResponse = {
-  temperature?: string;
-  description?: string;
-  forecast?: ForecastItem[];
-};
-
 import GlassSurface from "./glass-surface";
 import { useTheme } from "@/context/ThemeProvider";
 import { motion, AnimatePresence } from "framer-motion";
+
+// Types match the new API route response
+type ForecastItem = {
+  day: string;
+  temperature: string;
+  wind: string;
+};
+
+type WeatherData = {
+  temperature: string;
+  wind: string;
+  description: string;
+  forecast: ForecastItem[];
+};
 
 interface WeatherCompactProps {
   city: string;
@@ -35,29 +36,24 @@ interface WeatherCompactProps {
 
 const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
   const { theme } = useTheme();
-  const [weather, setWeather] = useState<GoWeatherResponse | null>(null);
+  const [weather, setWeather] = useState<WeatherData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
-
     const fetchWeather = async () => {
       try {
         setLoading(true);
         setError(null);
-
-        const response = await fetch(`http://goweather.xyz/weather/${city}`);
+        const response = await fetch(`/api/weather/${city}`);
         if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
+          const errorData = await response
+            .json()
+            .catch(() => ({ error: `HTTP error! status: ${response.status}` }));
+          throw new Error(errorData.error);
         }
-        const data: GoWeatherResponse = await response.json();
-        if (
-          !data.temperature &&
-          (!data.forecast || data.forecast.length === 0)
-        ) {
-          throw new Error(`Weather data for "${city}" is not available.`);
-        }
+        const data: WeatherData = await response.json();
         if (mounted) setWeather(data);
       } catch (err: any) {
         console.error("Failed to fetch weather:", err);
@@ -69,113 +65,125 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
         if (mounted) setLoading(false);
       }
     };
-
     fetchWeather();
-
     return () => {
       mounted = false;
     };
   }, [city]);
 
-  const getWeatherIcon = (description = "") => {
+  const getWeatherIcon = (description = "", size = "h-8 w-8") => {
     const desc = description.toLowerCase();
     if (desc.includes("rain") || desc.includes("shower"))
-      return <CloudRain className="h-3 w-3 text-blue-400" />;
+      return <CloudRain className={`${size} text-blue-400`} />;
     if (desc.includes("snow"))
-      return <CloudSnow className="h-3 w-3 text-blue-200" />;
-    if (desc.includes("cloud"))
-      return <Cloud className="h-3 w-3 text-gray-400" />;
-    return <Sun className="h-3 w-3 text-yellow-400" />;
+      return <CloudSnow className={`${size} text-blue-200`} />;
+    if (desc.includes("cloud") || desc.includes("partly cloudy"))
+      return <Cloud className={`${size} text-gray-400`} />;
+    return <Sun className={`${size} text-yellow-400`} />;
   };
 
   const getTemperature = (tempString?: string) => {
-    if (!tempString) return "N/A";
-    return tempString.trim() !== "" ? tempString : "N/A";
+    if (!tempString?.trim()) return "N/A";
+    return tempString;
   };
 
-  // Theme helpers
   const textPrimary = theme === "light" ? "text-gray-800" : "text-white";
-  const textMuted = theme === "light" ? "text-gray-600" : "text-gray-300";
-  const subtleBg = theme === "light" ? "bg-white/6" : "bg-black/20";
+  const textMuted = theme === "light" ? "text-gray-600" : "text-gray-400";
+  const subtleBg = theme === "light" ? "bg-white/60" : "bg-black/20";
   const borderColor =
     theme === "light" ? "border-gray-200/40" : "border-gray-700/40";
 
   return (
     <AnimatePresence>
       <motion.div
-        initial={{ opacity: 0, y: 6 }}
+        initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 6 }}
-        transition={{ duration: 0.25 }}
-        className="w-full max-w-[360px] sm:max-w-[480px]"
+        exit={{ opacity: 0, y: 10 }}
+        transition={{ duration: 0.3 }}
+        className="w-full max-w-lg font-inter-tight font-semibold" // Longer, with new font
       >
         <GlassSurface
           width="full"
-          height="auto"
-          borderRadius={9999} // Long pill shape
-          borderWidth={0.045}
+          height="full"
+          borderRadius={40} // Pill shape
+          borderWidth={1}
           opacity={0.88}
-          blur={10}
-          backgroundOpacity={0.06}
-          className={`p-3 ${subtleBg} border ${borderColor} flex items-center justify-between gap-2 sm:gap-3`}
+          blur={12}
+          backgroundOpacity={0.1}
+          blueOffset={1}
+          redOffset={1}
+          greenOffset={1}
+          className={`p-3 border ${borderColor} ${subtleBg} flex items-center justify-between gap-4`}
         >
-          {/* Left: main icon, city, and current temp */}
-          <div className="flex flex-row items-center gap-2">
-            {loading ? (
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ repeat: Infinity, duration: 1.6, ease: "linear" }}
-              >
-                <Loader2 className="h-3 w-3 text-indigo-400" />
-              </motion.div>
-            ) : error ? (
-              <AlertCircle className="h-3 w-3 text-red-400" />
-            ) : (
-              getWeatherIcon(weather?.description || "")
-            )}
-            <div className="flex flex-row items-left gap-1 min-w-0">
-              <MapPin className={`h-3 w-3 ${textMuted}`} />
-              <div className="flex-1 min-w-0">
-                <div
-                  className={`text-base font-semibold truncate ${textPrimary}`}
+          {/* Main weather info */}
+          <div className="flex flex-grow items-center gap-1">
+            <div className="flex-shrink-0">
+              {loading ? (
+                <motion.div
+                  animate={{ rotate: 360 }}
+                  transition={{
+                    repeat: Infinity,
+                    duration: 1.5,
+                    ease: "linear",
+                  }}
                 >
-                  {city}
-                </div>
-                <div className="flex flex-end items-right gap-1">
-                  <Thermometer className={`h-3 w-3 ${textMuted}`} />
-                  <div className={`text-lg font-extrabold ${textPrimary}`}>
-                    {getTemperature(weather?.temperature)}
-                  </div>
-                  <div
-                    className={`text-xs flex-col truncate hidden sm:block ${textMuted}`}
-                  >
-                    {weather?.description || "-"}
-                  </div>
-                </div>
-              </div>
+                  <Loader2 className={`h-7 w-7 ${textMuted}`} />
+                </motion.div>
+              ) : error ? (
+                <AlertCircle className="h-7 w-7 text-red-400" />
+              ) : (
+                getWeatherIcon(weather?.description, "h-7 w-7")
+              )}
             </div>
+            <MapPin className={`h-5 w-5 ${textMuted}`} />
+            <div className={`text-xl ${textPrimary}`}>{city}</div>
+            <div className="flex-end " />
+            {!loading && !error && (
+              <div className="flex items-center gap-3 text-right flex-shrink-0">
+                <span className={`text-xl font-bold ${textPrimary}`}>
+                  {getTemperature(weather?.temperature)}
+                </span>
+                <span
+                  className={`text-[10px] font-light flex flex-wrap max-w-full text-wrap gap-2 ${textMuted} truncate`}
+                >
+                  {weather?.description}
+                </span>
+              </div>
+            )}
           </div>
 
-          {/* Right: forecast in a vertical column (hidden on mobile) */}
-          {!loading && !error && weather?.forecast?.length && (
-            <div className="hidden sm:flex flex-col items-end gap-1">
-              {weather.forecast.slice(0, 2).map((f, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.06 }}
-                  className="flex items-center gap-1"
-                >
-                  <div className={`text-xs ${textMuted}`}>D{f.day}</div>
-                  <div className={`text-xs font-semibold ${textPrimary}`}>
-                    {getTemperature(f.temperature)}
-                  </div>
-                  {getWeatherIcon(f.description || "")}
-                </motion.div>
-              ))}
-            </div>
-          )}
+          {/* Separator and Forecast */}
+          {!loading &&
+            !error &&
+            weather?.forecast &&
+            weather.forecast.length > 0 && (
+              <>
+                <div className="h-10 border-l pl-2 border-white/20"></div>
+                <div className="hidden sm:flex justify-start text-left flex-col gap-2">
+                  {weather.forecast.slice(0, 2).map((f, i) => (
+                    <motion.div
+                      key={i}
+                      initial={{ opacity: 0, x: 10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.2 + i * 0.1 }}
+                      className="flex items-center justify-end gap-1"
+                    >
+                      <span
+                        className={`text-xs text-left font-medium ${textMuted}`}
+                      >
+                        Day {f.day}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <Thermometer className={`h-3 w-3 ${textMuted}`} />
+                        <span className={`text-xs ${textPrimary}`}>
+                          {getTemperature(f.temperature)}
+                        </span>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              </>
+            )}
         </GlassSurface>
       </motion.div>
     </AnimatePresence>
