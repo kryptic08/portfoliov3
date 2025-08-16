@@ -8,9 +8,12 @@ import {
   Sparkle,
   Sparkles,
   Briefcase,
+  ArrowUpIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useTheme } from "@/context/ThemeProvider";
+import ScrollReveal from "./ScrollReveal";
+import { TextShimmer } from "./ui/TextShimmer";
 
 export default function Footer() {
   const { theme } = useTheme();
@@ -64,7 +67,6 @@ export default function Footer() {
 
   return (
     <footer
-      id="contact"
       className={`relative overflow-hidden w-full ${
         theme === "light" ? "bg-gray-100" : "bg-gray-950"
       } ${
@@ -93,7 +95,29 @@ export default function Footer() {
               : "border-gray-800/30 bg-gray-900/25"
           } border backdrop-blur-sm  bg-clip-padding shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_30px_rgba(0,0,0,0.12)] transition-colors duration-300 z-10`}
         >
+          <div id="contact" className="flex flex-row justify-end gap-2">
+            <div className="flex flex-col items-end gap-2">
+              <TextShimmer
+                className="font-inter-tight font-medium "
+                duration={3}
+              >
+                As we try to reach for the greater heights, gravity keeps us
+                grounded.
+              </TextShimmer>
+              <TextShimmer
+                className="font-inter-tight font-medium "
+                duration={3}
+              >
+                Let's defy gravity, fly me to the top!
+              </TextShimmer>
+            </div>
+            <Link className="my-2 bg-blue-700 rounded-full p-2" href={"/"}>
+              <ArrowUpIcon className="h-5 w-5" />
+            </Link>
+          </div>
+
           <div className="absolute inset-0 rounded-3xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 pointer-events-none" />
+
           <div className="relative z-10 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-6 md:gap-10">
             <div className="flex-1">
               <p

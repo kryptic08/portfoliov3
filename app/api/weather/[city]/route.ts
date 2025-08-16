@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server';
 
 export const runtime = 'edge';
 
+// In-memory cache for development environment
+const weatherCache = new Map<string, { data: any; timestamp: number }>();
+const CACHE_DURATION_MS = 10 * 60 * 1000; // 10 minutes
+
 export async function GET(
   request: Request,
   { params }: { params: { city: string } }
@@ -10,6 +14,17 @@ export async function GET(
   if (!city) {
     return NextResponse.json({ error: 'City is required' }, { status: 400 });
   }
+
+  // --- Caching logic for development ---
+  if (process.env.NODE_ENV === 'development') {
+    const cachedEntry = weatherCache.get(city);
+    if (cachedEntry && (Date.now() - cachedEntry.timestamp < CACHE_DURATION_MS)) {
+      console.log(`[Weather Cache] HIT for "${city}"`);
+      return NextResponse.json(cachedEntry.data);
+    }
+    console.log(`[Weather Cache] MISS for "${city}"`);
+  }
+  // --- End of caching logic ---
 
   try {
     // goweather.xyz does not support https, so we call it via http from the server.
@@ -34,6 +49,11 @@ export async function GET(
 
     if (!data.temperature && !data.wind && !data.description) {
         return NextResponse.json({ error: `Weather data for "${city}" is not available.` }, { status: 404 });
+    }
+
+    // If in development, store the new data in the cache
+    if (process.env.NODE_ENV === 'development') {
+      weatherCache.set(city, { data, timestamp: Date.now() });
     }
 
     return NextResponse.json(data);

@@ -3,46 +3,69 @@
 import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CanvasRevealEffect } from "@/components/ui/canvas-reveal-effect";
-import { Cpu, Layout, Film } from "lucide-react";
+import { Cpu, Layout, Film, BrainIcon } from "lucide-react";
 import { KirbyLoader } from "@/components/ui/kirby-loader";
 import { useTheme } from "@/context/ThemeProvider";
 
 export default function SkillsCards() {
+  const { theme } = useTheme();
   return (
-    <div className="py-12 flex flex-col lg:flex-row items-center justify-center w-full gap-6 mx-auto">
-      <SkillCard
-        title="Design"
-        description="UI/UX, Graphics & Visuals"
-        icon={<Layout className="h-10 w-10" />}
-        media="/overall-champs.png"
-        mediaType="image"
-        colors={[
-          [236, 72, 153],
-          [232, 121, 249],
-        ]}
-        size="md"
-      />
-      <SkillCard
-        title="Animation"
-        description="Motion & Interactive Elements"
-        icon={<Film className="h-10 w-10" />}
-        media="/glow-krylogo-anim.mp4"
-        mediaType="video"
-        colors={[[125, 211, 252]]}
-        size="md"
-      />
-      <SkillCard
-        title="Coding"
-        description="Frontend & Backend Development"
-        icon={<Cpu className="h-10 w-10" />}
-        media="/TIT.png"
-        mediaType="image"
-        colors={[
-          [167, 139, 250],
-          [96, 165, 250],
-        ]}
-        size="md"
-      />
+    <div className="relative w-full mt-20 md:mt-0">
+      {/* Card container with z-index to appear above the title */}
+      <div className="py-12 grid grid-cols-2 md:grid-cols-2 lg:grid-cols-2 items-center justify-center w-full  gap-6 mx-auto z-10 relative">
+        <SkillCard
+          title="Design"
+          description="UI/UX, Graphics & Visuals"
+          icon={<Layout className="h-8 w-8 md:h-10 md:w-10" />}
+          media="/overall-champs.png"
+          mediaType="image"
+          colors={[
+            [236, 72, 153],
+            [232, 121, 249],
+          ]}
+        />
+        <SkillCard
+          title="Animation"
+          description="Motion & Interactive Elements"
+          icon={<Film className="h-8 w-8 md:h-10 md:w-10" />}
+          media="/glow-krylogo-anim.mp4"
+          mediaType="video"
+          colors={[[125, 211, 252]]}
+        />
+        <SkillCard
+          title="Coding"
+          description="Frontend & Backend Development"
+          icon={<Cpu className="h-8 w-8 md:h-10 md:w-10" />}
+          media="/Web2.png"
+          mediaType="image"
+          colors={[
+            [167, 139, 250],
+            [96, 165, 250],
+          ]}
+        />
+        <SkillCard
+          title="AI?"
+          description="Me and AI are practically co-workers"
+          icon={<BrainIcon className="h-8 w-8 md:h-10 md:w-10" />}
+          media="/21.png"
+          mediaType="image"
+          colors={[
+            [167, 139, 250],
+            [96, 165, 250],
+          ]}
+        />
+      </div>
+      {/* Background title with low z-index */}
+      <h1
+        className={`font-inter-tight font-semibold uppercase 
+        text-center w-full
+        absolute bottom-0 left-1/2 -translate-x-1/2
+        text-[clamp(4rem,20vw,12rem)]
+        ${theme === "light" ? "text-gray-800/10" : "text-white/5"}
+        z-0`}
+      >
+        MY SKILLS
+      </h1>
     </div>
   );
 }
@@ -70,7 +93,6 @@ interface SkillCardProps {
   media: string;
   mediaType: "image" | "video";
   colors?: number[][];
-  size?: "sm" | "md" | "lg";
 }
 
 const SkillCard = ({
@@ -80,7 +102,6 @@ const SkillCard = ({
   media,
   mediaType = "image",
   colors = [[255, 255, 255]],
-  size = "md",
 }: SkillCardProps) => {
   const { theme } = useTheme();
   const [hovered, setHovered] = React.useState(false);
@@ -88,28 +109,6 @@ const SkillCard = ({
   const [isVisible, setIsVisible] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(true);
   const cardRef = React.useRef<HTMLDivElement>(null);
-
-  // Size-specific styles
-  const sizeStyles = {
-    sm: {
-      container: "max-w-[16rem] p-4 aspect-[3/4] sm:aspect-square",
-      icon: "h-8 w-8",
-      title: "text-lg",
-      description: "text-sm max-w-[12rem]",
-    },
-    md: {
-      container: "max-w-sm p-6 aspect-square",
-      icon: "h-10 w-10",
-      title: "text-2xl",
-      description: "text-base max-w-xs",
-    },
-    lg: {
-      container: "max-w-md p-8 aspect-square",
-      icon: "h-12 w-12",
-      title: "text-3xl",
-      description: "text-lg max-w-sm",
-    },
-  };
 
   // Use Intersection Observer to detect when the card is visible
   React.useEffect(() => {
@@ -184,8 +183,8 @@ const SkillCard = ({
             ? "border-gray-200/50 bg-gray-50/50"
             : "border-gray-800/50 bg-gray-900/50"
         }
-        group/skill-card flex flex-col items-center justify-center w-full
-        ${sizeStyles[size].container}
+        group/skill-card flex flex-grow items-center justify-center
+        w-full max-w-[95%] h-full max-h-[95%] md:max-w-sm p-4 md:p-6 aspect-[4/4] md:aspect-square
         relative rounded-3xl overflow-hidden backdrop-blur-md
         transition-all duration-500 hover:shadow-xl hover:scale-105
         shadow-md hover:shadow-gray-400/20
@@ -274,7 +273,7 @@ const SkillCard = ({
             group-hover/skill-card:-translate-y-3 group-hover/skill-card:opacity-0 
             transition duration-400 ease-out
             ${theme === "light" ? "text-purple-600" : "text-gray-200"}
-            ${sizeStyles[size].icon}
+            h-8 w-8 md:h-10 md:w-10
           `}
         >
           {icon}
@@ -282,7 +281,7 @@ const SkillCard = ({
         <h2
           className={`
             ${theme === "light" ? "text-purple-900" : "text-white"}
-            ${sizeStyles[size].title} mt-4 font-bold 
+            text-xl md:text-2xl mt-4 font-bold 
             group-hover/skill-card:-translate-y-2 group-hover/skill-card:opacity-0 
             transition duration-400 ease-out
           `}
@@ -292,7 +291,7 @@ const SkillCard = ({
         <p
           className={`
             ${theme === "light" ? "text-purple-700" : "text-gray-300"}
-            ${sizeStyles[size].description} mt-2 text-center
+            text-sm md:text-base max-w-full mt-2 text-center
             group-hover/skill-card:opacity-0 
             transition duration-400 ease-out
           `}

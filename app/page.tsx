@@ -97,7 +97,7 @@ const DotGrid = nextDynamic(() => import("@/components/DotGrid"), {
   ssr: false,
   loading: () => <div className="fixed w-[100vw] h-[100vh] z-[45]" />,
 });
-import { ArrowUpRight, UserPlus } from "lucide-react";
+import { ArrowUpRight, Stars, Sun, UserPlus } from "lucide-react";
 import GlassSurface from "@/components/ui/glass-surface";
 import BlobTextReveal from "@/components/BlobTextReveal";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -107,6 +107,9 @@ import TextScroll from "@/components/TextScroll";
 import WeatherCompact from "@/components/ui/WeatherCompact";
 import TurbulentImage from "@/components/TurbulentImage";
 import Link from "next/link";
+import { TextShimmer } from "@/components/ui/TextShimmer";
+import TopText from "@/components/ui/TopText";
+import DraggableStar from "@/components/ui/DraggableStar";
 
 function ParallaxFallingVideo() {
   // Read page scroll progress [0..1]
@@ -123,7 +126,7 @@ function ParallaxFallingVideo() {
 
   return (
     <motion.video
-      className="w-[196vw] sm:w-[96vw] md:w-[125vw] lg:w-[960px] max-w-[960px] max-h-[78vh] sm:max-h-[76vh] object-contain rounded-xl"
+      className="w-[220vw] sm:w-[120vw] md:w-[100vw] lg:w-[960px] max-w-[960px] max-h-[78vh] sm:max-h-[76vh] object-contain rounded-xl"
       autoPlay
       loop
       muted
@@ -441,42 +444,16 @@ export default function Home() {
                         });
                       }
                     }}
-                    className="absolute bottom-[70vh] left-1/2 -translate-x-1/2 z-[100] md:bottom-[70vh] border border-white/20 rounded-[30px] p-4 w-max bg-purple-500/20 contrast-125 backdrop-blur-sm hover:brightness-125 transition-colors"
+                    className="absolute bottom-[70vh] left-1/2 -translate-x-1/2 z-[100] md:bottom-[70vh] xs:bottom-[65vh]"
                   >
-                    <TextReveal delay={0.3} duration={1.0}>
-                      <h1 className="font-inter-tight font-semibold text-center text-sm sm:text-base lg:text-lg text-white drop-shadow-lg flex items-center">
-                        Make your world!
-                        <ArrowUpRight className="inline-block w-4 h-4 ml-2 text-white" />
-                      </h1>
-                    </TextReveal>
-                  </button>
-
-                  <div className="font-inter-tight text-gray-100 dark:text-gray-100 font-semibold xs:invisible lg:visible absolute flex lg:flex-grow max-w-[70%] gap-4 top-10 right-0 --translate -translate-x-[15vw] z-[100] p-4 sm:p-8 lg:p-10">
-                    <h1 className="italic ">
-                      <span role="img" aria-label="Philippines Flag">
-                        🇵🇭
-                      </span>{" "}
-                      Based
-                    </h1>
-                    <Link
-                      className=" underline-offset-1 hover:underline  "
-                      href={"#about"}
-                    >
-                      About
-                    </Link>
-                    <Link
-                      className=" underline-offset-1 hover:underline  "
-                      href={"#tech-stack"}
-                    >
-                      Tech Stack
-                    </Link>
-                    <div className="bg-gray-900 rounded-full border border-gray-100 border-opacity-20 px-4 py-2">
-                      <Link className="italic" href={"#contact"}>
-                        Contact Me{" "}
-                        <ArrowUpRight className="inline-block w-4 h-4 ml-2 text-white" />
-                      </Link>
+                    <div className="flex items-center">
+                      <DraggableStar
+                        size={40}
+                        maxDragDistance={10}
+                        tooltip="Help me reach the stars"
+                      />
                     </div>
-                  </div>
+                  </button>
 
                   <div className="absolute bottom-[90vh] flex flex-col right-2 -translate-x-1/2 z-[900]">
                     <ThemeToggle />
@@ -489,43 +466,36 @@ export default function Home() {
                       delay={0.3}
                       duration={1.0}
                     >
-                      <h1 className="font-inter-tight font-semibold text-left xs:text-center text-6xl sm:text-8xl lg:text-[80px] text-white drop-shadow-lg">
+                      <h1 className="font-inter-tight font-semibold text-center md:text-left text-[clamp(2.5rem,12vw,5rem)] text-white drop-shadow-lg">
                         PORTFOLIO
                       </h1>
-                      <p className="font-inter-tight font-semibold text-lg sm:text-md lg:text-2md text-white drop-shadow-lg xs:text-center xs:text-[40px] lg:text-[15px] lg:text-right">
-                        <span className="italic xs:text-[15px] lg:text-[20px]">
-                          V3, Redesigned.
-                        </span>{" "}
-                        <br className="hidden xs:block lg:hidden" />
-                        <span>
-                          <span>
-                            {" "}
-                            <span className="">CS {getAcademicStatus()}</span>
-                          </span>
-                          {"  "}
-                          Falling into the
+                      <p className="font-inter-tight font-semibold text-2xl lg:text-sm sm:text-base md:text-lg text-white drop-shadow-lg text-center sm:text-left">
+                        <span className="italic">V3, Redesigned.</span>
+                        <br className="hidden sm:block lg:hidden" />
+                        <span className="ml-2">
+                          CS {getAcademicStatus()}
                           <span className="font-inter-tight font-extrabold italic">
                             {" "}
-                            AI World
+                            - Falling into the AI World
                           </span>
                         </span>
                       </p>
                     </TextReveal>
                   </div>
-                  <div className="absolute bottom-[10vh] right-[10vw] z-[100] p-4 sm:p-8 lg:p-10">
+                  <div className="absolute bottom-[13vh] right-[5vw] z-[100] p-4 sm:p-8 lg:p-10">
                     <div className="pointer-events-auto">
                       <MusicControls />
                     </div>
                     <TextReveal
                       key={`kirby-${pathname}`}
                       threshold="top 100%"
-                      delay={0.3}
+                      delay={0.6}
                       duration={1.0}
                     >
-                      <h1 className="font-inter-tight font-semibold text-6xl sm:text-8xl lg:text-[80px] text-white drop-shadow-lg">
+                      <h1 className="font-inter-tight font-semibold text-[clamp(2.5rem,12vw,5rem)] text-white drop-shadow-lg">
                         KIRBY COPE
                       </h1>
-                      <p className="font-inter-tight font-semibold text-s sm:text-md lg:text-2md text-white drop-shadow-lg">
+                      <p className="font-inter-tight font-semibold text-sm sm:text-base md:text-lg text-white drop-shadow-lg">
                         Trying to not get replaced by AI — just press tab to add
                         more text
                       </p>
@@ -555,7 +525,7 @@ export default function Home() {
                 </div>
 
                 {/* Transition cloud footer*/}
-                <div className="absolute xs:bottom-[185vh] lg:bottom-[100vh] scale-125 bottom-[-100vh] left-0 w-full h-[100vh] z-[150] pointer-events-none">
+                <div className="absolute xs:bottom-[185vh] lg:bottom-[50vh] md:bottom-[85vh] scale-125 bottom-[-100vh] left-0 w-full h-[100vh] z-[150] pointer-events-none">
                   <TurbulentImage
                     className="w-full h-full relative"
                     baseFrequency={0.02}
@@ -602,7 +572,7 @@ export default function Home() {
                           />
                           <ScrollReveal variant="slideUp" delay={0.2}>
                             <h1
-                              className={`font-inter-tight lg:text-[105px] xs:text-[60px]  font-semibold uppercase ${
+                              className={`font-inter-tight text-[clamp(3rem,12vw,6.5rem)] font-semibold uppercase ${
                                 theme === "light"
                                   ? "text-gray-800"
                                   : "text-white"
@@ -616,7 +586,7 @@ export default function Home() {
                               <img
                                 src="/Sky/Sculpt.png"
                                 alt="Me as a sculpture"
-                                className="absolute w-[196vw] sm:w-[96vw] xs:w-[550px] xs:top-[-15vh] md:w-[84vw] lg:w-[1080px] lg:top-[-35vh] max-w-[1980px] max-h-[78vh] sm:max-h-[76vh] object-contain rounded-xl pointer-events-none "
+                                className="absolute w-[180vw] max-w-full top-[-10vh] sm:max-w-none sm:w-[120vw] sm:top-[-15vh] md:w-[100vw] md:top-[-20vh] lg:w-[1080px] lg:top-[-35vh] max-h-[78vh] sm:max-h-[76vh] object-contain rounded-xl pointer-events-none "
                               />
                             </div>
                           </ScrollReveal>
@@ -630,7 +600,7 @@ export default function Home() {
                             maxIterations={45}
                             sequential={true}
                             revealDirection="start"
-                            className="font-inter-tight text-gray-900 dark:text-white lg:text-[45px] xs:text-[30px] font-bold uppercase transition-colors duration-300"
+                            className="font-inter-tight text-gray-900 dark:text-white text-[clamp(1.5rem,5vw,2.8rem)] font-bold uppercase transition-colors duration-300"
                             encryptedClassName="text-gray-500"
                             parentClassName="text-justify mb-12 md:mb-20 max-w-[100vw] mx-auto sm:max-w-none"
                             textSize=""
@@ -643,6 +613,16 @@ export default function Home() {
                           </ScrollReveal>
                         </div>
                       </div>
+                      <div className="w-[100%] mx-auto min-h-screen bg-gray-100 dark:bg-gray-950 flex items-center justify-center">
+                        <ScrollReveal variant="slideUp">
+                          <div
+                            id="skills"
+                            className="lg:scale-100 flex flex-grow relative h-[100vh] w-full items-center justify-center"
+                          >
+                            <SkillsCards />
+                          </div>
+                        </ScrollReveal>
+                      </div>
                     </div>
                   </section>
 
@@ -652,10 +632,10 @@ export default function Home() {
                       theme === "light" ? "bg-gray-100" : "bg-gray-950"
                     } transition-colors duration-300`}
                   >
-                    <h1 className="font-inter-tight text-gray-900 dark:text-white font-semibold uppercase text-center text-[20px] xs:text-[30px]">
+                    <h1 className="font-inter-tight text-gray-900 dark:text-white font-semibold uppercase text-center text-lg sm:text-xl md:text-2xl">
                       Technologies I Use in creating this portfolio
                     </h1>
-                    <div className="flex md:flex-row flex-col scale-75 md:scale-[90%] left-1/2 -translate-x-1/2 h-[90vh] xs:h-[90vh] w-[95vw] z-[150] relative ">
+                    <div className="flex md:flex-row flex-col scale-75 md:scale-[90%] left-1/2 -translate-x-1/2 h-[60vh] sm:h-[70vh] md:h-[90vh] w-[95vw] z-[150] relative ">
                       <BlobTextReveal
                         text="<Next.js/> <Tailwind/> <Framer Motion/> <GSAP/> <Supabase/> <Lenis/> <Lucide/>"
                         className="flex font-inter-tight text-gray-900 max-w-full md:max-w-[75%] dark:text-white font-bold uppercase justify-items-start xs:left-1/2"
@@ -686,14 +666,14 @@ export default function Home() {
                   <section
                     className={`w-full ${
                       theme === "light" ? "bg-gray-100" : "bg-gray-950"
-                    } transition-colors duration-300`}
+                    } transition-colors duration-300 z-[250]`}
                   >
-                    <div className="flex flex-row xs:flex-col xs:scale-[0.75] max-w-full font-inter-tight font-semibold uppercase my-2 ">
+                    <div className="flex flex-row xs:flex-col xs:scale-[0.75] max-w-[full-30%] lg:max-h-[60%] font-inter-tight font-semibold uppercase my-2 ">
                       <TextScroll
                         enableBlur={true}
                         baseOpacity={0.15}
                         baseRotation={-3}
-                        textClassName="sticky text-red-900 dark:text-red-900 text-center text-[85px] mx-[5vw] sm:mx-[5vw] sm:text-[140px] text-justify max-w-full "
+                        textClassName="sticky text-red-900 dark:text-red-900 text-center text-[clamp(2.5rem,10vw,8.75rem)] text-justify max-w-full "
                       >
                         "AI will replace you"
                       </TextScroll>
@@ -702,7 +682,7 @@ export default function Home() {
                         baseOpacity={0.15}
                         baseRotation={2}
                         blurStrength={30}
-                        textClassName="text-gray-900 dark:text-white text-right text-[85px] mx-[-5vw] sm:mx-[-5vw] sm:text-[140px] text-center max-w-full "
+                        textClassName="text-gray-900 dark:text-white text-right text-[clamp(2.5rem,10vw,8.75rem)] text-center max-w-full "
                       >
                         Why fall against your will,
                       </TextScroll>
@@ -713,40 +693,12 @@ export default function Home() {
                         baseOpacity={0.15}
                         baseRotation={2}
                         blurStrength={30}
-                        textClassName="text-purple-900 dark:text-purple text-center text-[85px] mx-[-8px] sm:text-[140px] text-center justify-center max-w-full "
+                        textClassName="text-purple-900 dark:text-purple text-center text-[clamp(2.5rem,10vw,8.75rem)] text-center justify-center max-w-full "
                       >
                         when you can rise above it?
                       </TextScroll>
                     </div>
                   </section>
-
-                  <div className="w-[100%] mx-auto h-[100vh] bg-gray-100 dark:bg-gray-950">
-                    <ScrollReveal variant="slideUp">
-                      <div className="w-full text-center">
-                        <h1
-                          className={`font-inter-tight text-[300px] lg:text-[195px] xs:text-[75px] pt-[10vh] font-semibold uppercase ${
-                            theme === "light" ? "text-gray-800" : "text-white"
-                          } flex items-center justify-center gap-2 transition-colors duration-300 tracking-wide`}
-                        >
-                          MY SKILLS
-                        </h1>
-                        <div
-                          id="skills"
-                          className="lg:scale-100 xs:scale-75 flex flex-grow translate-y-[50vh] xs:translate-y-[-40vh] relative h-[100vh] w-full"
-                        >
-                          <SkillsCards />
-                        </div>
-                      </div>
-                    </ScrollReveal>
-                  </div>
-                </div>
-
-                <div className="absolute bottom-[9vh] left-[2vw] w-full h-[100vh] z-[150]">
-                  <ScrollReveal variant="slideUp">
-                    <h1 className="font-inter-tight font-semibold xs:text-[65px] lg:text-[120px] text-center translate-y-[-50vh] text-white drop-shadow-lg">
-                      Still Falling.... Contact me!
-                    </h1>
-                  </ScrollReveal>
                 </div>
 
                 {/* Footer moved to bottom with proper spacing */}
