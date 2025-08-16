@@ -1,9 +1,27 @@
 "use client";
 import React, { useEffect, useRef, useMemo, ReactNode, RefObject } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-gsap.registerPlugin(ScrollTrigger);
+// Client-only dynamic GSAP loader to avoid SSR runtime errors
+const loadGSAP = async () => {
+  if (typeof window === "undefined") return null;
+  try {
+    const gsapModule = await import("gsap");
+    const scrollTriggerModule = await import("gsap/ScrollTrigger");
+
+    const gsap = (gsapModule &&
+      (gsapModule.gsap || gsapModule.default || gsapModule)) as any;
+    if (gsap && scrollTriggerModule && scrollTriggerModule.ScrollTrigger) {
+      gsap.registerPlugin(scrollTriggerModule.ScrollTrigger);
+    }
+
+    return { gsap, ScrollTrigger: scrollTriggerModule.ScrollTrigger };
+  } catch (e) {
+    // If GSAP fails to load, fail gracefully (animations skipped)
+    // eslint-disable-next-line no-console
+    console.warn("GSAP failed to load:", e);
+    return null;
+  }
+};
 
 interface TextScrollProps {
   children: ReactNode;
@@ -45,70 +63,99 @@ const TextScroll: React.FC<TextScrollProps> = ({
   }, [children]);
 
   useEffect(() => {
+    let killed = false;
     const el = containerRef.current;
     if (!el) return;
 
-    const scroller =
-      scrollContainerRef && scrollContainerRef.current
-        ? scrollContainerRef.current
-        : window;
+    const init = async () => {
+      const modules = await loadGSAP();
+      if (!modules) return;
+      const { gsap, ScrollTrigger } = modules as any;
 
-    gsap.fromTo(
-      el,
-      { transformOrigin: "0% 50%", rotate: baseRotation },
-      {
-        ease: "none",
-        rotate: 0,
-        scrollTrigger: {
-          trigger: el,
-          scroller,
-          start: "top bottom",
-          end: rotationEnd,
-          scrub: true,
-        },
-      }
-    );
+      const scroller =
+        scrollContainerRef && scrollContainerRef.current
+          ? scrollContainerRef.current
+          : (window as any);
 
-    const wordElements = el.querySelectorAll<HTMLElement>(".word");
+      try {
+        gsap.fromTo(
+          el,
+          { transformOrigin: "0% 50%", rotate: baseRotation },
+          {
+            ease: "none",
+            rotate: 0,
+            scrollTrigger: {
+              trigger: el,
+              scroller,
+              start: "top bottom",
+              end: rotationEnd,
+              scrub: true,
+            },
+          }
+        );
 
-    gsap.fromTo(
-      wordElements,
-      { opacity: baseOpacity, willChange: "opacity" },
-      {
-        ease: "none",
-        opacity: 1,
-        stagger: 0.05,
-        scrollTrigger: {
-          trigger: el,
-          scroller,
-          start: "top bottom-=20%",
-          end: wordAnimationEnd,
-          scrub: true,
-        },
-      }
-    );
+        const wordElements = el.querySelectorAll<HTMLElement>(".word");
 
-    if (enableBlur) {
-      gsap.fromTo(
-        wordElements,
-        { filter: `blur(${blurStrength}px)` },
-        {
-          ease: "none",
-          filter: "blur(0px)",
-          stagger: 0.05,
-          scrollTrigger: {
-            trigger: el,
-            scroller,
-            start: "top bottom-=20%",
-            end: wordAnimationEnd,
-            scrub: true,
-          },
+        gsap.fromTo(
+          wordElements,
+          { opacity: baseOpacity, willChange: "opacity" },
+          {
+            ease: "none",
+            opacity: 1,
+            stagger: 0.05,
+            scrollTrigger: {
+              trigger: el,
+              scroller,
+              start: "top bottom-=20%",
+              end: wordAnimationEnd,
+              scrub: true,
+            },
+          }
+        );
+
+        if (enableBlur) {
+          gsap.fromTo(
+            wordElements,
+            { filter: `blur(${blurStrength}px)` },
+            {
+              ease: "none",
+              filter: "blur(0px)",
+              stagger: 0.05,
+              scrollTrigger: {
+                trigger: el,
+                scroller,
+                start: "top bottom-=20%",
+                end: wordAnimationEnd,
+                scrub: true,
+              },
+            }
+          );
         }
-      );
-    }
+      } catch (e) {
+        // swallow errors to avoid breaking rendering
+        // eslint-disable-next-line no-console
+        console.warn("GSAP animation failed:", e);
+      }
 
+      // return cleanup
+      return () => {
+        if (killed) return;
+        try {
+          if (ScrollTrigger && ScrollTrigger.getAll) {
+            ScrollTrigger.getAll().forEach((t: any) => t.kill && t.kill());
+          }
+        } catch (e) {
+          /* ignore */
+        }
+        killed = true;
+      };
+    };
+
+    const cleanupPromise = init();
     return () => {
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+      cleanupPromise.then((fn) => {
+        if (typeof fn === "function") fn();
+      });
     };
   }, [
     scrollContainerRef,
