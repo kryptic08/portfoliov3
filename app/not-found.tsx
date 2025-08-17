@@ -8,6 +8,7 @@ import Image from "next/image";
 import dynamic from "next/dynamic";
 import { JetBrains_Mono } from "next/font/google";
 import { useTheme } from "@/context/ThemeProvider";
+import { TextShimmer } from "@/components/ui/TextShimmer";
 
 // Dynamic import for DotLottieReact to avoid SSR issues
 const DotLottieReact = dynamic(
@@ -133,6 +134,16 @@ export default function NotFound() {
 
           {/* Center Divider - Only visible on desktop */}
           <div className="hidden lg:block h-px w-full my-8 bg-gradient-to-r from-white/5 via-white/20 to-white/5" />
+          <h1>
+            Bruh who are you?{" "}
+            <span className="text-red-800">
+              Exposing your ip address:{" "}
+              <span className="font-inter-tight font-extrabold ">
+                102.213.432{" "}
+              </span>
+              <span className="text-[9px] font-light ">Just Kidding</span>
+            </span>
+          </h1>
 
           <motion.h2
             className="text-xl lg:text-2xl mb-2"
@@ -142,7 +153,7 @@ export default function NotFound() {
             }
             transition={{ delay: 0.4, duration: 0.5 }}
           >
-            Oops! What are you doing here?!
+            <TextShimmer>Oops! What are you doing here?!</TextShimmer>
           </motion.h2>
           <motion.p
             initial={{ y: 20, opacity: 0 }}
@@ -152,7 +163,9 @@ export default function NotFound() {
             transition={{ delay: 0.5, duration: 0.5 }}
             className="max-w-md"
           >
-            The page you are looking for is not here, stop being nosy hmmmph!
+            <TextShimmer>
+              The page you are looking for is not here, stop being nosy hmmmph!
+            </TextShimmer>
           </motion.p>
 
           {/* Lottie Animation */}

@@ -939,7 +939,7 @@ const SkyImage: React.FC<SkyImageProps> = ({
       <img
         src={src}
         alt={alt}
-        className="w-full h-full object-cover"
+        className="w-full h-full object-cover pointer-events-none"
         style={{ display: "block", minWidth: "100%", minHeight: "100%" }}
         onLoad={onLoad}
         onError={onError}

@@ -28,6 +28,7 @@ type WeatherData = {
   wind: string;
   description: string;
   forecast: ForecastItem[];
+  isFromCache?: boolean;
 };
 
 interface WeatherCompactProps {
@@ -48,10 +49,12 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
         setError(null);
         const response = await fetch(`/api/weather/${city}`);
         if (!response.ok) {
-          const errorData = await response
-            .json()
-            .catch(() => ({ error: `HTTP error! status: ${response.status}` }));
-          throw new Error(errorData.error);
+          const errorData = await response.json().catch(() => ({
+            error: "failed to get the weather data, look outside.",
+          }));
+          throw new Error(
+            errorData.error || "failed to get the weather data, look outside."
+          );
         }
         const data: WeatherData = await response.json();
         if (mounted) setWeather(data);
@@ -59,7 +62,9 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
         console.error("Failed to fetch weather:", err);
         if (mounted) {
           setWeather(null);
-          setError(err?.message || "Unable to load weather");
+          setError(
+            err?.message || "failed to get the weather data, look outside."
+          );
         }
       } finally {
         if (mounted) setLoading(false);
@@ -83,15 +88,22 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
   };
 
   const getTemperature = (tempString?: string) => {
-    if (!tempString?.trim()) return "N/A";
+    if (!tempString || !tempString.trim() || tempString.includes("N/A")) {
+      return "N/A";
+    }
     return tempString;
+  };
+
+  const formatDate = (dateString: string) => {
+    const [year, month, day] = dateString.split("-");
+    return `${year.substring(2)}-${month}-${day}`;
   };
 
   const textPrimary = theme === "light" ? "text-gray-800" : "text-white";
   const textMuted = theme === "light" ? "text-gray-600" : "text-gray-400";
-  const subtleBg = theme === "light" ? "bg-white/60" : "bg-black/20";
+  const subtleBg = theme === "light" ? "bg-black/20" : "bg-black/20";
   const borderColor =
-    theme === "light" ? "border-gray-200/40" : "border-gray-700/40";
+    theme === "light" ? "border-gray-700/40" : "border-gray-700/40";
 
   return (
     <AnimatePresence>
@@ -113,7 +125,7 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
           blueOffset={1}
           redOffset={1}
           greenOffset={1}
-          className={`p-3 border ${borderColor} ${subtleBg} flex items-center justify-between gap-4`}
+          className={`p-2 border ${borderColor} ${subtleBg} flex items-center justify-between gap-4`}
         >
           {/* Main weather info */}
           <div className="flex flex-grow items-center gap-1">
@@ -136,20 +148,38 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
               )}
             </div>
             <MapPin className={`h-5 w-5 ${textMuted}`} />
-            <div className={`text-xl ${textPrimary}`}>{city}</div>
-            <div className="flex-end " />
-            {!loading && !error && (
-              <div className="flex items-center gap-3 text-right flex-shrink-0">
-                <span className={`text-xl font-bold ${textPrimary}`}>
-                  {getTemperature(weather?.temperature)}
-                </span>
-                <span
-                  className={`text-[10px] font-light flex flex-wrap max-w-full text-wrap gap-2 ${textMuted} truncate`}
-                >
-                  {weather?.description}
+            <div className="flex flex-col">
+              {" "}
+              {/* This div will contain city, temp, and credits */}
+              <div className="flex items-baseline gap-1">
+                <div className={`text-xl text-yellow-500 font-bold italic`}>
+                  {city}
+                  <span className={`font-light text-lg ${textMuted}`}> |</span>
+                </div>
+                {!loading && !error && (
+                  <span className={`text-xl font-bold pr-10 ${textPrimary}`}>
+                    {getTemperature(weather?.temperature)}
+                  </span>
+                )}
+                <span className={`text-xs ${textMuted}`}>
+                  {" "}
+                  {getTemperature(weather?.description)}
                 </span>
               </div>
-            )}
+              <div className={`text-[9px] ${textMuted} -mt-1`}>
+                {" "}
+                {/* Credits moved here */}
+                Weather Api by{" "}
+                <a
+                  href="https://wttr.in"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  wttr.in
+                </a>
+              </div>
+            </div>
           </div>
 
           {/* Separator and Forecast */}
@@ -158,7 +188,7 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
             weather?.forecast &&
             weather.forecast.length > 0 && (
               <>
-                <div className="h-10 border-l pl-2 border-white/20"></div>
+                <div className="h-8 border-l pl-2 border-white/20"></div>
                 <div className="hidden sm:flex justify-start text-left flex-col gap-2">
                   {weather.forecast.slice(0, 2).map((f, i) => (
                     <motion.div
@@ -169,9 +199,9 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
                       className="flex items-center justify-end gap-1"
                     >
                       <span
-                        className={`text-xs text-left font-medium ${textMuted}`}
+                        className={`text-[10px] text-left font-medium ${textMuted}`}
                       >
-                        Day {f.day}
+                        {formatDate(f.day)}
                       </span>
                       <div className="flex items-center gap-1">
                         <Thermometer className={`h-3 w-3 ${textMuted}`} />

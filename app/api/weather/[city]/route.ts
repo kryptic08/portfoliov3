@@ -27,12 +27,7 @@ export async function GET(
   // --- End of caching logic ---
 
   try {
-    // goweather.xyz does not support https, so we call it via http from the server.
-    const response = await fetch(`http://goweather.xyz/weather/${encodeURIComponent(city)}`, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/58.0.3029.110 Safari/537.36'
-      }
-    });
+    const response = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1`);
 
     if (!response.ok) {
       let errorBody = 'Failed to fetch weather data.';
@@ -41,22 +36,36 @@ export async function GET(
       } catch (e) {
         // ignore
       }
-      console.error(`goweather API error for city "${city}": ${response.status} ${response.statusText}`, errorBody);
+      console.error(`wttr.in API error for city "${city}": ${response.status} ${response.statusText}`, errorBody);
       return NextResponse.json({ error: `Weather service returned an error: ${response.status}` }, { status: response.status });
     }
 
-    const data = await response.json();
+    const wttrData = await response.json();
 
-    if (!data.temperature && !data.wind && !data.description) {
+    if (!wttrData || !wttrData.current_condition || wttrData.current_condition.length === 0) {
         return NextResponse.json({ error: `Weather data for "${city}" is not available.` }, { status: 404 });
     }
 
+    const current = wttrData.current_condition[0];
+    const forecast = wttrData.weather.slice(0, 2).map((dayData: any) => ({
+        day: dayData.date,
+        temperature: `${dayData.maxtempC}°C / ${dayData.mintempC}°C`,
+        wind: `${dayData.hourly[0]?.windspeedKmph || 'N/A'} km/h`,
+    }));
+
+    const formattedData = {
+        temperature: `${current.temp_C}°C`,
+        wind: `${current.windspeedKmph} km/h`,
+        description: current.weatherDesc[0]?.value || 'N/A',
+        forecast: forecast,
+    };
+
     // If in development, store the new data in the cache
     if (process.env.NODE_ENV === 'development') {
-      weatherCache.set(city, { data, timestamp: Date.now() });
+      weatherCache.set(city, { data: formattedData, timestamp: Date.now() });
     }
 
-    return NextResponse.json(data);
+    return NextResponse.json(formattedData);
   } catch (error: any) {
     console.error('Error fetching weather:', error);
     return NextResponse.json({ error: 'Internal server error while fetching weather.' }, { status: 500 });
