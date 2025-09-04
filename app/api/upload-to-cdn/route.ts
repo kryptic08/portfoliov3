@@ -1,10 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AUTH_CREDENTIALS } from "@/lib/constants";
+import { supabase } from "@/lib/auth";
+// import { createClient } from "@/lib/supabase-server";
 import { isEdgeRuntime, getEdgeCompatibilityResponse } from '@/lib/edgeCompatUtils';
-
-// Basic authentication credentials
-const ADMIN_USERNAME = AUTH_CREDENTIALS.username;
-const ADMIN_PASSWORD = AUTH_CREDENTIALS.password;
 
 // GitHub repository information
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN || "";
@@ -13,41 +10,68 @@ const GITHUB_REPO_NAME = "videoreposite";
 const GITHUB_REPO_BRANCH = "main";
 
 // Enable edge runtime for Cloudflare Pages compatibility
-export const runtime = 'edge';
+// export const runtime = 'edge';
 
-// Helper function to validate authentication
-const validateAuth = (request: NextRequest) => {
-  const authHeader = request.headers.get("authorization");
-  if (!authHeader || !authHeader.startsWith('Basic ')) {
-    return false;
-  }
-
+// Helper function to validate Supabase authentication
+const validateSupabaseAuth = async (request: NextRequest) => {
   try {
-    const encodedCredentials = authHeader.split(" ")[1];
-    const decodedCredentials = atob(encodedCredentials);
-    const [username, password] = decodedCredentials.split(":");
-    
-    return username === ADMIN_USERNAME && password === ADMIN_PASSWORD;
+    const authHeader = request.headers.get("authorization");
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return { isValid: false, error: "Missing or invalid authorization header" };
+    }
+
+    const token = authHeader.split(" ")[1];
+
+    // For non-edge runtime, we can use environment variables directly
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (!supabaseUrl || !supabaseServiceKey) {
+      console.error('Missing Supabase environment variables');
+      return { isValid: false, error: "Server configuration error" };
+    }
+
+    // Create a server client with service role key
+    const { createClient } = await import('@supabase/supabase-js');
+    const supabaseServer = createClient(supabaseUrl, supabaseServiceKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false
+      }
+    });
+
+    // Verify the token with Supabase server client
+    const { data: { user }, error } = await supabaseServer.auth.getUser(token);
+
+    if (error || !user) {
+      return { isValid: false, error: "Invalid token" };
+    }
+
+    // Check if user is admin using server-side client
+    const { data: adminData, error: adminError } = await supabaseServer
+      .from('admin_users')
+      .select('id')
+      .eq('user_id', user.id)
+      .single();
+
+    if (adminError || !adminData) {
+      return { isValid: false, error: "User is not an admin" };
+    }
+
+    return { isValid: true, user };
   } catch (error) {
     console.error("Auth validation error:", error);
-    return false;
+    return { isValid: false, error: "Authentication validation failed" };
   }
 };
 
 export async function POST(request: NextRequest) {
-  // If we're in the Edge Runtime, return an appropriate error since
-  // file uploads might not work the same way
-  if (isEdgeRuntime()) {
+  // Validate Supabase authentication
+  const authResult = await validateSupabaseAuth(request);
+  if (!authResult.isValid) {
     return NextResponse.json(
-      getEdgeCompatibilityResponse('File upload to CDN'),
-      { status: 400 }
-    );
-  }
-
-  // First validate authentication
-  if (!validateAuth(request)) {
-    return NextResponse.json(
-      { error: "Unauthorized access" },
+      { error: authResult.error || "Unauthorized access" },
       { status: 401 }
     );
   }
@@ -55,57 +79,59 @@ export async function POST(request: NextRequest) {
   try {
     // Check if GitHub token is available
     if (!GITHUB_TOKEN) {
-      return NextResponse.json(
-        { 
-          error: "GitHub token not configured",
-          isEdgeRuntime: true,
-          message: "Please configure GITHUB_TOKEN in environment variables" 
-        },
-        { status: 500 }
-      );
+      console.warn("GitHub token not configured, upload may fail");
+      // Don't fail immediately, let the upload attempt handle the error
+    } else {
+      console.log("GitHub token is configured");
     }
 
     // Get form data and extract file
     const formData = await request.formData();
     const file = formData.get('file') as File;
-    
+
     if (!file) {
       return NextResponse.json(
-        { error: "No file provided", isEdgeRuntime: true },
+        { error: "No file provided" },
         { status: 400 }
       );
     }
-    
+
     // Generate a unique filename
     const timestamp = new Date().getTime();
     const originalName = file.name;
     const safeFileName = originalName.replace(/[^a-zA-Z0-9.-]/g, '_');
     const uniqueFileName = `${timestamp}-${safeFileName}`;
-    
+
     // Read the file as ArrayBuffer
     const fileBuffer = await file.arrayBuffer();
     const fileContent = Buffer.from(fileBuffer).toString('base64');
-    
+
     // Determine content type based on file extension or file.type
     const fileExtension = originalName.split('.').pop()?.toLowerCase() || '';
     const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(fileExtension);
     const isVideo = ['mp4', 'webm', 'mov'].includes(fileExtension);
-    
+
     // Target path in repository
-    const filePath = isImage ? `images/${uniqueFileName}` : 
-                    isVideo ? `videos/${uniqueFileName}` : 
+    const filePath = isImage ? `images/${uniqueFileName}` :
+                    isVideo ? `videos/${uniqueFileName}` :
                     `files/${uniqueFileName}`;
-    
+
     // Create GitHub API request to upload file
+    const uploadHeaders: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/vnd.github.v3+json',
+    };
+
+    // Only add authorization header if token is available
+    if (GITHUB_TOKEN) {
+      uploadHeaders['Authorization'] = `token ${GITHUB_TOKEN}`;
+    }
+
     const response = await fetch(
       `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents/${filePath}`,
       {
         method: 'PUT',
-        headers: {
-          'Authorization': `token ${GITHUB_TOKEN}`,
-          'Content-Type': 'application/json',
-          'Accept': 'application/vnd.github.v3+json',
-        },
+        headers: uploadHeaders,
         body: JSON.stringify({
           message: `Upload ${isImage ? 'image' : isVideo ? 'video' : 'file'}: ${uniqueFileName}`,
           content: fileContent,
@@ -113,40 +139,50 @@ export async function POST(request: NextRequest) {
         })
       }
     );
-    
+
     if (!response.ok) {
       const errorData = await response.json();
       console.error("GitHub API error:", errorData);
+
+      // Provide more helpful error messages
+      let errorMessage = "Failed to upload to GitHub";
+      if (response.status === 401) {
+        errorMessage = "GitHub token is invalid or expired";
+      } else if (response.status === 403) {
+        errorMessage = "GitHub token doesn't have permission to upload to this repository";
+      } else if (response.status === 404) {
+        errorMessage = "GitHub repository not found";
+      }
+
       return NextResponse.json(
-        { 
-          error: "Failed to upload to GitHub", 
+        {
+          error: errorMessage,
           details: errorData,
-          isEdgeRuntime: true 
+          status: response.status
         },
         { status: 500 }
       );
     }
-    
+
     const data = await response.json();
-    
+
     // Construct the raw file URL
     // For GitHub, we need to use raw.githubusercontent.com to serve the actual file content
     const rawUrl = `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/${GITHUB_REPO_BRANCH}/${filePath}`;
-    
+
     return NextResponse.json({
       success: true,
       url: rawUrl,
       path: filePath,
       message: "File uploaded successfully to GitHub"
     });
-    
+
   } catch (error) {
     console.error("Upload error:", error);
     return NextResponse.json(
-      { 
+      {
         error: "Error processing file upload request",
-        message: error instanceof Error ? error.message : "Unknown error",
-        isEdgeRuntime: true 
+        message: error instanceof Error ? error.message : "Unknown error"
       },
       { status: 500 }
     );

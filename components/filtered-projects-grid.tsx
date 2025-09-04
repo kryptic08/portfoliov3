@@ -23,11 +23,18 @@ import {
   SortAsc,
   Clock,
   Link,
+  Maximize,
 } from "lucide-react";
 import NavBar, { NavCategory } from "@/components/ui/NavBar";
-import { AUTH_CREDENTIALS } from "@/lib/constants";
 import {
+  signInWithSupabase,
+  signOutFromSupabase,
+  getCurrentUser,
+  initializeAdminUser,
+  checkAdminStatus,
   supabase,
+} from "@/lib/auth";
+import {
   getProjects,
   getProjectsByTag,
   getFeaturedProjects,
@@ -76,6 +83,9 @@ const hasValidUrl = (url: any): boolean => {
   // Accept data URLs too
   if (trimmedUrl.startsWith("data:")) return true;
 
+  // Accept relative paths starting with /
+  if (trimmedUrl.startsWith("/")) return true;
+
   return true;
 };
 
@@ -85,6 +95,9 @@ const fixUrl = (url: string): string => {
 
   // Leave data URLs as they are
   if (url.startsWith("data:")) return url;
+
+  // Leave relative paths as they are (for public folder files)
+  if (url.startsWith("/")) return url;
 
   // Add https if protocol is missing
   if (!url.startsWith("http://") && !url.startsWith("https://")) {
@@ -177,6 +190,9 @@ export default function FilteredProjectsGrid({
   const [expandedDescriptions, setExpandedDescriptions] = useState<
     Record<string, boolean>
   >({});
+  const [expandedTechnologies, setExpandedTechnologies] = useState<
+    Record<string, boolean>
+  >({});
   const [isDeleting, setIsDeleting] = useState<Record<string, boolean>>({});
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [editingProject, setEditingProject] = useState<string | null>(null);
@@ -189,16 +205,19 @@ export default function FilteredProjectsGrid({
   const longPressTimer = useRef<NodeJS.Timeout | null>(null);
   const longPressStartTime = useRef<number>(0);
   const LONG_PRESS_DURATION = 5000;
+  const [fullscreenVideo, setFullscreenVideo] = useState<string | null>(null);
+  const [isFullscreenOpen, setIsFullscreenOpen] = useState(false);
 
-  // Get available technologies from projects
-  const availableTechnologies = React.useMemo(() => {
-    const techs = new Set<string>();
-    projects.forEach((project) => {
-      if (project.technologies) {
-        project.technologies.forEach((tech) => techs.add(tech));
-      }
-    });
-    return Array.from(techs).sort();
+  // Update filtered projects when projects prop changes
+  useEffect(() => {
+    setFilteredProjects(projects);
+  }, [projects]);
+
+  // Set loading to false when projects are received
+  useEffect(() => {
+    if (projects && projects.length >= 0) {
+      setIsLoading(false);
+    }
   }, [projects]);
 
   // Filter projects based on search and technologies
@@ -221,8 +240,27 @@ export default function FilteredProjectsGrid({
       );
     }
 
+    // Apply sorting
+    if (sortOption === "A-Z") {
+      filtered = [...filtered].sort((a, b) =>
+        a.title.toLowerCase().localeCompare(b.title.toLowerCase())
+      );
+    } else if (sortOption === "Recent") {
+      // Sort by ID (assuming higher IDs are more recent)
+      // If ID is not available, fall back to title length or reverse alphabetical
+      filtered = [...filtered].sort((a, b) => {
+        const aId = a.id || 0;
+        const bId = b.id || 0;
+        if (aId && bId) {
+          return bId - aId; // Higher ID first (more recent)
+        }
+        // Fallback: sort by title length (shorter titles first, assuming newer)
+        return a.title.length - b.title.length;
+      });
+    }
+
     setFilteredProjects(filtered);
-  }, [projects, searchTerm, selectedTechnologies]);
+  }, [projects, searchTerm, selectedTechnologies, sortOption]);
 
   const toggleSidebar = () => {
     const newState = !collapsed;
@@ -246,6 +284,22 @@ export default function FilteredProjectsGrid({
     setSelectedTechnologies([]);
   };
 
+  const toggleDescription = (projectId: string | number) => {
+    const key = projectId.toString();
+    setExpandedDescriptions((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
+
+  const toggleTechnologies = (projectId: string | number) => {
+    const key = projectId.toString();
+    setExpandedTechnologies((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
+
   // Add missing handler function
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -253,23 +307,29 @@ export default function FilteredProjectsGrid({
     setAdminError(null);
 
     try {
-      if (
-        adminUsername === AUTH_CREDENTIALS.username &&
-        adminPassword === AUTH_CREDENTIALS.password
-      ) {
-        setIsAdminMode(true);
-        try {
-          sessionStorage.setItem("isAdminMode", "true");
-        } catch (e) {
-          console.error("Failed to save admin status:", e);
-        }
-        setAdminError(null);
-        setShowAdminForm(false);
-      } else {
-        setAdminError("Invalid credentials");
+      const { user } = await signInWithSupabase(adminUsername, adminPassword);
+
+      // If we get here, the user is successfully authenticated and is the admin
+      setIsAdminMode(true);
+      try {
+        sessionStorage.setItem("isAdminMode", "true");
+        sessionStorage.setItem("adminUserId", user.id);
+      } catch (e) {
+        console.error("Failed to save admin status:", e);
       }
-    } catch (error) {
-      setAdminError("Failed to authenticate");
+      setAdminError(null);
+      setShowAdminForm(false);
+    } catch (error: any) {
+      // Handle different error cases
+      if (error.message?.includes("Access denied")) {
+        setAdminError("Access denied. Only the original admin can log in.");
+      } else if (error.message?.includes("Invalid login credentials")) {
+        setAdminError("Invalid email or password.");
+      } else if (error.message?.includes("Email not confirmed")) {
+        setAdminError("Please confirm your email before logging in.");
+      } else {
+        setAdminError(error.message || "Failed to authenticate");
+      }
       console.error(error);
     } finally {
       setIsAuthenticating(false);
@@ -354,18 +414,144 @@ export default function FilteredProjectsGrid({
     }
   };
 
-  const handleAdminLogout = () => {
-    setIsAdminMode(false);
-    setAdminUsername("");
-    setAdminPassword("");
+  const handleSaveProject = async () => {
+    if (!editingProject) return;
+
+    setIsSaving(true);
+    setSaveError(null);
+
     try {
-      sessionStorage.removeItem("isAdminMode");
-    } catch (e) {
-      console.error("Failed to clear admin status:", e);
+      // Find the original project
+      const originalProject = filteredProjects.find(
+        (p) => (p.id?.toString() || p.title) === editingProject
+      );
+
+      if (!originalProject) {
+        throw new Error("Original project not found");
+      }
+
+      // Prepare the updated project data
+      const updatedProject = {
+        ...originalProject,
+        title: editForm.title || originalProject.title,
+        description: editForm.description || originalProject.description,
+        image: editForm.image || originalProject.image,
+        video: editForm.video || originalProject.video,
+        videoAutoplay:
+          editForm.videoAutoplay !== undefined
+            ? editForm.videoAutoplay
+            : originalProject.videoAutoplay,
+        technologies: Array.isArray(editForm.technologies)
+          ? editForm.technologies
+          : editForm.technologies
+          ? editForm.technologies.split(",").map((t: string) => t.trim())
+          : originalProject.technologies,
+        github: editForm.github || originalProject.github,
+        liveDemo: editForm.liveDemo || originalProject.liveDemo,
+        featured:
+          editForm.featured !== undefined
+            ? editForm.featured
+            : originalProject.featured,
+        tags: editForm.tags || originalProject.tags,
+        is_kirbycope_media:
+          editForm.is_kirbycope_media !== undefined
+            ? editForm.is_kirbycope_media
+            : originalProject.is_kirbycope_media,
+      };
+
+      // Get current session for authentication
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+      if (sessionError || !session) {
+        throw new Error("Authentication required. Please log in again.");
+      }
+
+      // Call the edit API
+      const response = await fetch("/api/projects/edit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          id: originalProject.id,
+          ...updatedProject,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to update project");
+      }
+
+      const result = await response.json();
+      console.log("Project updated successfully:", result);
+
+      // Update the local state
+      setFilteredProjects((prev) =>
+        prev.map((p) =>
+          (p.id?.toString() || p.title) === editingProject ? updatedProject : p
+        )
+      );
+
+      // Close the edit form
+      setEditingProject(null);
+      setEditForm({});
+    } catch (error) {
+      console.error("Error saving project:", error);
+      setSaveError(
+        error instanceof Error ? error.message : "An unknown error occurred"
+      );
+    } finally {
+      setIsSaving(false);
     }
   };
 
-  // Define the categories for the navbar
+  const handleAdminLogout = async () => {
+    try {
+      await signOutFromSupabase();
+      setIsAdminMode(false);
+      setAdminUsername("");
+      setAdminPassword("");
+      try {
+        sessionStorage.removeItem("isAdminMode");
+        sessionStorage.removeItem("adminUserId");
+      } catch (e) {
+        console.error("Failed to clear admin status:", e);
+      }
+    } catch (error) {
+      console.error("Error signing out:", error);
+    }
+  };
+
+  // Handle starting edit mode
+  const handleStartEdit = (projectId: string | number) => {
+    const project = filteredProjects.find(
+      (p) => (p.id?.toString() || p.title) === projectId.toString()
+    );
+
+    if (project) {
+      setEditForm({
+        title: project.title,
+        description: project.description,
+        image: project.image || "",
+        video: project.video || "",
+        videoAutoplay: project.videoAutoplay,
+        technologies: Array.isArray(project.technologies)
+          ? project.technologies.join(", ")
+          : project.technologies,
+        github: project.github || "",
+        liveDemo: project.liveDemo || "",
+        featured: project.featured || false,
+        tags: project.tags as ProjectCategory[],
+        is_kirbycope_media: project.is_kirbycope_media || false,
+      });
+      setEditingProject(projectId.toString());
+      setSaveError(null);
+    }
+  };
   const categories: NavCategory[] = [
     {
       id: "All",
@@ -382,45 +568,42 @@ export default function FilteredProjectsGrid({
     { id: "Coding", label: "Coding", icon: <Code className="h-4 w-4" /> },
   ];
 
-  // Check for admin status on load
+  // Debug fullscreen state
   useEffect(() => {
-    try {
-      const adminStatus = sessionStorage.getItem("isAdminMode") === "true";
-      console.log("FilteredProjectsGrid - Admin mode:", adminStatus);
-      if (adminStatus) {
-        setIsAdminMode(true);
-      }
-    } catch (e) {
-      console.error("Failed to check admin status:", e);
+    if (isFullscreenOpen) {
+      console.log("Fullscreen opened with video:", fullscreenVideo);
     }
-  }, []);
+  }, [isFullscreenOpen, fullscreenVideo]);
 
-  // Initial load of projects
+  // Check for existing admin session on mount
   useEffect(() => {
-    async function loadInitialProjects() {
-      setIsLoading(true);
+    const checkExistingSession = async () => {
       try {
-        let data: Project[];
-
-        if (selectedCategory === "All") {
-          data = await getProjects();
-        } else {
-          data = await getProjectsByTag(selectedCategory);
+        const user = await getCurrentUser();
+        if (user) {
+          // Check if this user is the original admin
+          const isAdmin = await checkAdminStatus(user.id);
+          if (isAdmin) {
+            setIsAdminMode(true);
+          } else {
+            // This user is authenticated but not the admin - sign them out
+            console.log("User authenticated but not admin - signing out");
+            await signOutFromSupabase();
+          }
         }
-
-        console.log("🔍 Checking all project links on initial load:");
-        logAllLinks(data);
-
-        setFilteredProjects(data);
       } catch (error) {
-        console.error("Failed to load projects:", error);
-      } finally {
-        setIsLoading(false);
+        console.error("Error checking existing session:", error);
+        // If there's an error, make sure we're signed out
+        try {
+          await signOutFromSupabase();
+        } catch (signOutError) {
+          console.error("Error signing out:", signOutError);
+        }
       }
-    }
+    };
 
-    loadInitialProjects();
-  }, [selectedCategory]);
+    checkExistingSession();
+  }, []);
 
   return (
     <div className="flex w-full">
@@ -544,8 +727,8 @@ export default function FilteredProjectsGrid({
                       transition={{ duration: 0.2 }}
                     >
                       <input
-                        type="text"
-                        placeholder="Username"
+                        type="email"
+                        placeholder="Email"
                         value={adminUsername}
                         onChange={(e) => setAdminUsername(e.target.value)}
                         className={cn(
@@ -612,7 +795,7 @@ export default function FilteredProjectsGrid({
 
                 {!collapsed && (
                   <>
-                    <Link
+                    <a
                       href="/admin/upload"
                       className={cn(
                         "flex items-center gap-2 w-full text-xs transition-colors",
@@ -623,7 +806,7 @@ export default function FilteredProjectsGrid({
                     >
                       <PlusCircle className="h-3 w-3" />
                       <span>Add Project</span>
-                    </Link>
+                    </a>
                     <button
                       onClick={handleAdminLogout}
                       className={cn(
@@ -832,23 +1015,58 @@ export default function FilteredProjectsGrid({
                     <div
                       key={project.id || project.title}
                       className={cn(
-                        "rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02]",
+                        "rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] flex flex-col min-h-[500px]",
                         theme === "light"
                           ? "bg-gray-50 border border-gray-200"
                           : "bg-gray-950 border border-white/10"
                       )}
                     >
                       {/* Media section */}
-                      <div className="relative aspect-video overflow-hidden">
+                      <div
+                        className="relative aspect-video overflow-hidden group"
+                        onClick={() => {
+                          if (project.video) {
+                            console.log(
+                              "Container clicked for video:",
+                              project.video
+                            );
+                            setFullscreenVideo(project.video);
+                            setIsFullscreenOpen(true);
+                          }
+                        }}
+                      >
                         {project.video ? (
-                          <video
-                            src={project.video}
-                            autoPlay={project.videoAutoplay !== false}
-                            muted
-                            loop
-                            playsInline
-                            className="w-full h-full object-cover"
-                          />
+                          <>
+                            <video
+                              src={project.video}
+                              autoPlay={project.videoAutoplay !== false}
+                              muted
+                              loop
+                              playsInline
+                              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 cursor-pointer"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                console.log("Video clicked:", project.video);
+                                if (project.video) {
+                                  setFullscreenVideo(project.video);
+                                  setIsFullscreenOpen(true);
+                                }
+                              }}
+                              onError={(e) => {
+                                console.error(
+                                  "Video failed to load:",
+                                  project.video,
+                                  e
+                                );
+                              }}
+                            />
+                            {/* Fullscreen indicator */}
+                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100 pointer-events-none">
+                              <div className=" backdrop-blur-lg rounded-full p-4 border border-white/30">
+                                <Maximize className="w-4 h-4 text-white" />
+                              </div>
+                            </div>
+                          </>
                         ) : project.image ? (
                           <ImageWithFallback
                             src={project.image}
@@ -877,8 +1095,8 @@ export default function FilteredProjectsGrid({
                       </div>
 
                       {/* Content section */}
-                      <div className="p-4">
-                        <div className="flex items-start justify-between mb-2">
+                      <div className="p-6">
+                        <div className="flex items-start justify-between mb-3">
                           <h3
                             className={cn(
                               "text-lg font-semibold line-clamp-2",
@@ -891,9 +1109,7 @@ export default function FilteredProjectsGrid({
                             <div className="flex gap-1 ml-2">
                               <button
                                 onClick={() =>
-                                  setEditingProject(
-                                    project.id?.toString() || project.title
-                                  )
+                                  handleStartEdit(project.id || project.title)
                                 }
                                 className="p-1 text-gray-400 hover:text-blue-400 transition-colors"
                                 aria-label="Edit project"
@@ -916,57 +1132,119 @@ export default function FilteredProjectsGrid({
                           )}
                         </div>
 
-                        <p
-                          className={cn(
-                            "text-sm mb-3 line-clamp-3",
-                            theme === "light"
-                              ? "text-gray-600"
-                              : "text-gray-300"
-                          )}
-                        >
-                          {project.description}
-                        </p>
+                        <div className="mb-4">
+                          <p
+                            className={cn(
+                              "text-sm leading-relaxed",
+                              theme === "light"
+                                ? "text-gray-600"
+                                : "text-gray-300",
+                              !expandedDescriptions[
+                                project.id?.toString() || project.title
+                              ] && "line-clamp-3"
+                            )}
+                          >
+                            {project.description}
+                          </p>
+                          {project.description &&
+                            project.description.length > 150 && (
+                              <button
+                                onClick={() =>
+                                  toggleDescription(project.id || project.title)
+                                }
+                                className={cn(
+                                  "mt-2 text-xs font-medium transition-colors",
+                                  theme === "light"
+                                    ? "text-blue-600 hover:text-blue-700"
+                                    : "text-blue-400 hover:text-blue-300"
+                                )}
+                              >
+                                {expandedDescriptions[
+                                  project.id?.toString() || project.title
+                                ]
+                                  ? "Read Less"
+                                  : "Read More"}
+                              </button>
+                            )}
+                        </div>
 
                         {/* Technologies */}
                         {project.technologies &&
                           project.technologies.length > 0 && (
-                            <div className="flex flex-wrap gap-1 mb-3">
-                              {project.technologies.slice(0, 3).map((tech) => (
-                                <span
-                                  key={tech}
+                            <div className="mb-4">
+                              <div className="flex flex-wrap gap-1">
+                                {(expandedTechnologies[
+                                  project.id?.toString() || project.title
+                                ]
+                                  ? project.technologies
+                                  : project.technologies.slice(0, 2)
+                                ).map((tech, techIndex) => (
+                                  <span
+                                    key={techIndex}
+                                    className={cn(
+                                      "px-2 py-1 text-xs rounded-full border transition-colors",
+                                      theme === "light"
+                                        ? "bg-blue-100 text-blue-800 border-blue-200 hover:bg-blue-200"
+                                        : "bg-blue-900/30 text-blue-300 border-blue-800/50 hover:bg-blue-800/50"
+                                    )}
+                                  >
+                                    {tech}
+                                  </span>
+                                ))}
+                                {!expandedTechnologies[
+                                  project.id?.toString() || project.title
+                                ] &&
+                                  project.technologies.length > 2 && (
+                                    <span
+                                      className={cn(
+                                        "px-2 py-1 text-xs rounded-full border",
+                                        theme === "light"
+                                          ? "bg-gray-100 text-gray-600 border-gray-200"
+                                          : "bg-gray-800 text-gray-400 border-gray-700"
+                                      )}
+                                    >
+                                      +{project.technologies.length - 2}
+                                    </span>
+                                  )}
+                              </div>
+                              {project.technologies.length > 2 && (
+                                <button
+                                  onClick={() =>
+                                    toggleTechnologies(
+                                      project.id || project.title
+                                    )
+                                  }
                                   className={cn(
-                                    "px-2 py-1 text-xs rounded-full",
+                                    "mt-2 text-xs font-medium transition-all duration-200 hover:scale-105",
                                     theme === "light"
-                                      ? "bg-blue-100 text-blue-800"
-                                      : "bg-blue-900/30 text-blue-300"
+                                      ? "text-blue-600 hover:text-blue-700"
+                                      : "text-blue-400 hover:text-blue-300"
                                   )}
                                 >
-                                  {tech}
-                                </span>
-                              ))}
-                              {project.technologies.length > 3 && (
-                                <span
-                                  className={cn(
-                                    "px-2 py-1 text-xs rounded-full",
-                                    theme === "light"
-                                      ? "bg-gray-100 text-gray-600"
-                                      : "bg-gray-800 text-gray-400"
-                                  )}
-                                >
-                                  +{project.technologies.length - 3}
-                                </span>
+                                  {expandedTechnologies[
+                                    project.id?.toString() || project.title
+                                  ]
+                                    ? "Show Less"
+                                    : "Show More"}
+                                </button>
                               )}
                             </div>
                           )}
 
                         {/* Action buttons */}
-                        <div className="flex gap-2">
+                        <div className="flex gap-2 mt-auto">
                           {hasValidUrl(
-                            project.liveDemo || project.live_demo
+                            editingProject ===
+                              (project.id?.toString() || project.title)
+                              ? editForm.liveDemo
+                              : project.liveDemo || project.live_demo
                           ) && (
-                            <Link
+                            <a
                               href={fixUrl(
-                                project.liveDemo || project.live_demo || ""
+                                editingProject ===
+                                  (project.id?.toString() || project.title)
+                                  ? editForm.liveDemo || ""
+                                  : project.liveDemo || project.live_demo || ""
                               )}
                               target="_blank"
                               rel="noopener noreferrer"
@@ -979,11 +1257,21 @@ export default function FilteredProjectsGrid({
                             >
                               <ExternalLink className="h-3 w-3" />
                               <span>Demo</span>
-                            </Link>
+                            </a>
                           )}
-                          {hasValidUrl(project.github) && (
-                            <Link
-                              href={fixUrl(project.github || "")}
+                          {hasValidUrl(
+                            editingProject ===
+                              (project.id?.toString() || project.title)
+                              ? editForm.github
+                              : project.github
+                          ) && (
+                            <a
+                              href={fixUrl(
+                                editingProject ===
+                                  (project.id?.toString() || project.title)
+                                  ? editForm.github || ""
+                                  : project.github || ""
+                              )}
                               target="_blank"
                               rel="noopener noreferrer"
                               className={cn(
@@ -995,7 +1283,7 @@ export default function FilteredProjectsGrid({
                             >
                               <Github className="h-3 w-3" />
                               <span>Code</span>
-                            </Link>
+                            </a>
                           )}
                         </div>
                       </div>
@@ -1065,8 +1353,8 @@ export default function FilteredProjectsGrid({
             <form onSubmit={handleAdminLogin} className="space-y-4">
               <div>
                 <input
-                  type="text"
-                  placeholder="Username"
+                  type="email"
+                  placeholder="Email"
                   value={adminUsername}
                   onChange={(e) => setAdminUsername(e.target.value)}
                   className={cn(
@@ -1107,6 +1395,349 @@ export default function FilteredProjectsGrid({
           </motion.div>
         </motion.div>
       )}
+
+      {/* Edit Project Modal */}
+      {editingProject && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          onClick={() => {
+            setEditingProject(null);
+            setEditForm({});
+            setSaveError(null);
+          }}
+        >
+          <motion.div
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.9, opacity: 0 }}
+            className={cn(
+              "p-6 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto",
+              theme === "light" ? "bg-gray-100" : "bg-gray-900",
+              theme === "light"
+                ? "border border-gray-300"
+                : "border border-white/10"
+            )}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center mb-6">
+              <h2
+                className={cn(
+                  "text-xl font-bold",
+                  theme === "light" ? "text-gray-900" : "text-white"
+                )}
+              >
+                Edit Project
+              </h2>
+              <button
+                onClick={() => {
+                  setEditingProject(null);
+                  setEditForm({});
+                  setSaveError(null);
+                }}
+                className="text-gray-400 hover:text-white"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+
+            {saveError && (
+              <div className="mb-4 p-3 bg-red-900/30 border border-red-500/30 rounded-md text-red-300 text-sm">
+                {saveError}
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSaveProject();
+              }}
+              className="space-y-4"
+            >
+              {/* Title */}
+              <div>
+                <label className="block text-sm font-medium mb-2">Title</label>
+                <input
+                  type="text"
+                  value={editForm.title || ""}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, title: e.target.value })
+                  }
+                  className={cn(
+                    "w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500",
+                    theme === "light"
+                      ? "bg-gray-50 border border-gray-300 text-gray-900"
+                      : "bg-gray-800 border border-gray-700 text-white"
+                  )}
+                />
+              </div>
+              {/* Description */}
+              <div>
+                <label className="block text-sm font-medium mb-2">
+                  Description
+                </label>
+                <textarea
+                  value={editForm.description || ""}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, description: e.target.value })
+                  }
+                  rows={4}
+                  className={cn(
+                    "w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500",
+                    theme === "light"
+                      ? "bg-gray-50 border border-gray-300 text-gray-900"
+                      : "bg-gray-800 border border-gray-700 text-white"
+                  )}
+                />
+              </div>
+              {/* Image URL */}
+              <div>
+                <label className="block text-sm font-medium mb-2">
+                  Image URL (full URL or /filename for public folder)
+                </label>
+                <input
+                  type="text"
+                  value={editForm.image || ""}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, image: e.target.value })
+                  }
+                  placeholder="https://example.com/image.jpg or /image.jpg"
+                  className={cn(
+                    "w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500",
+                    theme === "light"
+                      ? "bg-gray-50 border border-gray-300 text-gray-900"
+                      : "bg-gray-800 border border-gray-700 text-white"
+                  )}
+                />
+              </div>
+              {/* Video URL */}
+              <div>
+                <label className="block text-sm font-medium mb-2">
+                  Video URL (full URL or /filename for public folder)
+                </label>
+                <input
+                  type="text"
+                  value={editForm.video || ""}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, video: e.target.value })
+                  }
+                  placeholder="https://example.com/video.mp4 or /video.mp4"
+                  className={cn(
+                    "w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500",
+                    theme === "light"
+                      ? "bg-gray-50 border border-gray-300 text-gray-900"
+                      : "bg-gray-800 border border-gray-700 text-white"
+                  )}
+                />
+              </div>
+              {/* Video Autoplay */}
+              <div className="flex items-center">
+                <input
+                  type="checkbox"
+                  id="videoAutoplay"
+                  checked={editForm.videoAutoplay || false}
+                  onChange={(e) =>
+                    setEditForm({
+                      ...editForm,
+                      videoAutoplay: e.target.checked,
+                    })
+                  }
+                  className="mr-2"
+                />
+                <label htmlFor="videoAutoplay" className="text-sm font-medium">
+                  Video Autoplay
+                </label>
+              </div>
+              {/* Technologies */}
+              <div>
+                <label className="block text-sm font-medium mb-2">
+                  Technologies (comma-separated)
+                </label>
+                <input
+                  type="text"
+                  value={editForm.technologies || ""}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, technologies: e.target.value })
+                  }
+                  className={cn(
+                    "w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500",
+                    theme === "light"
+                      ? "bg-gray-50 border border-gray-300 text-gray-900"
+                      : "bg-gray-800 border border-gray-700 text-white"
+                  )}
+                />
+              </div>
+              {/* GitHub URL */}
+              <div>
+                <label className="block text-sm font-medium mb-2">
+                  GitHub URL
+                </label>
+                <input
+                  type="text"
+                  value={editForm.github || ""}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, github: e.target.value })
+                  }
+                  placeholder="https://github.com/user/repo or /repo-link"
+                  className={cn(
+                    "w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500",
+                    theme === "light"
+                      ? "bg-gray-50 border border-gray-300 text-gray-900"
+                      : "bg-gray-800 border border-gray-700 text-white"
+                  )}
+                />
+              </div>
+              {/* Live Demo URL */}
+              <div>
+                <label className="block text-sm font-medium mb-2">
+                  Live Demo URL
+                </label>
+                <input
+                  type="text"
+                  value={editForm.liveDemo || ""}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, liveDemo: e.target.value })
+                  }
+                  placeholder="https://demo.com or /demo-page"
+                  className={cn(
+                    "w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500",
+                    theme === "light"
+                      ? "bg-gray-50 border border-gray-300 text-gray-900"
+                      : "bg-gray-800 border border-gray-700 text-white"
+                  )}
+                />
+              </div>{" "}
+              {/* Featured */}
+              <div className="flex items-center">
+                <input
+                  type="checkbox"
+                  id="featured"
+                  checked={editForm.featured || false}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, featured: e.target.checked })
+                  }
+                  className="mr-2"
+                />
+                <label htmlFor="featured" className="text-sm font-medium">
+                  Featured Project
+                </label>
+              </div>
+              {/* Tags */}
+              <div>
+                <label className="block text-sm font-medium mb-2">
+                  Categories
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {["Design", "Animation", "Coding"].map((tag) => (
+                    <label key={tag} className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={
+                          editForm.tags?.includes(tag as ProjectCategory) ||
+                          false
+                        }
+                        onChange={(e) => {
+                          const currentTags = editForm.tags || [];
+                          if (e.target.checked) {
+                            setEditForm({
+                              ...editForm,
+                              tags: [...currentTags, tag as ProjectCategory],
+                            });
+                          } else {
+                            setEditForm({
+                              ...editForm,
+                              tags: currentTags.filter((t) => t !== tag),
+                            });
+                          }
+                        }}
+                        className="mr-2"
+                      />
+                      <span className="text-sm">{tag}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+              {/* Action buttons */}
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-2 px-4 rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {isSaving ? (
+                    <>
+                      <div className="animate-spin h-4 w-4 border border-white border-t-transparent rounded-full"></div>
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4" />
+                      Save Changes
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingProject(null);
+                    setEditForm({});
+                    setSaveError(null);
+                  }}
+                  className="px-4 py-2 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition-colors"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </motion.div>
+        </motion.div>
+      )}
+
+      {/* Fullscreen Video Modal */}
+      <AnimatePresence>
+        {isFullscreenOpen && fullscreenVideo && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black z-[9999] flex items-center justify-center"
+            onClick={() => setIsFullscreenOpen(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              className="relative w-full h-full flex items-center justify-center p-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Close button */}
+              <button
+                onClick={() => {
+                  console.log("Closing fullscreen");
+                  setIsFullscreenOpen(false);
+                  setFullscreenVideo(null);
+                }}
+                className="absolute top-4 right-4 text-white hover:text-gray-300 transition-colors z-10 bg-black/50 rounded-full p-2"
+                aria-label="Close fullscreen"
+              >
+                <X className="h-6 w-6" />
+              </button>
+
+              {/* Fullscreen video */}
+              <video
+                src={fullscreenVideo}
+                autoPlay
+                controls
+                className="w-full h-full object-contain max-w-full max-h-full"
+                onClick={(e) => e.stopPropagation()}
+                style={{ maxWidth: "100vw", maxHeight: "100vh" }}
+              />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

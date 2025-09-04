@@ -16,7 +16,7 @@ import {
 } from "@/lib/clientStorage";
 import { getProjects } from "@/data/projects";
 import GitHubTokenInput from "@/components/admin/GitHubTokenInput";
-import { AUTH_CREDENTIALS } from "@/lib/constants";
+import { supabase } from "@/lib/auth";
 import { useTheme } from "@/context/ThemeProvider";
 import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
 import { RadialMenu } from "@/components/ui/radial-menu";
@@ -63,13 +63,41 @@ export default function UploadPage() {
 
   // Check if the user is an admin
   useEffect(() => {
-    // Use session storage to keep track of admin status
-    const checkAdmin = () => {
+    const checkAdmin = async () => {
       try {
-        const adminStatus = sessionStorage.getItem("isAdminMode") === "true";
-        setIsAdmin(adminStatus);
+        // First check if user is authenticated with Supabase
+        const {
+          data: { session },
+          error: sessionError,
+        } = await supabase.auth.getSession();
+
+        if (sessionError || !session) {
+          console.log("No active session found");
+          setIsAdmin(false);
+          setIsCheckingAdmin(false);
+          return;
+        }
+
+        // Check if this user is the admin
+        const { data: adminData, error: adminError } = await supabase
+          .from("admin_users")
+          .select("id")
+          .eq("user_id", session.user.id)
+          .single();
+
+        if (adminError || !adminData) {
+          console.log("User is not admin:", session.user.email);
+          setIsAdmin(false);
+        } else {
+          console.log("User is admin:", session.user.email);
+          setIsAdmin(true);
+          // Update sessionStorage to keep it in sync
+          sessionStorage.setItem("isAdminMode", "true");
+          sessionStorage.setItem("adminUserId", session.user.id);
+        }
       } catch (e) {
         console.error("Error checking admin status:", e);
+        setIsAdmin(false);
       } finally {
         setIsCheckingAdmin(false);
       }
@@ -137,6 +165,14 @@ export default function UploadPage() {
     const selectedFile = e.target.files?.[0];
     if (!selectedFile) return;
 
+    // Check if GitHub token is available for uploads
+    if (!githubToken) {
+      setError(
+        "Please add a GitHub token first to enable file uploads. You can add one using the GitHub Token Input above."
+      );
+      return;
+    }
+
     // Validate file type
     const fileType = selectedFile.type;
     const isImage = fileType.startsWith("image/");
@@ -160,17 +196,22 @@ export default function UploadPage() {
       throw new Error("No file selected");
     }
 
+    // Get the current user's session
+    const {
+      data: { session },
+      error: sessionError,
+    } = await supabase.auth.getSession();
+    if (sessionError || !session) {
+      throw new Error("Authentication required. Please log in again.");
+    }
+
     const formData = new FormData();
     formData.append("file", file);
 
-    // Use the correct credentials from AUTH_CREDENTIALS
-    const credentials = btoa(
-      `${AUTH_CREDENTIALS.username}:${AUTH_CREDENTIALS.password}`
-    );
     const response = await fetch("/api/upload-to-cdn", {
       method: "POST",
       headers: {
-        Authorization: `Basic ${credentials}`,
+        Authorization: `Bearer ${session.access_token}`,
       },
       body: formData,
     });
@@ -287,7 +328,7 @@ export default function UploadPage() {
         // Log headers for debugging
         console.log(
           "Response headers:",
-          Object.fromEntries([...userResponse.headers.entries()])
+          Array.from(userResponse.headers.entries())
         );
 
         if (userResponse.status === 401) {
@@ -358,7 +399,9 @@ export default function UploadPage() {
       return true;
     } catch (error) {
       console.error("Error validating GitHub token:", error);
-      setError(`Token validation error: ${error.message || "Unknown error"}`);
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
+      setError(`Token validation error: ${errorMessage}`);
       return false;
     }
   };
@@ -412,22 +455,20 @@ export default function UploadPage() {
             console.log("File uploaded successfully to GitHub:", uploadUrl);
             mediaUrlToUse = uploadUrl;
             mediaSource = "uploaded_to_github"; // Set source to GitHub
-          } else if (useClientStorage) {
-            // For client storage, create a local URL for the file
-            mediaUrlToUse = URL.createObjectURL(file);
-            mediaSource = "client_storage"; // Set source to client storage
           } else {
-            // Try server-side upload as fallback
+            // No GitHub token - try server-side upload
+            console.log("No GitHub token provided, trying server-side upload");
+            setUploadStatus("Uploading to server...");
             mediaUrlToUse = await uploadFile();
-            console.log("File uploaded to CDN:", mediaUrlToUse);
+            console.log("File uploaded to server:", mediaUrlToUse);
             mediaSource = "server_cdn"; // Set source to server CDN
           }
         } catch (error) {
           console.error("File upload error:", error);
           setError(
             error instanceof Error
-              ? `Upload failed: ${error.message}. Try adding a GitHub token or use an external URL instead.`
-              : "Upload failed. Try adding a GitHub token or use an external URL instead."
+              ? `Upload failed: ${error.message}. Try adding a GitHub token for better upload reliability.`
+              : "Upload failed. Try adding a GitHub token for better upload reliability."
           );
           setUploading(false);
           return;
@@ -435,7 +476,7 @@ export default function UploadPage() {
       }
 
       // Prepare project data
-      const project = {
+      const project: any = {
         title,
         description,
         technologies: technologies.split(",").map((t) => t.trim()),
@@ -489,18 +530,12 @@ export default function UploadPage() {
       }
 
       // Normal server-side API call to save project to Supabase
-      // Use the correct credentials from AUTH_CREDENTIALS
-      const credentials = btoa(
-        `${AUTH_CREDENTIALS.username}:${AUTH_CREDENTIALS.password}`
-      );
-
       console.log("Sending project data to API:", JSON.stringify(project));
 
       const response = await fetch("/api/projects", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Basic ${credentials}`,
         },
         body: JSON.stringify(project),
       });
@@ -936,6 +971,10 @@ export default function UploadPage() {
                                 ? theme === "dark"
                                   ? "border-gray-600 opacity-60"
                                   : "border-gray-400 opacity-60"
+                                : !githubToken
+                                ? theme === "dark"
+                                  ? "border-red-800/50 bg-red-900/10"
+                                  : "border-red-300/50 bg-red-50/50"
                                 : theme === "dark"
                                 ? "border-gray-700 hover:border-gray-500"
                                 : "border-gray-300 hover:border-gray-400"
@@ -949,11 +988,11 @@ export default function UploadPage() {
                               }
                               className={cn(
                                 "absolute inset-0 w-full h-full opacity-0",
-                                mediaUrl
+                                mediaUrl || !githubToken
                                   ? "cursor-not-allowed"
                                   : "cursor-pointer"
                               )}
-                              disabled={!!mediaUrl}
+                              disabled={!!mediaUrl || !githubToken}
                             />
                             <Upload
                               className={cn(
@@ -973,7 +1012,9 @@ export default function UploadPage() {
                             >
                               {mediaUrl
                                 ? "External URL is being used"
-                                : `Drag & drop your ${mediaType} here or click to browse`}
+                                : githubToken
+                                ? `Drag & drop your ${mediaType} here or click to browse`
+                                : "Add a GitHub token above to enable file uploads"}
                             </p>
                             <p
                               className={cn(
@@ -986,6 +1027,7 @@ export default function UploadPage() {
                               {mediaType === "image"
                                 ? "JPG, PNG, GIF, WebP, SVG, AVIF"
                                 : "MP4, WebM"}
+                              {!githubToken && " • GitHub token required"}
                             </p>
                             {file && !mediaUrl && (
                               <div

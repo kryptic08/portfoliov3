@@ -1,27 +1,43 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isEdgeRuntime, getEdgeCompatibilityResponse } from '@/lib/edgeCompatUtils';
-import { AUTH_CREDENTIALS } from "@/lib/constants";
+import { createClient } from '@/lib/supabase-server';
 
 // Enable edge runtime for Cloudflare Pages compatibility
 export const runtime = 'edge';
 
 /**
- * Basic authentication middleware
+ * Supabase authentication middleware
  */
-function validateAuth(request: NextRequest): boolean {
-  const authHeader = request.headers.get("Authorization");
-  if (!authHeader) return false;
+async function validateAuth(request: NextRequest): Promise<boolean> {
+  try {
+    const authHeader = request.headers.get("Authorization");
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return false;
+    }
 
-  const base64Credentials = authHeader.split(" ")[1];
-  if (!base64Credentials) return false;
+    const token = authHeader.split(" ")[1];
+    if (!token) return false;
 
-  const credentials = atob(base64Credentials);
-  const [username, password] = credentials.split(":");
+    // Create Supabase client and verify the token
+    const supabase = createClient();
+    const { data: { user }, error } = await supabase.auth.getUser(token);
 
-  return (
-    username === AUTH_CREDENTIALS.username &&
-    password === AUTH_CREDENTIALS.password
-  );
+    if (error || !user) {
+      return false;
+    }
+
+    // Check if user is admin
+    const { data: adminUser } = await supabase
+      .from('admin_users')
+      .select('id')
+      .eq('user_id', user.id)
+      .single();
+
+    return !!adminUser;
+  } catch (error) {
+    console.error('Auth validation error:', error);
+    return false;
+  }
 }
 
 /**

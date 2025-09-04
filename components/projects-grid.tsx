@@ -25,6 +25,7 @@ export interface Project {
   featured?: boolean;
   tags: string[];
   created_at?: string;
+  is_kirbycope_media?: boolean;
 }
 
 interface ProjectCardProps {
@@ -255,5 +256,4 @@ export function ProjectsGrid({ filter = "all" }) {
   );
 }
 
-export default ProjectsGrid;
 export default ProjectsGrid;

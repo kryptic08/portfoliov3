@@ -1,5 +1,5 @@
 -- Create projects table
-CREATE TABLE projects (
+CREATE TABLE IF NOT EXISTS projects (
   id SERIAL PRIMARY KEY,
   title TEXT NOT NULL,
   description TEXT NOT NULL,
@@ -13,6 +13,26 @@ CREATE TABLE projects (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- Enable Row Level Security
+ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
+
+-- Create policies for projects table
+-- Allow anyone to read projects (public read access)
+CREATE POLICY "Anyone can view projects" ON projects
+  FOR SELECT USING (true);
+
+-- Allow authenticated users to insert projects
+CREATE POLICY "Authenticated users can insert projects" ON projects
+  FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+
+-- Allow authenticated users to update projects
+CREATE POLICY "Authenticated users can update projects" ON projects
+  FOR UPDATE USING (auth.role() = 'authenticated');
+
+-- Allow authenticated users to delete projects
+CREATE POLICY "Authenticated users can delete projects" ON projects
+  FOR DELETE USING (auth.role() = 'authenticated');
 
 -- Create a function to update the updated_at timestamp
 CREATE OR REPLACE FUNCTION update_modified_column()

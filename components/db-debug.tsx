@@ -10,7 +10,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { AUTH_CREDENTIALS } from "@/lib/constants";
+import { supabase } from "@/lib/auth";
 
 interface DebugData {
   timestamp: string;
@@ -61,13 +61,18 @@ export default function DatabaseDebug() {
     setError(null);
 
     try {
-      const credentials = btoa(
-        `${AUTH_CREDENTIALS.username}:${AUTH_CREDENTIALS.password}`
-      );
+      // Get the current user's session
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+      if (sessionError || !session) {
+        throw new Error("Authentication required. Please log in again.");
+      }
 
       const response = await fetch("/api/debug-projects", {
         headers: {
-          Authorization: `Basic ${credentials}`,
+          Authorization: `Bearer ${session.access_token}`,
         },
       });
 

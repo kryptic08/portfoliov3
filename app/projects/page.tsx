@@ -198,24 +198,25 @@ export default function ProjectsPage() {
                 <div className="transition-opacity duration-500 opacity-100">
                   {/* Title section with updated padding */}
                   <div
-                    className={`pt-16 pb-6 px-4 ${
+                    className={`pt-20 pb-8 px-4 ${
                       sidebarCollapsed ? "" : "lg:pl-80"
                     } transition-all duration-300`}
                   >
                     <h1
-                      className={`font-inter-tight text-3xl md:text-4xl font-semibold mb-3 ${
+                      className={`font-inter-tight text-4xl md:text-5xl font-bold mb-4 ${
                         theme === "light" ? "text-gray-800" : "text-gray-100"
                       } transition-colors duration-300`}
                     >
                       All Projects
                     </h1>
                     <p
-                      className={`font-jetbrains-mono text-lg ${
+                      className={`font-jetbrains-mono text-lg md:text-xl ${
                         theme === "light" ? "text-gray-600" : "text-gray-300"
-                      } transition-colors duration-300`}
+                      } transition-colors duration-300 max-w-2xl leading-relaxed`}
                     >
                       Explore my complete collection of coding projects and
-                      creative work
+                      creative work. Each project showcases different skills,
+                      technologies, and approaches to problem-solving.
                     </p>
                   </div>
 
@@ -271,17 +272,28 @@ export default function ProjectsPage() {
                     </div>
                   )}
 
-                  {/* Projects grid with reduced top spacing */}
-                  <div className="relative pt-4">
+                  {/* Projects grid with improved spacing */}
+                  <div className="relative pt-6">
                     {isLoading ? (
-                      <div className="flex justify-center items-center min-h-[50vh]">
-                        <div
-                          className={`animate-spin rounded-full h-16 w-16 border-4 ${
-                            theme === "light"
-                              ? "border-gray-200 border-t-blue-500"
-                              : "border-gray-700 border-t-blue-500"
-                          } transition-colors duration-300`}
-                        ></div>
+                      <div className="flex justify-center items-center min-h-[60vh]">
+                        <div className="text-center">
+                          <div
+                            className={`animate-spin rounded-full h-16 w-16 border-4 mx-auto mb-4 ${
+                              theme === "light"
+                                ? "border-gray-200 border-t-blue-500"
+                                : "border-gray-700 border-t-blue-500"
+                            } transition-colors duration-300`}
+                          ></div>
+                          <p
+                            className={`font-jetbrains-mono text-lg ${
+                              theme === "light"
+                                ? "text-gray-600"
+                                : "text-gray-300"
+                            } transition-colors duration-300`}
+                          >
+                            Loading projects...
+                          </p>
+                        </div>
                       </div>
                     ) : (
                       <FilteredProjectsGrid
@@ -292,18 +304,18 @@ export default function ProjectsPage() {
                     )}
                   </div>
 
-                  {/* Back to top button - adjusted for navbar */}
-                  <div className="fixed bottom-24 right-5 z-40">
+                  {/* Back to top button - improved positioning */}
+                  <div className="fixed bottom-8 right-6 z-40">
                     <GlowingButton
-                      title="Top"
+                      title="Back to Top"
                       icon={<ArrowUpCircleIcon className="h-5 w-5" />}
                       href="#top"
                       variant="default"
-                      className={`w-auto inline-flex ${
+                      className={`w-auto inline-flex shadow-lg ${
                         theme === "light"
-                          ? "bg-white border-gray-200/50"
-                          : "bg-gray-950 border-white/10"
-                      } transition-colors duration-300`}
+                          ? "bg-white border-gray-200/50 hover:bg-gray-50"
+                          : "bg-gray-950 border-white/10 hover:bg-gray-900"
+                      } transition-all duration-300 hover:scale-105`}
                       borderWidth={1}
                       blur={0}
                     />
