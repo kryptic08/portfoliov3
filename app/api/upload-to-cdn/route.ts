@@ -23,9 +23,10 @@ const validateSupabaseAuth = async (request: NextRequest) => {
 
     const token = authHeader.split(" ")[1];
 
-    // For non-edge runtime, we can use environment variables directly
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  // Use dynamic env lookup so values are not inlined into bundles
+  const _proc: any = (globalThis as any).process ?? (typeof process !== 'undefined' ? process : undefined);
+  const supabaseUrl = (_proc && _proc.env ? _proc.env['NEXT_PUBLIC_SUPABASE_URL'] : undefined) ?? undefined;
+  const supabaseServiceKey = (_proc && _proc.env ? _proc.env['SUPABASE_SERVICE_ROLE_KEY'] : undefined) ?? undefined;
 
     if (!supabaseUrl || !supabaseServiceKey) {
       console.error('Missing Supabase environment variables');

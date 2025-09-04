@@ -32,7 +32,6 @@ import {
   getCurrentUser,
   initializeAdminUser,
   checkAdminStatus,
-  supabase,
 } from "@/lib/auth";
 import {
   getProjects,
@@ -44,6 +43,25 @@ import {
 } from "@/data/projects";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import { useTheme } from "@/context/ThemeProvider";
+
+// Create the browser client lazily at runtime to avoid bundlers inlining
+// environment variable values into compiled source maps.
+function getEnv(key: string) {
+  const _proc: any =
+    (globalThis as any).process ??
+    (typeof process !== "undefined" ? process : undefined);
+  return (_proc && _proc.env ? _proc.env[key] : undefined) ?? "";
+}
+
+function getSupabase() {
+  const { createBrowserClient } = require("@supabase/ssr");
+  const supabaseUrl = getEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const supabaseAnonKey = getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+
+  // It's OK for the browser to have NEXT_PUBLIC values, but creating the
+  // client at module init risks build-time inlining. Build client here.
+  return createBrowserClient(supabaseUrl, supabaseAnonKey);
+}
 
 // Define possible categories for filtering
 export type ProjectCategory = "All" | "Design" | "Animation" | "Coding";
@@ -200,13 +218,14 @@ export default function FilteredProjectsGrid({
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [sortOption, setSortOption] = useState<SortOption>("A-Z");
+  const [sortOption, setSortOption] = useState<SortOption>("Recent");
   const [adminPressProgress, setAdminPressProgress] = useState(0);
   const longPressTimer = useRef<NodeJS.Timeout | null>(null);
   const longPressStartTime = useRef<number>(0);
   const LONG_PRESS_DURATION = 5000;
   const [fullscreenVideo, setFullscreenVideo] = useState<string | null>(null);
   const [isFullscreenOpen, setIsFullscreenOpen] = useState(false);
+  const [fullscreenImage, setFullscreenImage] = useState<string | null>(null);
 
   // Update filtered projects when projects prop changes
   useEffect(() => {
@@ -223,6 +242,16 @@ export default function FilteredProjectsGrid({
   // Filter projects based on search and technologies
   useEffect(() => {
     let filtered = projects;
+
+    // Apply category filter first
+    if (selectedCategory !== "All") {
+      filtered = filtered.filter((project) => {
+        // Check if project has tags and if selectedCategory is in the tags
+        return (
+          project.tags?.includes(selectedCategory as ProjectCategory) || false
+        );
+      });
+    }
 
     if (searchTerm) {
       filtered = filtered.filter(
@@ -260,7 +289,13 @@ export default function FilteredProjectsGrid({
     }
 
     setFilteredProjects(filtered);
-  }, [projects, searchTerm, selectedTechnologies, sortOption]);
+  }, [
+    projects,
+    searchTerm,
+    selectedTechnologies,
+    sortOption,
+    selectedCategory,
+  ]);
 
   const toggleSidebar = () => {
     const newState = !collapsed;
@@ -459,7 +494,9 @@ export default function FilteredProjectsGrid({
             : originalProject.is_kirbycope_media,
       };
 
-      // Get current session for authentication
+      // Get current session for authentication using secure auth
+      const { getSupabase } = await import("@/lib/auth");
+      const supabase = await getSupabase();
       const {
         data: { session },
         error: sessionError,
@@ -1068,11 +1105,31 @@ export default function FilteredProjectsGrid({
                             </div>
                           </>
                         ) : project.image ? (
-                          <ImageWithFallback
-                            src={project.image}
-                            alt={project.title}
-                            className="w-full h-full object-cover"
-                          />
+                          <div
+                            className="relative w-full h-full cursor-pointer group"
+                            onClick={() => {
+                              console.log(
+                                "Image clicked for fullscreen:",
+                                project.image
+                              );
+                              if (project.image) {
+                                setFullscreenImage(project.image);
+                                setIsFullscreenOpen(true);
+                              }
+                            }}
+                          >
+                            <ImageWithFallback
+                              src={project.image}
+                              alt={project.title}
+                              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 pointer-events-none"
+                            />
+                            {/* Fullscreen indicator */}
+                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100 pointer-events-none">
+                              <div className="backdrop-blur-lg rounded-full p-4 border border-white/30">
+                                <Maximize className="w-4 h-4 text-white" />
+                              </div>
+                            </div>
+                          </div>
                         ) : (
                           <div
                             className={cn(
@@ -1099,7 +1156,7 @@ export default function FilteredProjectsGrid({
                         <div className="flex items-start justify-between mb-3">
                           <h3
                             className={cn(
-                              "text-lg font-semibold line-clamp-2",
+                              "text-2xl font-semibold font-inter-tight line-clamp-2",
                               theme === "light" ? "text-gray-900" : "text-white"
                             )}
                           >
@@ -1695,21 +1752,21 @@ export default function FilteredProjectsGrid({
         </motion.div>
       )}
 
-      {/* Fullscreen Video Modal */}
+      {/* Fullscreen Media Modal */}
       <AnimatePresence>
-        {isFullscreenOpen && fullscreenVideo && (
+        {isFullscreenOpen && (fullscreenVideo || fullscreenImage) && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black z-[9999] flex items-center justify-center"
+            className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4"
             onClick={() => setIsFullscreenOpen(false)}
           >
             <motion.div
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.8, opacity: 0 }}
-              className="relative w-full h-full flex items-center justify-center p-4"
+              className="relative max-w-4xl max-h-[90vh] w-full bg-white dark:bg-gray-900 rounded-2xl overflow-hidden shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Close button */}
@@ -1718,22 +1775,31 @@ export default function FilteredProjectsGrid({
                   console.log("Closing fullscreen");
                   setIsFullscreenOpen(false);
                   setFullscreenVideo(null);
+                  setFullscreenImage(null);
                 }}
-                className="absolute top-4 right-4 text-white hover:text-gray-300 transition-colors z-10 bg-black/50 rounded-full p-2"
+                className="absolute top-4 right-4 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors z-10 bg-white/90 dark:bg-black/50 rounded-full p-2 shadow-lg"
                 aria-label="Close fullscreen"
               >
                 <X className="h-6 w-6" />
               </button>
 
-              {/* Fullscreen video */}
-              <video
-                src={fullscreenVideo}
-                autoPlay
-                controls
-                className="w-full h-full object-contain max-w-full max-h-full"
-                onClick={(e) => e.stopPropagation()}
-                style={{ maxWidth: "100vw", maxHeight: "100vh" }}
-              />
+              {/* Fullscreen content */}
+              {fullscreenVideo ? (
+                <video
+                  src={fullscreenVideo}
+                  autoPlay
+                  controls
+                  className="w-full h-auto max-h-[85vh] object-contain"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              ) : fullscreenImage ? (
+                <img
+                  src={fullscreenImage}
+                  alt="Fullscreen view"
+                  className="w-full h-auto max-h-[85vh] object-contain pointer-events-none"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              ) : null}
             </motion.div>
           </motion.div>
         )}

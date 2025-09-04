@@ -4,8 +4,9 @@ import { NextResponse } from 'next/server';
 export const runtime = 'edge';
 
 export async function POST() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const _proc: any = (globalThis as any).process ?? (typeof process !== 'undefined' ? process : undefined);
+  const supabaseUrl = (_proc && _proc.env ? _proc.env['NEXT_PUBLIC_SUPABASE_URL'] : undefined) ?? undefined;
+  const supabaseKey = (_proc && _proc.env ? _proc.env['SUPABASE_SERVICE_ROLE_KEY'] : undefined) ?? undefined;
   
   if (!supabaseUrl || !supabaseKey) {
     return NextResponse.json({ error: 'Missing Supabase credentials' }, { status: 500 });
@@ -63,8 +64,9 @@ export async function POST() {
 }
 
 export async function GET() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const _proc: any = (globalThis as any).process ?? (typeof process !== 'undefined' ? process : undefined);
+  const supabaseUrl = (_proc && _proc.env ? _proc.env['NEXT_PUBLIC_SUPABASE_URL'] : undefined) ?? undefined;
+  const supabaseKey = (_proc && _proc.env ? _proc.env['SUPABASE_SERVICE_ROLE_KEY'] : undefined) ?? undefined;
   
   if (!supabaseUrl || !supabaseKey) {
     return NextResponse.json({ error: 'Missing Supabase credentials' }, { status: 500 });

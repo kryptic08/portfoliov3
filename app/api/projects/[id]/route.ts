@@ -5,8 +5,18 @@ import { cookies } from 'next/headers';
 // Enable edge runtime for Cloudflare Pages compatibility
 export const runtime = 'edge';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
+
+function redact(value: string | undefined | null) {
+    if (!value) return '<<missing>>';
+    if (value.length <= 8) return '*'.repeat(value.length);
+    return `${value.slice(0, 4)}...${value.slice(-4)}`;
+}
+
+if (process.env.NODE_ENV !== 'production') {
+    console.debug('Supabase server route initialized (redacted):', { url: redact(supabaseUrl) });
+}
 
 async function handleRequest(request: NextRequest, callback: (supabase: any, session: any) => Promise<NextResponse>) {
     const cookieStore = cookies();

@@ -163,7 +163,7 @@ export default function ImageWithFallback({
         alt={alt}
         width={width}
         height={height}
-        className={className}
+        className={cn(className, "pointer-events-none")}
         onError={handleError}
         style={{ objectFit }}
       />
@@ -175,7 +175,7 @@ export default function ImageWithFallback({
     <img
       src={currentSrc}
       alt={alt}
-      className={className}
+      className={cn(className, "pointer-events-none")}
       onError={handleError}
       style={{ objectFit }}
     />

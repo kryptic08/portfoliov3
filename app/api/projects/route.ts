@@ -6,11 +6,25 @@ import { cookies } from 'next/headers';
 // Enable edge runtime for Cloudflare Pages compatibility
 export const runtime = 'edge';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
+
+// Helper to redact values for logs
+function redact(value: string | undefined | null) {
+    if (!value) return '<<missing>>';
+    if (value.length <= 8) return '*'.repeat(value.length);
+    return `${value.slice(0, 4)}...${value.slice(-4)}`;
+}
 
 // This public client is used for the public GET endpoint.
 const publicSupabase = createClient(supabaseUrl, supabaseAnonKey);
+
+if (process.env.NODE_ENV !== 'production') {
+    console.debug('Public Supabase client initialized (redacted):', {
+        url: redact(supabaseUrl),
+        anonKey: redact(supabaseAnonKey),
+    });
+}
 
 // This function cleans and standardizes project data.
 function processProjectData(project: any) {
