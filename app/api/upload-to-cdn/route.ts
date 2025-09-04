@@ -10,7 +10,7 @@ const GITHUB_REPO_NAME = "videoreposite";
 const GITHUB_REPO_BRANCH = "main";
 
 // Enable edge runtime for Cloudflare Pages compatibility
-// export const runtime = 'edge';
+export const runtime = 'edge';
 
 // Helper function to validate Supabase authentication
 const validateSupabaseAuth = async (request: NextRequest) => {
