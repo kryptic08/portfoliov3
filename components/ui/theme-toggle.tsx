@@ -66,7 +66,7 @@ export function ThemeToggle({ className = "" }: ThemeToggleProps) {
 
       {/* Icon on left side - Moon */}
       <GlassSurface
-        className="p-10 scale-150 z-10 visible hover:visible transition-transform duration-200 ease-in-out"
+        className="p-10 scale-150 z-10 visible hover:scale-105 transition-transform duration-200 ease-in-out"
         width={10}
         height={10}
         borderWidth={0.0103}

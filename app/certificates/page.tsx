@@ -13,6 +13,7 @@ import { RadialMenu } from "@/components/ui/radial-menu";
 import { motion } from "framer-motion";
 import { useSound } from "@/hooks/useSound";
 import { useNavigation } from "@/context/NavigationProvider";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -144,6 +145,7 @@ export default function CertificatesPage() {
                       Showcasing my certificates from various fields of the tech
                       Industry
                     </p>
+                    <ThemeToggle />
                   </div>
 
                   {/* Certificates grid */}

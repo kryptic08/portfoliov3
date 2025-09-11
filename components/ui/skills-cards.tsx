@@ -16,7 +16,7 @@ export default function SkillsCards() {
         <SkillCard
           title="Design"
           description="UI/UX, Graphics & Visuals"
-          icon={<Layout className="h-8 w-8 md:h-10 md:w-10" />}
+          icon={<Layout className="h-6 w-6 md:h-10 md:w-10" />}
           media="/overall-champs.png"
           mediaType="image"
           colors={[
@@ -27,7 +27,7 @@ export default function SkillsCards() {
         <SkillCard
           title="Animation"
           description="Motion & Interactive Elements"
-          icon={<Film className="h-8 w-8 md:h-10 md:w-10" />}
+          icon={<Film className="h-6 w-6 md:h-10 md:w-10" />}
           media="/glow-krylogo-anim.mp4"
           mediaType="video"
           colors={[[125, 211, 252]]}
@@ -35,7 +35,7 @@ export default function SkillsCards() {
         <SkillCard
           title="Coding"
           description="Frontend & Backend Development"
-          icon={<Cpu className="h-8 w-8 md:h-10 md:w-10" />}
+          icon={<Cpu className="h-6 w-6 md:h-10 md:w-10" />}
           media="/Web2.png"
           mediaType="image"
           colors={[
@@ -46,7 +46,7 @@ export default function SkillsCards() {
         <SkillCard
           title="AI?"
           description="Me and AI are practically co-workers"
-          icon={<BrainIcon className="h-8 w-8 md:h-10 md:w-10" />}
+          icon={<BrainIcon className="h-6 w-6 md:h-10 md:w-10" />}
           media="/21.png"
           mediaType="image"
           colors={[
@@ -191,22 +191,22 @@ const SkillCard = ({
       `}
     >
       <Icon
-        className={`absolute h-5 w-5 top-2 left-2 ${
+        className={`absolute h-5w-5 top-2 left-2 ${
           theme === "light" ? "text-gray-500/50" : "text-gray-400/50"
         } opacity-60 transition-opacity duration-300 group-hover/skill-card:opacity-20`}
       />
       <Icon
-        className={`absolute h-5 w-5 bottom-2 left-2 ${
+        className={`absolute h-5w-5 bottom-2 left-2 ${
           theme === "light" ? "text-gray-500/50" : "text-gray-400/50"
         } opacity-60 transition-opacity duration-300 group-hover/skill-card:opacity-20`}
       />
       <Icon
-        className={`absolute h-5 w-5 top-2 right-2 ${
+        className={`absolute h-5w-5 top-2 right-2 ${
           theme === "light" ? "text-gray-500/50" : "text-gray-400/50"
         } opacity-60 transition-opacity duration-300 group-hover/skill-card:opacity-20`}
       />
       <Icon
-        className={`absolute h-5 w-5 bottom-2 right-2 ${
+        className={`absolute h-5w-5 bottom-2 right-2 ${
           theme === "light" ? "text-gray-500/50" : "text-gray-400/50"
         } opacity-60 transition-opacity duration-300 group-hover/skill-card:opacity-20`}
       />

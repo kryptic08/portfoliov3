@@ -42,7 +42,6 @@ const SkillsCards = nextDynamic(() => import("@/components/ui/skills-cards"), {
   ),
 });
 import Footer from "@/components/Footer";
-import { MusicControls } from "@/components/ui/music-controls";
 
 // Dynamic imports for SSR-problematic components
 const SkyBackground = nextDynamic(
@@ -213,8 +212,6 @@ export default function Home() {
     useState(false);
   const [isRadialMenuOpen, setIsRadialMenuOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
-  const [isNavbarVisible, setIsNavbarVisible] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
   const spacerRef = useRef<HTMLDivElement>(null);
 
   // Handle window resize to determine if desktop
@@ -232,50 +229,6 @@ export default function Home() {
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, [isClient]);
-
-  // Handle navbar scroll animation
-  useEffect(() => {
-    if (typeof window === "undefined" || !isIntroAnimationFinished || !isClient)
-      return;
-
-    let timeoutId: NodeJS.Timeout;
-    let lastY = 0; // Use local variable instead of state
-
-    const handleScroll = () => {
-      // Clear previous timeout
-      if (timeoutId) clearTimeout(timeoutId);
-
-      // Debounce the scroll handler to prevent interference
-      timeoutId = setTimeout(() => {
-        const currentScrollY = window.scrollY;
-
-        // Simple navbar visibility logic
-        if (currentScrollY < 50) {
-          // Always show at top
-          setIsNavbarVisible(true);
-        } else {
-          // Check scroll direction
-          const scrollingDown = currentScrollY > lastY;
-          const scrollingUp = currentScrollY < lastY;
-
-          if (scrollingDown && currentScrollY > 100) {
-            setIsNavbarVisible(false);
-          } else if (scrollingUp) {
-            setIsNavbarVisible(true);
-          }
-        }
-
-        lastY = currentScrollY; // Update local variable
-        setLastScrollY(currentScrollY); // Update state for other potential uses
-      }, 10);
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      if (timeoutId) clearTimeout(timeoutId);
-    };
-  }, [isIntroAnimationFinished, isClient]); // Add isClient dependency
 
   useEffect(() => {
     setLottieTheme(theme === "dark" ? "dark" : "light");
@@ -340,28 +293,11 @@ export default function Home() {
     <>
       {/* Fixed navbar and music controls - centered together */}
       {isIntroAnimationFinished && (
-        <motion.div
-          className="fixed bottom-4 left-4 right-4 z-[9999] flex justify-center items-center gap-4 pointer-events-none"
-          style={{
-            position: "fixed",
-            willChange: "auto",
-            transform: "translateZ(0)", // Force hardware acceleration and new stacking context
-            backfaceVisibility: "hidden", // Ensure stability
-          }}
-          initial={{ y: 0, opacity: 1 }}
-          animate={{
-            y: isNavbarVisible ? 0 : 100,
-            opacity: isNavbarVisible ? 1 : 0,
-          }}
-          transition={{
-            duration: 0.3,
-            ease: [0.25, 0.26, 0.45, 0.94], // easeOutQuart for smooth animation
-          }}
-        >
+        <div className="fixed bottom-4 left-4 right-4 z-[9999] flex justify-center items-center gap-4 pointer-events-none">
           <div className="pointer-events-auto absolute left-10 bottom-1/16 transform -translate-y-1/2">
             <NavbarMenuGlass onMenuToggle={handleMenuToggle} />
           </div>
-        </motion.div>
+        </div>
       )}
 
       <PageTransition>
@@ -447,11 +383,7 @@ export default function Home() {
                     className="absolute bottom-[70vh] left-1/2 -translate-x-1/2 z-[100] md:bottom-[70vh] xs:bottom-[65vh]"
                   >
                     <div className="flex items-center">
-                      <DraggableStar
-                        size={40}
-                        maxDragDistance={10}
-                        tooltip="Help me reach the stars"
-                      />
+                      <DraggableStar size={40} maxDragDistance={10} />
                     </div>
                   </button>
 
@@ -483,9 +415,6 @@ export default function Home() {
                     </TextReveal>
                   </div>
                   <div className="absolute bottom-[13vh] right-[5vw] z-[100] p-4 sm:p-8 lg:p-10">
-                    <div className="pointer-events-auto">
-                      <MusicControls />
-                    </div>
                     <TextReveal
                       key={`kirby-${pathname}`}
                       threshold="top 100%"
@@ -525,7 +454,7 @@ export default function Home() {
                 </div>
 
                 {/* Transition cloud footer*/}
-                <div className="absolute xs:bottom-[185vh] lg:bottom-[50vh] md:bottom-[85vh] scale-125 bottom-[-100vh] left-0 w-full h-[100vh] z-[150] pointer-events-none">
+                <div className="absolute xs:bottom-[105vh] lg:bottom-[80vh] md:bottom-[35vh] scale-125 bottom-[-100vh] left-0 w-full h-[100vh] z-[150] pointer-events-none">
                   <TurbulentImage
                     className="w-full h-full relative"
                     baseFrequency={0.02}
@@ -616,10 +545,10 @@ export default function Home() {
                       <div className="w-[100%] mx-auto min-h-screen bg-gray-100 dark:bg-gray-950 flex items-center justify-center">
                         <ScrollReveal variant="slideUp">
                           <div
-                            id="skills"
+                            id="tech-stack"
                             className="lg:scale-100 flex flex-grow relative h-[100vh] w-full items-center justify-center"
                           >
-                            <SkillsCards />
+                            <TechMarquee />
                           </div>
                         </ScrollReveal>
                       </div>
@@ -658,9 +587,6 @@ export default function Home() {
                       />
                     </div>
                     <div className="my-[20vh] sm:my-[20vh] md:my-[20vh]"></div>
-                    <ScrollReveal variant="slideUp">
-                      <TechMarquee />
-                    </ScrollReveal>
                   </section>
 
                   <section

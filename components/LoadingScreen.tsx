@@ -9,34 +9,37 @@ export default function LoadingScreen() {
   const [isVisible, setIsVisible] = useState(true);
 
   useEffect(() => {
-    // Simulate loading progress
-    const interval = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          setTimeout(() => setIsVisible(false), 500);
-          return 100;
-        }
-        return prev + Math.random() * 5;
-      });
-    }, 100);
+    let animationFrameId: number;
+    const startTime = Date.now();
+    const duration = 4000; // 4 seconds to reach ~99%
 
-    // Listen for the criticalAssetsLoaded event
+    const updateProgress = () => {
+      const elapsedTime = Date.now() - startTime;
+      const newProgress = Math.min(99, (elapsedTime / duration) * 100);
+      setProgress(newProgress);
+      if (newProgress < 99) {
+        animationFrameId = requestAnimationFrame(updateProgress);
+      }
+    };
+
+    animationFrameId = requestAnimationFrame(updateProgress);
+
     const handleAssetsLoaded = () => {
+      cancelAnimationFrame(animationFrameId);
       setProgress(100);
       setTimeout(() => setIsVisible(false), 500);
     };
 
     window.addEventListener("criticalAssetsLoaded", handleAssetsLoaded);
 
-    // Failsafe
     const failsafe = setTimeout(() => {
-      setProgress(100);
-      setTimeout(() => setIsVisible(false), 500);
+      if (progress < 100) {
+        handleAssetsLoaded();
+      }
     }, 5000);
 
     return () => {
-      clearInterval(interval);
+      cancelAnimationFrame(animationFrameId);
       clearTimeout(failsafe);
       window.removeEventListener("criticalAssetsLoaded", handleAssetsLoaded);
     };

@@ -229,10 +229,10 @@ export default function Footer() {
                 </li>
                 <li>
                   <Link
-                    href="#skills"
+                    href="#tech-stack"
                     className="font-inter-tight hover:underline"
                   >
-                    Skills
+                    Tech Stack
                   </Link>
                 </li>
                 <li>

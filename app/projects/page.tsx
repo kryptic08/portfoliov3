@@ -16,6 +16,8 @@ import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
 import { RadialMenu } from "@/components/ui/radial-menu";
 import { useSound } from "@/hooks/useSound";
 import { useNavigation } from "@/context/NavigationProvider";
+import GlassSurface from "@/components/ui/glass-surface";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -218,6 +220,7 @@ export default function ProjectsPage() {
                       creative work. Each project showcases different skills,
                       technologies, and approaches to problem-solving.
                     </p>
+                    <ThemeToggle className="my-4" />
                   </div>
 
                   {/* Debug panel with proper spacing and z-index */}
@@ -306,19 +309,29 @@ export default function ProjectsPage() {
 
                   {/* Back to top button - improved positioning */}
                   <div className="fixed bottom-8 right-6 z-40">
-                    <GlowingButton
-                      title="Back to Top"
-                      icon={<ArrowUpCircleIcon className="h-5 w-5" />}
-                      href="#top"
-                      variant="default"
-                      className={`w-auto inline-flex shadow-lg ${
-                        theme === "light"
-                          ? "bg-white border-gray-200/50 hover:bg-gray-50"
-                          : "bg-gray-950 border-white/10 hover:bg-gray-900"
-                      } transition-all duration-300 hover:scale-105`}
-                      borderWidth={1}
-                      blur={0}
-                    />
+                    <button
+                      onClick={() => {
+                        play("click");
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      aria-label="Back to Top"
+                    >
+                      <GlassSurface
+                        width="auto"
+                        height="auto"
+                        borderRadius={80}
+                        borderWidth={0.903}
+                        opacity={90}
+                        blueOffset={5}
+                        redOffset={19}
+                        greenOffset={10}
+                        blur={70}
+                        displace={0.16}
+                        className="px-6 my-0.5 sm:my-1 sm:px-6"
+                      >
+                        <h1>Back to Top</h1>
+                      </GlassSurface>
+                    </button>
                   </div>
 
                   {/* Add the sync button */}

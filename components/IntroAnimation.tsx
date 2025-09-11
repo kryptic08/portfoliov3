@@ -198,21 +198,14 @@ const IntroAnimation: React.FC<IntroAnimationProps> = ({
     });
   }, [shouldDisplayIntro, currentGreeting]);
 
-  // Cycle through greetings continuously while waiting for assets
+  // Cycle through greetings
   useEffect(() => {
-    if (!isReady || !showCurtain || !shouldDisplayIntro) return;
+    if (!isReady || !showCurtain || !shouldDisplayIntro || !allAssetsReady)
+      return;
 
-    // Continue cycling greetings even during loading
-    if (!allAssetsReady || currentGreeting < greetings.length) {
+    if (currentGreeting < greetings.length) {
       const timer = setTimeout(() => {
-        setCurrentGreeting((prev) => {
-          // If assets aren't ready, cycle back to beginning after last greeting
-          if (!allAssetsReady && prev >= greetings.length - 1) {
-            return 0;
-          }
-          // If assets are ready, proceed normally
-          return prev + 1;
-        });
+        setCurrentGreeting((prev) => prev + 1);
       }, 220);
       return () => clearTimeout(timer);
     }

@@ -461,76 +461,110 @@ export default function FilteredProjectsGrid({
         (p) => (p.id?.toString() || p.title) === editingProject
       );
 
-      if (!originalProject) {
-        throw new Error("Original project not found");
+      if (!originalProject || !originalProject.id) {
+        throw new Error("Original project not found or missing ID");
       }
 
-      // Prepare the updated project data
-      const updatedProject = {
-        ...originalProject,
-        title: editForm.title || originalProject.title,
-        description: editForm.description || originalProject.description,
-        image: editForm.image || originalProject.image,
-        video: editForm.video || originalProject.video,
-        videoAutoplay:
-          editForm.videoAutoplay !== undefined
-            ? editForm.videoAutoplay
-            : originalProject.videoAutoplay,
-        technologies: Array.isArray(editForm.technologies)
+      // Prepare the updated project data - only include changed fields
+      const updatedProject: Partial<Project> = {
+        id: originalProject.id,
+      };
+
+      // Only include fields that have been modified
+      if (
+        editForm.title !== undefined &&
+        editForm.title !== originalProject.title
+      ) {
+        updatedProject.title = editForm.title;
+      }
+      if (
+        editForm.description !== undefined &&
+        editForm.description !== originalProject.description
+      ) {
+        updatedProject.description = editForm.description;
+      }
+      if (
+        editForm.image !== undefined &&
+        editForm.image !== originalProject.image
+      ) {
+        updatedProject.image = editForm.image || null;
+      }
+      if (
+        editForm.video !== undefined &&
+        editForm.video !== originalProject.video
+      ) {
+        updatedProject.video = editForm.video || null;
+      }
+      if (
+        editForm.videoAutoplay !== undefined &&
+        editForm.videoAutoplay !== originalProject.videoAutoplay
+      ) {
+        updatedProject.videoAutoplay = editForm.videoAutoplay;
+      }
+      if (editForm.technologies !== undefined) {
+        const newTech = Array.isArray(editForm.technologies)
           ? editForm.technologies
           : editForm.technologies
           ? editForm.technologies.split(",").map((t: string) => t.trim())
-          : originalProject.technologies,
-        github: editForm.github || originalProject.github,
-        liveDemo: editForm.liveDemo || originalProject.liveDemo,
-        featured:
-          editForm.featured !== undefined
-            ? editForm.featured
-            : originalProject.featured,
-        tags: editForm.tags || originalProject.tags,
-        is_kirbycope_media:
-          editForm.is_kirbycope_media !== undefined
-            ? editForm.is_kirbycope_media
-            : originalProject.is_kirbycope_media,
+          : [];
+        if (
+          JSON.stringify(newTech) !==
+          JSON.stringify(originalProject.technologies)
+        ) {
+          updatedProject.technologies = newTech;
+        }
+      }
+      if (
+        editForm.github !== undefined &&
+        editForm.github !== originalProject.github
+      ) {
+        updatedProject.github = editForm.github || null;
+      }
+      if (
+        editForm.liveDemo !== undefined &&
+        editForm.liveDemo !== originalProject.liveDemo
+      ) {
+        updatedProject.liveDemo = editForm.liveDemo || null;
+      }
+      if (
+        editForm.featured !== undefined &&
+        editForm.featured !== originalProject.featured
+      ) {
+        updatedProject.featured = editForm.featured;
+      }
+      if (
+        editForm.tags !== undefined &&
+        JSON.stringify(editForm.tags) !== JSON.stringify(originalProject.tags)
+      ) {
+        updatedProject.tags = editForm.tags;
+      }
+      if (
+        editForm.is_kirbycope_media !== undefined &&
+        editForm.is_kirbycope_media !== originalProject.is_kirbycope_media
+      ) {
+        updatedProject.is_kirbycope_media = editForm.is_kirbycope_media;
+      }
+
+      console.log("Updating project with data:", updatedProject);
+
+      // Use the updateProject function from the data layer
+      const success = await updateProject(originalProject.id, updatedProject);
+
+      if (!success) {
+        throw new Error("Failed to update project in database");
+      }
+
+      console.log("Project updated successfully");
+
+      // Create the fully updated project for local state
+      const fullyUpdatedProject = {
+        ...originalProject,
+        ...updatedProject,
       };
-
-      // Get current session for authentication using secure auth
-      const { getSupabase } = await import("@/lib/auth");
-      const supabase = await getSupabase();
-      const {
-        data: { session },
-        error: sessionError,
-      } = await supabase.auth.getSession();
-      if (sessionError || !session) {
-        throw new Error("Authentication required. Please log in again.");
-      }
-
-      // Call the edit API
-      const response = await fetch("/api/projects/edit", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({
-          id: originalProject.id,
-          ...updatedProject,
-        }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to update project");
-      }
-
-      const result = await response.json();
-      console.log("Project updated successfully:", result);
 
       // Update the local state
       setFilteredProjects((prev) =>
-        prev.map((p) =>
-          (p.id?.toString() || p.title) === editingProject ? updatedProject : p
-        )
+        prev.map((p) => (p.id === originalProject.id ? fullyUpdatedProject : p))
       );
 
       // Close the edit form

@@ -24,8 +24,8 @@ export const MusicControls = ({ className = "" }: MusicControlsProps) => {
       transition={{ delay: 0.2, duration: 0.5, type: "spring" }}
     >
       <GlassSurface
-        width={80}
-        height={80}
+        width={50}
+        height={50}
         borderRadius={80}
         className="transition-all duration-300 ease-out hover:shadow-lg"
       >

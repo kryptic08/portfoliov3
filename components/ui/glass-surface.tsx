@@ -170,16 +170,30 @@ const GlassSurface: React.FC<GlassSurfaceProps> = ({
     setTimeout(updateDisplacementMap, 0);
   }, [width, height]);
 
-  const supportsSVGFilters = () => {
-    // Add SSR safety check
+  const getBrowserType = () => {
     if (typeof window === "undefined" || typeof navigator === "undefined")
-      return false;
+      return "unknown";
 
     const isWebkit =
       /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
     const isFirefox = /Firefox/.test(navigator.userAgent);
+    const isChrome =
+      /Chrome/.test(navigator.userAgent) && !/Safari/.test(navigator.userAgent);
 
-    if (isWebkit || isFirefox) {
+    if (isFirefox) return "firefox";
+    if (isWebkit) return "safari";
+    if (isChrome) return "chrome";
+    return "other";
+  };
+
+  const supportsSVGFilters = () => {
+    const browserType = getBrowserType();
+
+    if (
+      browserType === "firefox" ||
+      browserType === "safari" ||
+      browserType === "unknown"
+    ) {
       return false;
     }
 
@@ -214,6 +228,7 @@ const GlassSurface: React.FC<GlassSurfaceProps> = ({
 
     const svgSupported = supportsSVGFilters();
     const backdropFilterSupported = supportsBackdropFilter();
+    const browserType = getBrowserType();
 
     if (svgSupported) {
       return {
@@ -240,15 +255,41 @@ const GlassSurface: React.FC<GlassSurfaceProps> = ({
              0px 8px 24px rgba(17, 17, 26, 0.05) inset,
              0px 16px 56px rgba(17, 17, 26, 0.05) inset`,
       };
-    } else {
+    }
+
+    // Firefox-specific optimized fallback
+    if (browserType === "firefox") {
+      return {
+        ...baseStyles,
+        background: isDarkMode
+          ? "rgba(30, 35, 45, 0.85)"
+          : "rgba(255, 255, 255, 0.75)",
+        border: isDarkMode
+          ? "1px solid rgba(255, 255, 255, 0.15)"
+          : "1px solid rgba(0, 0, 0, 0.1)",
+        boxShadow: isDarkMode
+          ? `0 4px 16px 0 rgba(0, 0, 0, 0.25),
+             0 1px 4px 0 rgba(0, 0, 0, 0.15),
+             inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
+             inset 0 -1px 0 0 rgba(255, 255, 255, 0.05)`
+          : `0 4px 16px 0 rgba(0, 0, 0, 0.1),
+             0 1px 4px 0 rgba(0, 0, 0, 0.05),
+             inset 0 1px 0 0 rgba(255, 255, 255, 0.8),
+             inset 0 -1px 0 0 rgba(255, 255, 255, 0.6)`,
+      };
+    }
+
+    // Safari and other browsers
+    else {
       if (isDarkMode) {
         if (!backdropFilterSupported) {
           return {
             ...baseStyles,
-            background: "rgba(0, 0, 0, 0.4)",
+            background: "rgba(25, 30, 40, 0.8)",
             border: "1px solid rgba(255, 255, 255, 0.2)",
-            boxShadow: `inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
-                        inset 0 -1px 0 0 rgba(255, 255, 255, 0.1)`,
+            boxShadow: `0 4px 16px 0 rgba(0, 0, 0, 0.2),
+                        inset 0 1px 0 0 rgba(255, 255, 255, 0.15),
+                        inset 0 -1px 0 0 rgba(255, 255, 255, 0.08)`,
           };
         } else {
           return {
@@ -265,10 +306,11 @@ const GlassSurface: React.FC<GlassSurfaceProps> = ({
         if (!backdropFilterSupported) {
           return {
             ...baseStyles,
-            background: "rgba(255, 255, 255, 0.4)",
-            border: "1px solid rgba(255, 255, 255, 0.3)",
-            boxShadow: `inset 0 1px 0 0 rgba(255, 255, 255, 0.5),
-                        inset 0 -1px 0 0 rgba(255, 255, 255, 0.3)`,
+            background: "rgba(255, 255, 255, 0.8)",
+            border: "1px solid rgba(0, 0, 0, 0.1)",
+            boxShadow: `0 4px 16px 0 rgba(31, 38, 135, 0.1),
+                        inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
+                        inset 0 -1px 0 0 rgba(255, 255, 255, 0.7)`,
           };
         } else {
           return {
@@ -294,10 +336,12 @@ const GlassSurface: React.FC<GlassSurfaceProps> = ({
     ? "focus-visible:outline-2 focus-visible:outline-[#0A84FF] focus-visible:outline-offset-2"
     : "focus-visible:outline-2 focus-visible:outline-[#007AFF] focus-visible:outline-offset-2";
 
+  const fallbackBlurClasses = "";
+
   return (
     <div
       ref={containerRef}
-      className={`${glassSurfaceClasses} ${focusVisibleClasses} ${className}`}
+      className={`${glassSurfaceClasses} ${focusVisibleClasses} ${fallbackBlurClasses} ${className}`}
       style={getContainerStyles()}
     >
       <svg
