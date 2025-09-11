@@ -107,7 +107,6 @@ import WeatherCompact from "@/components/ui/WeatherCompact";
 import TurbulentImage from "@/components/TurbulentImage";
 import Link from "next/link";
 import { TextShimmer } from "@/components/ui/TextShimmer";
-import TopText from "@/components/ui/TopText";
 import DraggableStar from "@/components/ui/DraggableStar";
 
 function ParallaxFallingVideo() {
@@ -308,7 +307,8 @@ export default function Home() {
           />
 
           <AnimatePresence>
-            <div className="pointer-events-auto fixed z-[999]">
+            {/* Chat assistant floating */}
+            <div className="pointer-events-auto fixed bottom-6 right-6 z-[90]">
               <ChatBot position="right" />
             </div>
             {isIntroAnimationFinished && (
@@ -318,39 +318,18 @@ export default function Home() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.5 }}
               >
-                {/* Hero section with Sky background and centered webm */}
-                <div className="relative w-full min-h-screen z-0">
-                  {/* Sky background layer */}
-                  <SkyBackground className="z-[40]" distortion={true} />
-
-                  {/* Centered looping webm with scroll-linked parallax fall into the foreground */}
-                  <div className="relative z-[50] flex items-center justify-center w-full h-full px-3 sm:px-6">
-                    {/* Sticky wrapper keeps the video pinned while the page scrolls */}
-                    <motion.div
-                      className="w-full flex justify-center fixed top-[16vh] sm:top-[16vh] md:top-[18vh] lg:top-[20vh] px-3 sm:px-6"
-                      initial={{ opacity: 1 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ duration: 0.4, ease: "easeOut" }}
-                    >
-                      {/* Use scrollYProgress to map scroll to translateY for smooth, non-jittery parallax */}
-                      <ParallaxFallingVideo />
-                    </motion.div>
-                  </div>
-
-                  {/* Sky foreground layer */}
-                  <SkyForeground className="z-[99]" distortion={true} />
-
-                  <div className="fixed top-1/2 right-2 lg:right-20 sm:right-5 md:right-6 -translate-y-1/2 z-[60] scale-90 sm:scale-100">
-                    <ScrollReveal variant="scale" delay={0.2}>
-                      <CircularText
-                        className="font-jetbrains-mono z-[50]"
-                        text="Scroll Down For More -"
-                        spinDuration={30}
-                      />
-                    </ScrollReveal>
-                  </div>
-
-                  <div className="fixed w-[100vw] h-[100vh] z-[45] ">
+                {/* ================= HERO SECTION ================= */}
+                <section
+                  id="hero"
+                  className="relative w-full min-h-screen overflow-hidden"
+                >
+                  {/* Background */}
+                  <SkyBackground
+                    className="absolute inset-0 z-0"
+                    distortion={true}
+                  />
+                  {/* Dot Grid (decor) */}
+                  <div className="pointer-events-none fixed inset-0 z-10">
                     <DotGrid
                       dotSize={1}
                       gap={15}
@@ -363,6 +342,40 @@ export default function Home() {
                       returnDuration={1.5}
                     />
                   </div>
+                  {/* Video + Interactive Star */}
+                  <div className="relative flex items-center justify-center w-full h-full z-20 px-3 sm:px-6">
+                    {/* Draggable Star placed above video and centered */}
+                    <div
+                      className="pointer-events-auto absolute top-[30vh] left-1/2 -translate-x-1/2 z-50"
+                      aria-label="Scroll trigger"
+                    >
+                      <DraggableStar size={40} maxDragDistance={10} />
+                    </div>
+                    <motion.div
+                      className="w-full flex justify-center fixed top-[16vh] sm:top-[16vh] md:top-[18vh] lg:top-[20vh] px-3 sm:px-6"
+                      initial={{ opacity: 1 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.4, ease: "easeOut" }}
+                    >
+                      <ParallaxFallingVideo />
+                    </motion.div>
+                  </div>
+                  {/* Foreground atmospheric layer */}
+                  <SkyForeground
+                    className="pointer-events-none absolute inset-0 z-30"
+                    distortion={true}
+                  />
+                  {/* Circular Scroll Indicator */}
+                  <div className="fixed top-1/2 right-2 lg:right-20 sm:right-5 md:right-6 -translate-y-1/2 z-40 scale-90 sm:scale-100">
+                    <ScrollReveal variant="scale" delay={0.2}>
+                      <CircularText
+                        className="font-jetbrains-mono"
+                        text="Scroll Down For More -"
+                        spinDuration={30}
+                      />
+                    </ScrollReveal>
+                  </div>
+                  {/* Scroll button */}
                   <button
                     onClick={() => {
                       const footerElement = document.querySelector("#footer");
@@ -373,26 +386,20 @@ export default function Home() {
                           inline: "nearest",
                         });
                       } else {
-                        // Fallback: scroll to bottom of page
                         window.scrollTo({
                           top: document.documentElement.scrollHeight,
                           behavior: "smooth",
                         });
                       }
                     }}
-                    className="absolute bottom-[70vh] left-1/2 -translate-x-1/2 z-[100] md:bottom-[70vh] xs:bottom-[65vh]"
-                  >
-                    <div className="flex items-center">
-                      <DraggableStar size={40} maxDragDistance={10} />
+                    className="absolute bottom-[18vh] left-1/2 -translate-x-1/2 z-50"
+                  ></button>
+                  {/* HERO Text Left */}
+                  <div className="absolute top-5 left-0 z-50 p-4 sm:p-8 lg:p-10">
+                    {/* Theme toggle (kept near original visual position) */}
+                    <div className="absolute top-4 right-4 z-9999">
+                      <ThemeToggle />
                     </div>
-                  </button>
-
-                  <div className="absolute bottom-[90vh] flex flex-col right-2 -translate-x-1/2 z-[900]">
-                    <ThemeToggle />
-                  </div>
-
-                  {/* "PORTFOLIO" text positioned on top left */}
-                  <div className="absolute top-5 left-0 z-[100] p-4 sm:p-8 lg:p-10">
                     <TextReveal
                       key={`portfolio-${pathname}`}
                       delay={0.3}
@@ -414,7 +421,8 @@ export default function Home() {
                       </p>
                     </TextReveal>
                   </div>
-                  <div className="absolute bottom-[13vh] right-[5vw] z-[100] p-4 sm:p-8 lg:p-10">
+                  {/* HERO Text Right */}
+                  <div className="absolute bottom-[13vh] right-[5vw] z-50 p-4 sm:p-8 lg:p-10">
                     <TextReveal
                       key={`kirby-${pathname}`}
                       threshold="top 100%"
@@ -433,47 +441,29 @@ export default function Home() {
                       <WeatherCompact city="Bicol" />
                     </div>
                   </div>
-                </div>
+                  {/* Transition cloud overlays (kept absolute, lowered z) */}
+                </section>
 
-                {/* Transition cloud image between hero and about sections */}
-
-                <div className="absolute lg:top-[49vh] scale-125 xs:top-[45vh] left-0 w-full h-[95vh] z-[150] pointer-events-none">
-                  <TurbulentImage
-                    className="w-full h-full relative"
-                    baseFrequency={0.02}
-                    numOctaves={5}
-                    scale={10}
-                    animationSpeed={0.25}
-                  >
-                    <img
-                      className="w-full h-full object-cover"
-                      src="/Sky/Transi.png"
-                      alt="transition cloud"
-                    />
-                  </TurbulentImage>
-                </div>
-
-                {/* Transition cloud footer*/}
-                <div className="absolute xs:bottom-[105vh] lg:bottom-[80vh] md:bottom-[35vh] scale-125 bottom-[-100vh] left-0 w-full h-[100vh] z-[150] pointer-events-none">
-                  <TurbulentImage
-                    className="w-full h-full relative"
-                    baseFrequency={0.02}
-                    numOctaves={5}
-                    scale={10}
-                    animationSpeed={0.25}
-                  >
-                    <img
-                      className="w-full h-full object-cover"
-                      src="/Sky/Transi.png"
-                      alt="transition cloud"
-                    />
-                  </TurbulentImage>
-                </div>
-
-                {/* Fixed scroll indicator (right-center) */}
-
-                {/* About wrapper elevated above hero */}
-                <div className="relative top-[25vh] bg-gray-100 dark:bg-gray-950 z-[90]">
+                {/* ================= ABOUT SECTION ================= */}
+                <section
+                  id="about"
+                  className="relative bg-gray-100 dark:bg-gray-950 z-40 pt-[25vh]"
+                >
+                  <div className="absolute lg:top-[-55vh] xs:top-[-48vh] left-0 w-full h-[95vh] z-30 pointer-events-none select-none">
+                    <TurbulentImage
+                      className="w-full h-full relative scale-125"
+                      baseFrequency={0.02}
+                      numOctaves={5}
+                      scale={10}
+                      animationSpeed={0.25}
+                    >
+                      <img
+                        className="w-full h-full object-cover"
+                        src="/Sky/Transi.png"
+                        alt="transition cloud"
+                      />
+                    </TurbulentImage>
+                  </div>
                   <section
                     className={`w-full ${
                       theme === "light" ? "bg-gray-100" : "bg-gray-950"
@@ -554,83 +544,99 @@ export default function Home() {
                       </div>
                     </div>
                   </section>
+                </section>
 
-                  <section
-                    id="tech-stack"
-                    className={`w-full ${
-                      theme === "light" ? "bg-gray-100" : "bg-gray-950"
-                    } transition-colors duration-300`}
-                  >
-                    <h1 className="font-inter-tight text-gray-900 dark:text-white font-semibold uppercase text-center text-lg sm:text-xl md:text-2xl">
-                      Technologies I Use in creating this portfolio
-                    </h1>
-                    <div className="flex md:flex-row flex-col scale-75 md:scale-[90%] left-1/2 -translate-x-1/2 h-[60vh] sm:h-[70vh] md:h-[90vh] w-[95vw] z-[150] relative ">
-                      <BlobTextReveal
-                        text="<Next.js/> <Tailwind/> <Framer Motion/> <GSAP/> <Supabase/> <Lenis/> <Lucide/>"
-                        className="flex font-inter-tight text-gray-900 max-w-full md:max-w-[75%] dark:text-white font-bold uppercase justify-items-start xs:left-1/2"
-                        skeletonColor="hsl(200 20% 30%)"
-                        paddingX={60}
-                        paddingY={1}
-                        fontSize="70px"
-                        revealSpeed={5} // Faster reveal
-                        cascadeDelay={0.2} // 200ms delay between each word
+                {/* ================= TECH STACK SECTION ================= */}
+                <section
+                  id="tech-stack"
+                  className={`w-full ${
+                    theme === "light" ? "bg-gray-100" : "bg-gray-950"
+                  } transition-colors duration-300`}
+                >
+                  <h1 className="font-inter-tight text-gray-900 dark:text-white font-semibold uppercase text-center text-lg sm:text-xl md:text-2xl">
+                    Technologies I Use in creating this portfolio
+                  </h1>
+                  <div className="flex md:flex-row flex-col scale-75 md:scale-[90%] left-1/2 -translate-x-1/2 h-[60vh] sm:h-[70vh] md:h-[90vh] w-[95vw] z-[150] relative ">
+                    <BlobTextReveal
+                      text="<Next.js/> <Tailwind/> <Framer Motion/> <GSAP/> <Supabase/> <Lenis/> <Lucide/>"
+                      className="flex font-inter-tight text-gray-900 max-w-full md:max-w-[75%] dark:text-white font-bold uppercase justify-items-start xs:left-1/2"
+                      skeletonColor="hsl(200 20% 30%)"
+                      paddingX={60}
+                      paddingY={1}
+                      fontSize="70px"
+                      revealSpeed={5} // Faster reveal
+                      cascadeDelay={0.2} // 200ms delay between each word
+                    />
+                    <BlobTextReveal
+                      text="After Effects Blender Illustrator Photoshop"
+                      className="font-inter-tight text-gray-900 max-w-full md:max-w-[90%] dark:text-white font-semibold ml-2 items-center justify-center xs:left-1/2"
+                      skeletonColor="hsl(200 20% 30%)"
+                      paddingX={15}
+                      paddingY={1}
+                      fontSize="45px"
+                      revealSpeed={5} // Faster reveal
+                      cascadeDelay={0.2} // 200ms delay between each word
+                    />
+                  </div>
+                  <div className="my-[20vh] sm:my-[20vh] md:my-[20vh]"></div>
+                </section>
+                {/* ================= AI QUOTE SECTION ================= */}
+                <section
+                  className={`w-full ${
+                    theme === "light" ? "bg-gray-100" : "bg-gray-950"
+                  } transition-colors duration-300 z-40`}
+                >
+                  <div className="flex flex-row xs:flex-col xs:scale-[0.75] max-w-[full-30%] lg:max-h-[60%] font-inter-tight font-semibold uppercase my-2 ">
+                    <TextScroll
+                      enableBlur={true}
+                      baseOpacity={0.15}
+                      baseRotation={-3}
+                      textClassName="sticky text-red-900 dark:text-red-900 text-center text-[clamp(2.5rem,10vw,8.75rem)] text-justify max-w-full "
+                    >
+                      "AI will replace you"
+                    </TextScroll>
+                    <TextScroll
+                      enableBlur={true}
+                      baseOpacity={0.15}
+                      baseRotation={2}
+                      blurStrength={30}
+                      textClassName="text-gray-900 dark:text-white text-right text-[clamp(2.5rem,10vw,8.75rem)] text-center max-w-full "
+                    >
+                      Why fall against your will,
+                    </TextScroll>
+                  </div>
+                  <div className="flex flex-row max-w-full xs:scale-[0.75] justify-items-center gap-4 font-inter-tight font-semibold justify-center uppercase my-2 mx-4 ">
+                    <TextScroll
+                      enableBlur={true}
+                      baseOpacity={0.15}
+                      baseRotation={2}
+                      blurStrength={30}
+                      textClassName="text-purple-900 dark:text-purple text-center text-[clamp(2.5rem,10vw,8.75rem)] text-center justify-center max-w-full "
+                    >
+                      when you can rise above it?
+                    </TextScroll>
+                  </div>
+                  <div className="absolute xs:bottom-[93vh] lg:bottom-[80vh] md:bottom-[35vh] bottom-[-100vh] left-0 w-full h-[100vh] z-30 pointer-events-none select-none">
+                    <TurbulentImage
+                      className="w-full h-full relative scale-125"
+                      baseFrequency={0.02}
+                      numOctaves={5}
+                      scale={10}
+                      animationSpeed={0.25}
+                    >
+                      <img
+                        className="w-full h-full object-cover"
+                        src="/Sky/Transi.png"
+                        alt="transition cloud"
                       />
-                      <BlobTextReveal
-                        text="After Effects Blender Illustrator Photoshop"
-                        className="font-inter-tight text-gray-900 max-w-full md:max-w-[90%] dark:text-white font-semibold ml-2 items-center justify-center xs:left-1/2"
-                        skeletonColor="hsl(200 20% 30%)"
-                        paddingX={15}
-                        paddingY={1}
-                        fontSize="45px"
-                        revealSpeed={5} // Faster reveal
-                        cascadeDelay={0.2} // 200ms delay between each word
-                      />
-                    </div>
-                    <div className="my-[20vh] sm:my-[20vh] md:my-[20vh]"></div>
-                  </section>
+                    </TurbulentImage>
+                  </div>
+                </section>
 
-                  <section
-                    className={`w-full ${
-                      theme === "light" ? "bg-gray-100" : "bg-gray-950"
-                    } transition-colors duration-300 z-[250]`}
-                  >
-                    <div className="flex flex-row xs:flex-col xs:scale-[0.75] max-w-[full-30%] lg:max-h-[60%] font-inter-tight font-semibold uppercase my-2 ">
-                      <TextScroll
-                        enableBlur={true}
-                        baseOpacity={0.15}
-                        baseRotation={-3}
-                        textClassName="sticky text-red-900 dark:text-red-900 text-center text-[clamp(2.5rem,10vw,8.75rem)] text-justify max-w-full "
-                      >
-                        "AI will replace you"
-                      </TextScroll>
-                      <TextScroll
-                        enableBlur={true}
-                        baseOpacity={0.15}
-                        baseRotation={2}
-                        blurStrength={30}
-                        textClassName="text-gray-900 dark:text-white text-right text-[clamp(2.5rem,10vw,8.75rem)] text-center max-w-full "
-                      >
-                        Why fall against your will,
-                      </TextScroll>
-                    </div>
-                    <div className="flex flex-row max-w-full xs:scale-[0.75] justify-items-center gap-4 font-inter-tight font-semibold justify-center uppercase my-2 mx-4 ">
-                      <TextScroll
-                        enableBlur={true}
-                        baseOpacity={0.15}
-                        baseRotation={2}
-                        blurStrength={30}
-                        textClassName="text-purple-900 dark:text-purple text-center text-[clamp(2.5rem,10vw,8.75rem)] text-center justify-center max-w-full "
-                      >
-                        when you can rise above it?
-                      </TextScroll>
-                    </div>
-                  </section>
-                </div>
-
-                {/* Footer moved to bottom with proper spacing */}
-                <div className="relative w-full z-[150] mt-[100vh]">
+                {/* ================= FOOTER SECTION ================= */}
+                <footer className="relative w-full z-50 pt-32">
                   <Footer />
-                </div>
+                </footer>
               </motion.div>
             )}
           </AnimatePresence>

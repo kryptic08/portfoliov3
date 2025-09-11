@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   description: "A Computer Science student's small corner of the internet",
   metadataBase: new URL("https://kirbycope.com"),
   keywords:
-    "computer science, albay, bicol, web development, coding, portfolio, animation, design, graphic design, programmer, software engineer, frontend, UI/UX, NextJS, React, TailwindCSS, Vercel, Figma, Adobe, Illustrator, Photoshop, After Effects",
+    "computer science, philippines, bicol university, bu, webdev, ai, albay, bicol, web development, coding, portfolio, animation, design, graphic design, programmer, software engineer, frontend, UI/UX, NextJS, React, TailwindCSS, Vercel, Figma, Adobe, Illustrator, Photoshop, After Effects",
   authors: [{ name: "Kirby Cope" }],
   creator: "Kirby Cope",
   publisher: "Kirby Cope",

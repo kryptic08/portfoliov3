@@ -965,7 +965,7 @@ export const SkyBackground: React.FC<SkyBackgroundProps> = ({
 }) => {
   const [loaded, setLoaded] = useState(false);
 
-  const primarySrc = "/Sky/Sky Background.png";
+  const primarySrc = "/Sky/SkyBackground.png";
   const fallbackSrc =
     "https://cdn.jsdelivr.net/gh/kryptic08/videoreposite@main/Public/SkyBackground.png";
   const [imageSrc, setImageSrc] = useState(primarySrc);
@@ -1001,7 +1001,7 @@ export const SkyForeground: React.FC<SkyForegroundProps> = ({
 }) => {
   const [loaded, setLoaded] = useState(false);
 
-  const primarySrc = "/Sky/Sky Foregound.png";
+  const primarySrc = "/Sky/SkyForegound.png";
   const fallbackSrc =
     "https://cdn.jsdelivr.net/gh/kryptic08/videoreposite@main/Public/SkyForeground.png";
   const [imageSrc, setImageSrc] = useState(primarySrc);

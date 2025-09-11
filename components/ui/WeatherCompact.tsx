@@ -152,12 +152,13 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
               {" "}
               {/* This div will contain city, temp, and credits */}
               <div className="flex items-baseline gap-1">
-                <div className={`text-xl text-yellow-500 font-bold italic`}>
+                <div className={`text-lg text-yellow-500 font-semibold italic`}>
                   {city}
-                  <span className={`font-light text-lg ${textMuted}`}> |</span>
                 </div>
                 {!loading && !error && (
-                  <span className={`text-xl font-bold pr-10 ${textPrimary}`}>
+                  <span
+                    className={`text-lg font-semibold pr-10 ${textPrimary}`}
+                  >
                     {getTemperature(weather?.temperature)}
                   </span>
                 )}
