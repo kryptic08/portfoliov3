@@ -124,7 +124,7 @@ function ParallaxFallingVideo() {
 
   return (
     <motion.video
-      className="w-[220vw] sm:w-[120vw] md:w-[100vw] lg:w-[960px] max-w-[960px] max-h-[78vh] sm:max-h-[76vh] object-contain rounded-xl"
+      className="w-[195vw] sm:w-[120vw] md:w-[100vw] lg:w-[960px] max-w-[960px] max-h-[78vh] sm:max-h-[76vh] object-contain rounded-xl"
       autoPlay
       loop
       muted
@@ -325,7 +325,7 @@ export default function Home() {
                 >
                   {/* Background */}
                   <SkyBackground
-                    className="absolute inset-0 z-0"
+                    className="absolute inset-0 z-0 pointer-events-auto"
                     distortion={true}
                   />
                   {/* Dot Grid (decor) */}
@@ -352,7 +352,7 @@ export default function Home() {
                       <DraggableStar size={40} maxDragDistance={10} />
                     </div>
                     <motion.div
-                      className="w-full flex justify-center fixed top-[16vh] sm:top-[16vh] md:top-[18vh] lg:top-[20vh] px-3 sm:px-6"
+                      className="w-full flex justify-center fixed top-[16vh] sm:top-[16vh] md:top-[18vh] lg:top-[20vh] px-3 sm:px-6 pointer-events-none"
                       initial={{ opacity: 1 }}
                       animate={{ opacity: 1 }}
                       transition={{ duration: 0.4, ease: "easeOut" }}
@@ -366,7 +366,7 @@ export default function Home() {
                     distortion={true}
                   />
                   {/* Circular Scroll Indicator */}
-                  <div className="fixed top-1/2 right-2 lg:right-20 sm:right-5 md:right-6 -translate-y-1/2 z-40 scale-90 sm:scale-100">
+                  <div className="fixed top-1/2 right-2 lg:right-20 sm:right-5 md:right-6 -translate-y-1/2 z-10 scale-90 sm:scale-100 pointer-events-none">
                     <ScrollReveal variant="scale" delay={0.2}>
                       <CircularText
                         className="font-jetbrains-mono"
@@ -563,7 +563,7 @@ export default function Home() {
                       skeletonColor="hsl(200 20% 30%)"
                       paddingX={60}
                       paddingY={1}
-                      fontSize="70px"
+                      fontSize="50px"
                       revealSpeed={5} // Faster reveal
                       cascadeDelay={0.2} // 200ms delay between each word
                     />
@@ -573,7 +573,7 @@ export default function Home() {
                       skeletonColor="hsl(200 20% 30%)"
                       paddingX={15}
                       paddingY={1}
-                      fontSize="45px"
+                      fontSize="25px"
                       revealSpeed={5} // Faster reveal
                       cascadeDelay={0.2} // 200ms delay between each word
                     />
@@ -616,22 +616,22 @@ export default function Home() {
                       when you can rise above it?
                     </TextScroll>
                   </div>
-                  <div className="absolute xs:bottom-[93vh] lg:bottom-[80vh] md:bottom-[35vh] bottom-[-100vh] left-0 w-full h-[100vh] z-30 pointer-events-none select-none">
-                    <TurbulentImage
-                      className="w-full h-full relative scale-125"
-                      baseFrequency={0.02}
-                      numOctaves={5}
-                      scale={10}
-                      animationSpeed={0.25}
-                    >
-                      <img
-                        className="w-full h-full object-cover"
-                        src="/Sky/Transi.png"
-                        alt="transition cloud"
-                      />
-                    </TurbulentImage>
-                  </div>
                 </section>
+                <div className="absolute xs:bottom-[93vh] lg:bottom-[80vh] xl:bottom-[50vh] md:bottom-[35vh] bottom-[-100vh] left-0 w-full h-[100vh] z-30 pointer-events-none select-none">
+                  <TurbulentImage
+                    className="w-full h-full relative scale-125"
+                    baseFrequency={0.02}
+                    numOctaves={5}
+                    scale={10}
+                    animationSpeed={0.25}
+                  >
+                    <img
+                      className="w-full h-full object-cover"
+                      src="/Sky/Transi.png"
+                      alt="transition cloud"
+                    />
+                  </TurbulentImage>
+                </div>
 
                 {/* ================= FOOTER SECTION ================= */}
                 <footer className="relative w-full z-50 pt-32">
