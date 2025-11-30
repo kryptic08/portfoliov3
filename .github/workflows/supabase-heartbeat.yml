@@ -1,0 +1,36 @@
+name: Supabase Heartbeat
+
+on:
+  schedule:
+    # Run every 5 days at midnight UTC to keep Supabase awake
+    # Supabase free tier sleeps after 7 days of inactivity
+    - cron: "0 0 */5 * *"
+  workflow_dispatch:
+    # Allow manual trigger from GitHub Actions UI
+
+jobs:
+  heartbeat:
+    name: Ping Supabase
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send heartbeat request
+        run: |
+          echo "Sending heartbeat to keep Supabase alive..."
+          RESPONSE=$(curl -s -w "\n%{http_code}" https://kirbycope.com/api/heartbeat)
+          HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+
+          echo "Response Code: $HTTP_CODE"
+          echo "Response Body: $BODY"
+
+          if [ "$HTTP_CODE" -eq 200 ]; then
+            echo "✅ Heartbeat successful - Supabase is alive!"
+          else
+            echo "❌ Heartbeat failed with status $HTTP_CODE"
+            exit 1
+          fi
+
+      - name: Log timestamp
+        run: |
+          echo "Heartbeat completed at: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+          echo "Next scheduled run: in ~5 days"

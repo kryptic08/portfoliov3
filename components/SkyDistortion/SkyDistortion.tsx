@@ -925,23 +925,42 @@ const SkyImage: React.FC<SkyImageProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   useFluid(canvasRef.current, containerRef.current, distortion, {
     from: "#757e97", // Darker sky blue-grey
     to: "#b3bacf", // Lighter, almost white for cloud effect
   });
 
+  const handleLoad = () => {
+    setIsLoaded(true);
+    onLoad?.();
+  };
+
   return (
     <div
       ref={containerRef}
       className={`absolute inset-0 w-full h-full overflow-hidden ${className}`}
     >
+      {/* Blurred placeholder that shows immediately */}
+      <div
+        className={`absolute inset-0 w-full h-full transition-opacity duration-700 ease-out ${
+          isLoaded ? "opacity-0" : "opacity-100"
+        }`}
+        style={{
+          background: "linear-gradient(to bottom, #a8c0d4, #d4e0ec)",
+        }}
+      />
       <img
         src={src}
         alt={alt}
-        className="w-full h-full object-cover pointer-events-none"
+        className={`w-full h-full object-cover pointer-events-none transition-all duration-700 ease-out ${
+          isLoaded
+            ? "blur-0 opacity-100 scale-100"
+            : "blur-md opacity-0 scale-105"
+        }`}
         style={{ display: "block", minWidth: "100%", minHeight: "100%" }}
-        onLoad={onLoad}
+        onLoad={handleLoad}
         onError={onError}
       />
       {distortion && (

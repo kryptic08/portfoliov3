@@ -53,7 +53,7 @@ async function generateWithFallback(chatMessages: any[], options: any = {}) {
   try {
     return await retryWithBackoff(async () => {
       const model = genAI.getGenerativeModel({ 
-        model: 'gemini-1.5-flash',
+        model: 'gemini-2.5-flash',
       });
       
       return await model.generateContent({

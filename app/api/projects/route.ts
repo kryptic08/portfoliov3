@@ -6,6 +6,10 @@ import { cookies } from 'next/headers';
 // Enable edge runtime for Cloudflare Pages compatibility
 export const runtime = 'edge';
 
+// Revalidate every 6 days (518400 seconds) to keep Supabase awake
+// This ensures the API is called at least once before the 7-day sleep threshold
+export const revalidate = 518400;
+
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
 
@@ -63,8 +67,39 @@ function processProjectData(project: any) {
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
+  const heartbeat = searchParams.get('heartbeat');
   const tag = searchParams.get('tag');
   const featured = searchParams.get('featured');
+
+  // Heartbeat endpoint - lightweight ping to keep Supabase awake
+  if (heartbeat === 'true') {
+    try {
+      // Simple query to wake up the database
+      const { count, error } = await publicSupabase
+        .from('projects')
+        .select('*', { count: 'exact', head: true });
+
+      if (error) {
+        console.error('Heartbeat error:', error);
+        return NextResponse.json(
+          { status: 'error', message: error.message, timestamp: new Date().toISOString() },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json({
+        status: 'alive',
+        message: 'Supabase connection healthy',
+        projectCount: count,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (error: any) {
+      return NextResponse.json(
+        { status: 'error', message: error.message, timestamp: new Date().toISOString() },
+        { status: 500 }
+      );
+    }
+  }
 
   try {
     let query = publicSupabase.from('projects').select('*');
