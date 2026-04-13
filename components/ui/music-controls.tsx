@@ -2,44 +2,40 @@
 import { motion } from "framer-motion";
 import { Volume2, VolumeX } from "lucide-react";
 import { useSound } from "@/hooks/useSound";
-import GlassSurface from "./glass-surface";
+import { cn } from "@/lib/utils";
 
 interface MusicControlsProps {
   className?: string;
+  minimal?: boolean;
 }
 
-export const MusicControls = ({ className = "" }: MusicControlsProps) => {
+export function MusicControls({ className = "", minimal = false }: MusicControlsProps) {
   const { isEnabled, toggleSound, play } = useSound();
 
   const handleToggle = () => {
-    play("button-click"); // Play button-click sound before toggling
+    play("button-click");
     toggleSound();
   };
 
   return (
-    <motion.div
-      className={`relative ${className}`}
-      initial={{ scale: 0, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ delay: 0.2, duration: 0.5, type: "spring" }}
+    <motion.button
+      onClick={handleToggle}
+      whileHover={{ scale: 1.1 }}
+      whileTap={{ scale: 0.95 }}
+      className={cn(
+        "relative flex items-center justify-center w-8 h-8 rounded-full transition-all duration-300",
+        minimal ? "bg-white/5 hover:bg-white/10" : "bg-black/20 hover:bg-black/40 border border-white/10",
+        className
+      )}
+      aria-label={isEnabled ? "Mute all audio" : "Enable all audio"}
     >
-      <GlassSurface
-        width={50}
-        height={50}
-        borderRadius={80}
-        className="transition-all duration-300 ease-out hover:shadow-lg"
-      >
-        <motion.button
-          onClick={handleToggle}
-          className="flex items-center justify-center w-full h-full rounded-full hover:bg-white/10 transition-colors duration-300 text-gray-900 dark:text-white focus:outline-none"
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.95 }}
-          aria-label={isEnabled ? "Mute all audio" : "Enable all audio"}
-          title={isEnabled ? "Mute all audio" : "Enable all audio"}
-        >
-          {isEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
-        </motion.button>
-      </GlassSurface>
-    </motion.div>
+      <div className={cn(
+        "transition-colors duration-300",
+        isEnabled ? "text-emerald-400" : "text-white/40"
+      )}>
+        {isEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+      </div>
+    </motion.button>
   );
 };
+

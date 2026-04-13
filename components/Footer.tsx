@@ -39,7 +39,6 @@ export default function Footer() {
           setShowConfetti(false);
         });
     } else {
-      // Fallback for browsers that don't support clipboard API
       const textArea = document.createElement("textarea");
       textArea.value = email;
       document.body.appendChild(textArea);
@@ -73,7 +72,6 @@ export default function Footer() {
         theme === "light" ? "border-gray-300/30" : "border-gray-800/30"
       } border-t py-12 transition-colors duration-300`}
     >
-      {/* Subtle background grid */}
       <div
         className="pointer-events-none absolute inset-0 -z-20"
         style={{
@@ -87,7 +85,6 @@ export default function Footer() {
       />
 
       <div className="max-w-7xl mx-auto px-5 sm:px-10 ">
-        {/* CTA Section - reduced blur */}
         <div
           className={`relative mb-16 p-8 md:p-12 rounded-3xl ${
             theme === "light"
@@ -158,7 +155,6 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Glass container with brand, sitemap, and social/contact - with background logos positioned behind sitemap */}
         <div
           className={`relative z-10 p-8 md:p-12 rounded-3xl ${
             theme === "light"
@@ -167,7 +163,6 @@ export default function Footer() {
           } border backdrop-blur-sm  bg-clip-padding shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_30px_rgba(0,0,0,0.12)] transition-colors duration-300`}
         >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-12 items-start relative z-10">
-            {/* Column 1: Brand */}
             <Link
               href="https://www.facebook.com/kirby.cope.37"
               className="mr-4 flex items-center space-x-3"
@@ -200,7 +195,6 @@ export default function Footer() {
               </div>
             </Link>
 
-            {/* Column 2: Sitemap - glass effect over background logos */}
             <nav className="flex-1">
               <h4
                 className={`font-inter-tight text-lg font-semibold ${
@@ -270,7 +264,6 @@ export default function Footer() {
               </ul>
             </nav>
 
-            {/* Column 3: Social + email copy */}
             <div className="flex flex-col gap-4">
               <h4
                 className={`font-inter-tight text-lg font-semibold ${
@@ -292,7 +285,6 @@ export default function Footer() {
                   label="GitHub"
                   theme={theme}
                 />
-                {/* ...existing email copy button... */}
                 <div className="relative">
                   {showConfetti && (
                     <div
@@ -351,9 +343,7 @@ export default function Footer() {
             </div>
           </div>
         </div>
-        {/* Large background logos positioned specifically behind the sitemap column */}
         <div className="absolute inset-0 pointer-events-none z-[1]">
-          {/* Position logos to align with sitemap column (middle third of container) */}
           <div className="absolute left-1/2 top-[40vh] -translate-x-1/2 -translate-y-1/2 flex flex-row items-center justify-center gap-2 md:gap-3 scale-[2.5] md:scale-[3.5] opacity-[0.25]">
             <img
               src="/kirby-icon-logo.svg"
@@ -383,7 +373,6 @@ export default function Footer() {
             />
           </div>
         </div>
-        {/* Copyright */}
         <div
           className={`relative z-10 mt-12 pt-6 ${
             theme === "light"

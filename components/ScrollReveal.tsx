@@ -114,45 +114,20 @@ export default function ScrollReveal({
   withBlur = true, // Default to true for the new blur effect
 }: ScrollRevealProps) {
   const [isVisible, setIsVisible] = useState(false);
-  const [hasAnimated, setHasAnimated] = useState(false);
-  const [scrollDirection, setScrollDirection] = useState<"up" | "down" | null>(
-    null
-  );
   const ref = useRef<HTMLDivElement>(null);
-  const lastScrollY = useRef(0);
 
   // Determine which variant to use based on the variant and direction props
   const getVariant = () => {
     if (variant === "fadeIn") return "fadeIn";
 
     if (direction) {
-      if (variant === "slideUp") {
-        return direction === "down" ? "slideDown" : "slideUp";
-      }
       if (direction === "left") return "slideLeft";
       if (direction === "right") return "slideRight";
+      if (direction === "down") return "slideDown";
     }
 
     return variant;
   };
-
-  // Track scroll direction
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      if (currentScrollY > lastScrollY.current) {
-        setScrollDirection("down");
-      } else if (currentScrollY < lastScrollY.current) {
-        setScrollDirection("up");
-      }
-      lastScrollY.current = currentScrollY;
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   useEffect(() => {
     const currentRef = ref.current;
@@ -163,9 +138,6 @@ export default function ScrollReveal({
         // Always animate based on visibility, regardless of once value
         if (entry.isIntersecting) {
           setIsVisible(true);
-          if (once) {
-            setHasAnimated(true);
-          }
         } else {
           // When element leaves viewport, reset visibility state
           // This allows for reverse animation when scrolling up

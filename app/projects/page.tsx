@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import FilteredProjectsGrid from "@/components/filtered-projects-grid";
 import { getProjects } from "@/data/projects";
 import PageTransition from "@/components/page-transition";
-import { JetBrains_Mono } from "next/font/google";
+
 import { motion } from "framer-motion";
 import { GlowingButton } from "@/components/ui/glowing-button";
 import { ArrowUpCircleIcon, AlertTriangle } from "lucide-react";
@@ -16,13 +16,9 @@ import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
 import { RadialMenu } from "@/components/ui/radial-menu";
 import { useSound } from "@/hooks/useSound";
 import { useNavigation } from "@/context/NavigationProvider";
-import GlassSurface from "@/components/ui/glass-surface";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  display: "swap",
-});
+
 
 export default function ProjectsPage() {
   const { theme } = useTheme();
@@ -185,7 +181,7 @@ export default function ProjectsPage() {
 
       <PageTransition onComplete={handleTransitionComplete}>
         <main
-          className={`font-jetbrains-mono relative min-h-screen w-full ${
+          className={`font-instrument-sans relative min-h-screen w-full ${
             theme === "light" ? "bg-gray-50" : "bg-gray-950"
           } flex flex-col transition-colors duration-300 pb-24`}
         >
@@ -200,19 +196,26 @@ export default function ProjectsPage() {
                 <div className="transition-opacity duration-500 opacity-100">
                   {/* Title section with updated padding */}
                   <div
-                    className={`pt-20 pb-8 px-4 ${
+                    className={`pt-24 pb-12 px-6 sm:px-8 ${
                       sidebarCollapsed ? "" : "lg:pl-80"
                     } transition-all duration-300`}
                   >
+                    <div className={`inline-block px-3 py-1 rounded-full text-xs font-semibold mb-4 ${
+                      theme === "light"
+                        ? "bg-[#22C55E]/10 text-[#22C55E]"
+                        : "bg-[#22C55E]/10 text-[#22C55E]"
+                    }`}>
+                      PORTFOLIO
+                    </div>
                     <h1
-                      className={`font-inter-tight text-4xl md:text-5xl font-bold mb-4 ${
+                      className={`font-inter-tight text-5xl md:text-6xl lg:text-7xl font-bold mb-6 ${
                         theme === "light" ? "text-gray-800" : "text-gray-100"
                       } transition-colors duration-300`}
                     >
                       All Projects
                     </h1>
                     <p
-                      className={`font-jetbrains-mono text-lg md:text-xl ${
+                      className={`font-instrument-sans text-lg md:text-xl ${
                         theme === "light" ? "text-gray-600" : "text-gray-300"
                       } transition-colors duration-300 max-w-2xl leading-relaxed`}
                     >
@@ -220,6 +223,11 @@ export default function ProjectsPage() {
                       creative work. Each project showcases different skills,
                       technologies, and approaches to problem-solving.
                     </p>
+                    <div className={`w-full h-px mt-8 bg-gradient-to-r ${
+                      theme === "light"
+                        ? "from-gray-300/20 via-gray-500/30 to-gray-300/20"
+                        : "from-gray-700/20 via-[#22C55E]/20 to-gray-700/20"
+                    }`} />
                     <ThemeToggle className="my-4" />
                   </div>
 
@@ -288,7 +296,7 @@ export default function ProjectsPage() {
                             } transition-colors duration-300`}
                           ></div>
                           <p
-                            className={`font-jetbrains-mono text-lg ${
+                            className={`font-instrument-sans text-lg ${
                               theme === "light"
                                 ? "text-gray-600"
                                 : "text-gray-300"
@@ -314,23 +322,14 @@ export default function ProjectsPage() {
                         play("click");
                         window.scrollTo({ top: 0, behavior: "smooth" });
                       }}
+                      className={`px-5 py-2.5 rounded-full border font-instrument-sans font-medium text-sm cursor-pointer transition-all duration-200 ${
+                        theme === "light"
+                          ? "bg-white/70 border-gray-300/40 text-gray-800 hover:bg-white/90 shadow-lg"
+                          : "bg-gray-900/70 border-white/10 text-white hover:bg-gray-900/90 shadow-[0_8px_32px_rgba(0,0,0,0.3)]"
+                      } backdrop-blur-xl`}
                       aria-label="Back to Top"
                     >
-                      <GlassSurface
-                        width="auto"
-                        height="auto"
-                        borderRadius={80}
-                        borderWidth={0.903}
-                        opacity={90}
-                        blueOffset={5}
-                        redOffset={19}
-                        greenOffset={10}
-                        blur={70}
-                        displace={0.16}
-                        className="px-6 my-0.5 sm:my-1 sm:px-6"
-                      >
-                        <h1>Back to Top</h1>
-                      </GlassSurface>
+                      ↑ Back to Top
                     </button>
                   </div>
 

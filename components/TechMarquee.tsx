@@ -176,21 +176,13 @@ const TechMarquee = () => {
 
   return (
     <div
-      className={`relative w-[100%] overflow-hidden py-6 md:py-10 before:absolute before:left-0 before:top-0 before:z-[2] before:h-full before:w-[50px] md:before:w-[100%] ${
-        theme === "light"
-          ? "before:bg-gradient-to-r before:from-gray-80 before:to-transparent"
-          : "before:bg-gradient-to-r before:from-gray-950 before:to-transparent"
-      } after:absolute after:right-0 after:top-0 after:z-[2] after:h-full after:w-full md:after:w-[100px] ${
-        theme === "light"
-          ? "after:bg-gradient-to-l after:from-gray-80 after:to-transparent"
-          : "after:bg-gradient-to-l after:from-gray-950 after:to-transparent"
-      } transition-colors duration-300`}
+      className="relative w-full overflow-hidden rounded-[20px] py-4 md:py-8 [mask-image:_linear-gradient(to_right,transparent_0,_black_50px,_black_calc(100%-50px),transparent_100%)] md:[mask-image:_linear-gradient(to_right,transparent_0,_black_120px,_black_calc(100%-120px),transparent_100%)] transition-colors duration-300"
     >
-      <div className="w-full text-center mb-4 md:mb-8">
+      <div className="w-full text-center mb-4 md:mb-8 pt-10">
         <h2
-          className={`text-xl md:text-[95px] font-bold ${
+          className={`text-[clamp(2.5rem,8vw,5.5rem)] pb-6 md:pb-10 font-instrument-serif ${
             theme === "light" ? "text-purple-900" : "text-white"
-          } transition-colors duration-300 font-inter-tight`}
+          } transition-colors duration-300`}
         >
           My Playground
         </h2>
@@ -202,7 +194,7 @@ const TechMarquee = () => {
         style={{ animationDuration: currentSpeed }}
       >
         {[...row1, ...row1, ...row1].map((tech, idx) =>
-          renderTechItem(tech, idx)
+          renderTechItem(tech, idx),
         )}
       </div>
 
@@ -212,7 +204,7 @@ const TechMarquee = () => {
         style={{ animationDuration: currentSpeed }}
       >
         {[...row2, ...row2, ...row2].map((tech, idx) =>
-          renderTechItem(tech, idx)
+          renderTechItem(tech, idx),
         )}
       </div>
     </div>

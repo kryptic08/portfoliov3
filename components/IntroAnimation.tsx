@@ -1,533 +1,242 @@
-import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Inter_Tight } from "next/font/google";
-import { useTheme } from "@/context/ThemeProvider";
-import LoadingScreen from "./LoadingScreen";
+"use client";
 
-const inter = Inter_Tight({
-  subsets: ["latin"],
-  display: "swap",
-});
+import React, { useState, useEffect, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useTheme } from "@/context/ThemeProvider";
+import { cn } from "@/lib/utils";
+import { CloudShaderOverlay } from "@/components/ui/cloud-shader";
+
+// ── Hello in many languages ──────────────────────────────────────────────────
+const greetings = [
+  { word: "Hello", lang: "English" },
+  { word: "Hola", lang: "Español" },
+  { word: "Bonjour", lang: "Français" },
+  { word: "こんにちは", lang: "日本語" },
+  { word: "안녕하세요", lang: "한국어" },
+  { word: "Ciao", lang: "Italiano" },
+  { word: "Hallo", lang: "Deutsch" },
+  { word: "Olá", lang: "Português" },
+  { word: "Привет", lang: "Русский" },
+  { word: "مرحبا", lang: "العربية" },
+  { word: "你好", lang: "中文" },
+  { word: "Mabuhay", lang: "Filipino" },
+  { word: "Namaste", lang: "हिन्दी" },
+  { word: "Xin chào", lang: "Tiếng Việt" },
+  { word: "Sawatdee", lang: "ไทย" },
+];
+
+// ── Bracket SVG (same as TechStackSection) ───────────────────────────────────
+const Bracket = ({ className, flip = false }: { className?: string; flip?: boolean }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 27 78"
+    className={className}
+    style={flip ? { transform: "scaleX(-1)" } : undefined}
+  >
+    <path d="M26.52 77.21h-5.75c-6.83 0-12.38-5.56-12.38-12.38V48.38C8.39 43.76 4.63 40 .01 40v-4c4.62 0 8.38-3.76 8.38-8.38V12.4C8.38 5.56 13.94 0 20.77 0h5.75v4h-5.75c-4.62 0-8.38 3.76-8.38 8.38V27.6c0 4.34-2.25 8.17-5.64 10.38 3.39 2.21 5.64 6.04 5.64 10.38v16.45c0 4.62 3.76 8.38 8.38 8.38h5.75v4.02Z" />
+  </svg>
+);
 
 interface IntroAnimationProps {
   onComplete: () => void;
   onSeventyFivePercent: () => void;
 }
 
-const greetings = ["Hello", "Kumusta", "Bonjour", "Hola"];
-
-const IntroAnimation: React.FC<IntroAnimationProps> = ({
-  onComplete,
-  onSeventyFivePercent,
-}) => {
+export default function IntroAnimation({ onComplete, onSeventyFivePercent }: IntroAnimationProps) {
   const { theme } = useTheme();
-  const [currentGreeting, setCurrentGreeting] = useState(0);
-  const [showCurtain, setShowCurtain] = useState(false);
-  const [curtainComplete, setCurtainComplete] = useState(false);
-  const [exitAnimation, setExitAnimation] = useState(false);
-  const [isReady, setIsReady] = useState(false);
-  const [criticalAssetsReady, setCriticalAssetsReady] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [greetingIndex, setGreetingIndex] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasFinished, setHasFinished] = useState(false);
   const [shouldDisplayIntro, setShouldDisplayIntro] = useState(false);
-  const [showLoadingScreen, setShowLoadingScreen] = useState(false);
-  const [videoAssetsLoaded, setVideoAssetsLoaded] = useState(false);
-  const [allAssetsReady, setAllAssetsReady] = useState(false);
 
-  // Check for video asset readiness
+  const isDark = theme === "dark";
+  const skyColor = isDark ? "#0d1117" : "#9bbbe1";
+
+  // Memoize onComplete to avoid re-triggers
+  const stableOnComplete = useCallback(onComplete, []);
+  const stableOnSeventyFive = useCallback(onSeventyFivePercent, []);
+
+  // ── Session gate ─────────────────────────────────────────────────────────
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    // ---- DEBUGGING OVERRIDE ----
+    // Shows EVERY reload. To show only once per session:
+    //   1. Comment out `setShouldDisplayIntro(true)` below
+    //   2. Uncomment the sessionStorage block
 
-    const checkVideoAssets = async () => {
-      try {
-        // Create a temporary video element to test if the video can load
-        const testVideo = document.createElement("video");
-        testVideo.preload = "metadata";
-        testVideo.muted = true;
+    setShouldDisplayIntro(true);
 
-        const videoSources = [
-          "/lottie-scroll/Solo 3 seconds.webm",
-          "https://video.kirbycope.com/Public/Mefall.webm",
-        ];
+    /*
+    const seen = sessionStorage.getItem("introShownThisSession") === "true";
+    if (!seen) {
+      setShouldDisplayIntro(true);
+      sessionStorage.setItem("introShownThisSession", "true");
+    } else {
+      stableOnComplete();
+    }
+    */
+  }, [stableOnComplete]);
 
-        let videoLoaded = false;
-
-        for (const src of videoSources) {
-          testVideo.src = src;
-
-          try {
-            await new Promise((resolve, reject) => {
-              const timeout = setTimeout(
-                () => reject(new Error("Timeout")),
-                3000
-              );
-
-              testVideo.onloadedmetadata = () => {
-                clearTimeout(timeout);
-                videoLoaded = true;
-                resolve(true);
-              };
-
-              testVideo.onerror = () => {
-                clearTimeout(timeout);
-                reject(new Error("Video load error"));
-              };
-
-              testVideo.load();
-            });
-
-            if (videoLoaded) break;
-          } catch (error) {
-            console.warn(`Failed to load video: ${src}`, error);
-          }
-        }
-
-        setVideoAssetsLoaded(true);
-        testVideo.remove();
-      } catch (error) {
-        console.warn("Video asset check failed, continuing anyway:", error);
-        // Continue anyway after timeout
-        setTimeout(() => setVideoAssetsLoaded(true), 1000);
-      }
-    };
-
-    checkVideoAssets();
-  }, []);
-
-  // Improved reload detection - only show on actual site reload/refresh
+  // ── Progress counter + greeting cycle ────────────────────────────────────
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (!shouldDisplayIntro || !isLoading || hasFinished) return;
 
-    const detectSiteReload = () => {
-      const navigation = performance?.getEntriesByType?.(
-        "navigation"
-      )?.[0] as any;
+    const duration = 2800;
+    const tick = 28;
+    const totalTicks = duration / tick;
+    let ticks = 0;
 
-      const isReload = navigation?.type === "reload";
+    // Start on a random greeting
+    setGreetingIndex(Math.floor(Math.random() * greetings.length));
 
-      const isDirectAccess =
-        typeof document === "undefined" ||
-        !document.referrer ||
-        (typeof window !== "undefined" &&
-          window.location &&
-          window.location.origin &&
-          typeof document !== "undefined" &&
-          document.referrer &&
-          new URL(document.referrer).origin !== window.location.origin);
+    const interval = setInterval(() => {
+      ticks++;
+      const p = Math.min(100, Math.floor((ticks / totalTicks) * 100));
+      setProgress(p);
 
-      const hasSeenIntroThisSession =
-        sessionStorage.getItem("introShownThisSession") === "true";
+      // Cycle greeting every ~18 ticks (~500ms)
+      if (ticks % 18 === 0 && p < 100)
+        setGreetingIndex((prev) => (prev + 1) % greetings.length);
 
-      const isHomePage =
-        typeof window !== "undefined" &&
-        window.location &&
-        window.location.pathname &&
-        (window.location.pathname === "/" ||
-          window.location.pathname === "/index");
-
-      if (
-        (isReload || (isDirectAccess && isHomePage)) &&
-        !hasSeenIntroThisSession
-      ) {
-        setShouldDisplayIntro(true);
-        setShowLoadingScreen(true);
-        sessionStorage.setItem("introShownThisSession", "true");
-      } else {
+      if (p >= 100) {
+        clearInterval(interval);
+        // Fire the 75% callback (starts hero section pre-rendering)
+        stableOnSeventyFive();
         setTimeout(() => {
-          onComplete();
-        }, 100);
+          setIsLoading(false);
+        }, 400);
       }
-    };
+    }, tick);
 
-    const timer = setTimeout(detectSiteReload, 50);
-    return () => clearTimeout(timer);
-  }, [onComplete]);
+    return () => clearInterval(interval);
+  }, [shouldDisplayIntro, isLoading, hasFinished, stableOnSeventyFive]);
 
-  // Check if all assets are ready
+  // ── Cloud dissolves → unmount after CSS opacity transition finishes ──────
   useEffect(() => {
-    if (typeof window === "undefined" || !shouldDisplayIntro) return;
+    if (isLoading) return;
+    // The CSS opacity transition on the wrapper is 1200ms.
+    // Wait for it to complete, then fully unmount and mark finished.
+    const t = setTimeout(() => {
+      setHasFinished(true);
+      stableOnComplete();
+    }, 1400);
+    return () => clearTimeout(t);
+  }, [isLoading, stableOnComplete]);
 
-    const checkAllAssetsReady = () => {
-      const basicAssetsReady = (window as any).criticalAssetsLoaded || false;
-
-      if (basicAssetsReady && videoAssetsLoaded) {
-        setAllAssetsReady(true);
-        setShowLoadingScreen(false);
-        setCriticalAssetsReady(true);
-        return true;
-      }
-      return false;
-    };
-
-    if (checkAllAssetsReady()) return;
-
-    const handleAssetsLoaded = () => {
-      if (videoAssetsLoaded) {
-        setAllAssetsReady(true);
-        setShowLoadingScreen(false);
-        setCriticalAssetsReady(true);
-      }
-    };
-
-    window.addEventListener("criticalAssetsLoaded", handleAssetsLoaded);
-
-    // Extended timeout to ensure video assets are properly loaded
-    const timeout = setTimeout(() => {
-      console.warn("Assets loading timeout, proceeding anyway");
-      setAllAssetsReady(true);
-      setShowLoadingScreen(false);
-      setCriticalAssetsReady(true);
-    }, 5000);
-
-    return () => {
-      window.removeEventListener("criticalAssetsLoaded", handleAssetsLoaded);
-      clearTimeout(timeout);
-    };
-  }, [shouldDisplayIntro, videoAssetsLoaded]);
-
-  // Start greeting animation immediately when intro should display
+  // ── Scroll lock ───────────────────────────────────────────────────────────
   useEffect(() => {
-    if (!shouldDisplayIntro) return;
-
-    // Show curtain and start greeting animation immediately
-    setShowCurtain(true);
-    setIsReady(true);
-
-    requestAnimationFrame(() => {
-      if (currentGreeting === 0) {
-        document.body.classList.add("intro-started");
-      }
-    });
-  }, [shouldDisplayIntro, currentGreeting]);
-
-  // Cycle through greetings
-  useEffect(() => {
-    if (!isReady || !showCurtain || !shouldDisplayIntro || !allAssetsReady)
-      return;
-
-    if (currentGreeting < greetings.length) {
-      const timer = setTimeout(() => {
-        setCurrentGreeting((prev) => prev + 1);
-      }, 220);
-      return () => clearTimeout(timer);
-    }
-  }, [
-    currentGreeting,
-    showCurtain,
-    isReady,
-    shouldDisplayIntro,
-    allAssetsReady,
-  ]);
-
-  // Trigger exit sequence only after assets are loaded AND greetings have completed
-  useEffect(() => {
-    if (
-      showCurtain &&
-      !exitAnimation &&
-      shouldDisplayIntro &&
-      allAssetsReady &&
-      currentGreeting >= greetings.length
-    ) {
-      const timer = setTimeout(() => {
-        onSeventyFivePercent();
-        setExitAnimation(true);
-      }, 300); // Shorter delay since assets are already loaded
-      return () => clearTimeout(timer);
-    }
-  }, [
-    showCurtain,
-    exitAnimation,
-    shouldDisplayIntro,
-    onSeventyFivePercent,
-    allAssetsReady,
-    currentGreeting,
-  ]);
-
-  // Completion timing
-  useEffect(() => {
-    if (exitAnimation && !curtainComplete) {
-      const timer = setTimeout(() => {
-        setCurtainComplete(true);
-        window.scrollTo(0, 0);
-        document.body.style.overflow = "";
-        document.body.style.height = "";
-        document.documentElement.style.overflow = "";
-        onComplete();
-      }, 700);
-      return () => clearTimeout(timer);
-    }
-  }, [exitAnimation, curtainComplete, onComplete]);
-
-  // Lock scroll during intro animation
-  useEffect(() => {
-    if (shouldDisplayIntro && !curtainComplete) {
+    if (shouldDisplayIntro && !hasFinished) {
       document.body.style.overflow = "hidden";
-      document.body.style.height = "100vh";
-      document.documentElement.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
       window.scrollTo(0, 0);
-
-      return () => {
-        document.body.style.overflow = "";
-        document.body.style.height = "";
-        document.documentElement.style.overflow = "";
-        window.scrollTo(0, 0);
-      };
     }
-  }, [shouldDisplayIntro, curtainComplete]);
+    return () => { document.body.style.overflow = ""; };
+  }, [shouldDisplayIntro, hasFinished]);
 
-  // Variants for premium "curtain breaks in middle" effect
-  const curtainTopVariants = {
-    initial: { y: 0 },
-    hold: {
-      y: 0,
-      transition: { duration: 0.08 },
-    },
-    exit: {
-      y: "-100%",
-      transition: {
-        duration: 0.7,
-        ease: [0.16, 1, 0.3, 1], // smoother, more organic
-      },
-    },
-  };
+  if (!shouldDisplayIntro || hasFinished) return null;
 
-  const curtainBottomVariants = {
-    initial: { y: 0 },
-    hold: {
-      y: 0,
-      transition: { duration: 0.08 },
-    },
-    exit: {
-      y: "100%",
-      transition: {
-        duration: 0.7,
-        ease: [0.16, 1, 0.3, 1],
-      },
-    },
-  };
-
-  // Text split variants (masked halves)
-  const textTopExit = {
-    initial: { opacity: 1, y: 0, skewY: 0, filter: "blur(0px)" },
-    exit: {
-      opacity: 0.9,
-      y: -48,
-      skewY: -1.8,
-      filter: "blur(0.6px)",
-      transition: { duration: 0.6, ease: [0.2, 0.8, 0.2, 1] },
-    },
-  };
-
-  const textBottomExit = {
-    initial: { opacity: 1, y: 0, skewY: 0, filter: "blur(0px)" },
-    exit: {
-      opacity: 0.9,
-      y: 48,
-      skewY: 1.8,
-      filter: "blur(0.6px)",
-      transition: { duration: 0.6, ease: [0.2, 0.8, 0.2, 1] },
-    },
-  };
-
-  // Make base fully transparent so reveal shows the real hero immediately (no solid overlay).
-  const bgBase = "";
-
-  const topGradient =
-    theme === "light"
-      ? "linear-gradient(to bottom, #E0E7FF, #EEF2FF)"
-      : "linear-gradient(to bottom, #0a0f1d, #060a14)";
-
-  const bottomGradient =
-    theme === "light"
-      ? "linear-gradient(to top, #E0E7FF, #EEF2FF)"
-      : "linear-gradient(to top, #0a0f1d, #060a14)";
-
-  // Show loading screen if we should display intro but assets aren't ready
-  if (shouldDisplayIntro && (showLoadingScreen || !videoAssetsLoaded)) {
-    return (
-      <div className={`fixed inset-0 z-[100]`} style={{ zIndex: 9999 }}>
-        {/* Render intro overlay with curtains and text even during loading */}
-        <motion.div
-          className="absolute inset-0 z-[110]"
-          style={{ background: "transparent", pointerEvents: "none" }}
-        />
-        <div
-          className="absolute inset-0 z-[120]"
-          style={{ pointerEvents: "auto" }}
-        >
-          <LoadingScreen />
-        </div>
-      </div>
-    );
-  }
-
-  if (!shouldDisplayIntro || curtainComplete) return null;
-
-  const currentText = greetings[currentGreeting % greetings.length];
+  const isDone = !isLoading;
 
   return (
-    <motion.div
-      id="intro-overlay-root"
-      className={`fixed inset-0 ${bgBase} z-[100]`}
-      initial={{ opacity: 1 }}
-      animate={{ opacity: 1 }}
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        width: "100vw",
-        height: "100vh",
-        zIndex: 9999,
-        overflow: "hidden",
-        pointerEvents: exitAnimation ? "none" : "auto",
-        background: "transparent",
-      }}
+    <div
+      className="fixed inset-0 z-[9999] overflow-hidden pointer-events-none transition-opacity duration-[1200ms] ease-out"
+      style={{ opacity: isDone ? 0 : 1 }}
     >
-      {/* Background loading indicator - subtle and non-intrusive */}
-      {shouldDisplayIntro && !allAssetsReady && (
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-[105]">
-          <motion.div
-            className={`flex items-center gap-3 px-4 py-2 rounded-full backdrop-blur-sm ${
-              theme === "light"
-                ? "bg-white/20 text-indigo-900"
-                : "bg-black/20 text-white"
-            }`}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 1 }}
-          >
-            <div className="flex gap-1">
-              {[0, 1, 2].map((i) => (
-                <motion.div
-                  key={i}
-                  className={`w-2 h-2 rounded-full ${
-                    theme === "light" ? "bg-indigo-600" : "bg-white"
-                  }`}
-                  animate={{
-                    scale: [1, 1.2, 1],
-                    opacity: [0.5, 1, 0.5],
-                  }}
-                  transition={{
-                    duration: 1.2,
-                    repeat: Infinity,
-                    delay: i * 0.2,
-                  }}
-                />
-              ))}
-            </div>
-            <span className="text-sm font-medium">Loading assets...</span>
-          </motion.div>
+      {/* ── CSS SKY BLOCKER ──────────────────────────────────────────────── */}
+      <div
+        className="absolute inset-0 w-full h-full"
+        style={{ background: skyColor, zIndex: 5 }}
+      />
+
+      {/* ── CloudShaderOverlay ───────────────────────────────────────────── */}
+      <CloudShaderOverlay
+        fade={isLoading ? 1.0 : 0.0}
+        transitionSpeed={2.0}
+        skyColor={skyColor}
+        zIndex={10}
+      />
+
+      {/* ── UI Content ───────────────────────────────────────────────────── */}
+      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-8 sm:gap-12 px-4 pointer-events-none">
+
+        {/* ── Cycling Greeting ─────────────────────────────────────────── */}
+        <div className="relative h-[8rem] sm:h-[12rem] flex items-center justify-center">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={greetingIndex}
+              className="flex flex-col items-center gap-1"
+              initial={{ opacity: 0, y: 30, filter: "blur(8px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              exit={{ opacity: 0, y: -30, filter: "blur(8px)" }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <span
+                className={cn(
+                  "font-instrument-serif leading-none tracking-tight drop-shadow-2xl",
+                  "text-[clamp(2.5rem,10vw,5rem)]",
+                  isDark ? "text-white" : "text-gray-900"
+                )}
+                style={{ textShadow: isDark ? "0 4px 12px rgba(0,0,0,0.4)" : "none" }}
+              >
+                {greetings[greetingIndex].word}
+              </span>
+              <span
+                className={cn(
+                  "text-[10px] sm:text-xs uppercase tracking-[0.35em] font-semibold",
+                  isDark ? "text-white/30" : "text-gray-900/35"
+                )}
+              >
+                {greetings[greetingIndex].lang}
+              </span>
+            </motion.div>
+          </AnimatePresence>
         </div>
-      )}
 
-      {/* Curtain halves that break at the horizontal center */}
-      {showCurtain && (
-        <>
-          {/* Top half */}
-          <motion.div
-            className="absolute left-0 right-0"
-            style={{
-              top: 0,
-              height: "50vh",
-              background: topGradient,
-              boxShadow:
-                theme === "light"
-                  ? "0 16px 40px rgba(99,102,241,0.22)"
-                  : "0 16px 40px rgba(10,15,29,0.55)",
-              borderBottom:
-                theme === "light"
-                  ? "1px solid rgba(99,102,241,0.18)"
-                  : "1px solid rgba(60,80,120,0.18)",
-              transformOrigin: "50% 0%",
-              zIndex: 110,
-              willChange: "transform",
-            }}
-            variants={curtainTopVariants}
-            initial="initial"
-            animate={exitAnimation ? "exit" : "hold"}
-          >
-            <div
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 translate-y-[20vh]"
-              style={{
-                lineHeight: 1.05,
-                whiteSpace: "nowrap",
-                clipPath: "inset(0 0 50.8% 0)",
-              }}
-            >
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={`top-${currentGreeting}`}
-                  className={`${inter.className} ${
-                    theme === "light"
-                      ? "text-indigo-900 drop-shadow-md"
-                      : "text-white"
-                  } text-5xl sm:text-7xl md:text-8xl lg:text-8xl font-semibold uppercase tracking-tight`}
-                  initial={{ opacity: 0.001, y: 8, scale: 0.985 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit="exit"
-                  transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
-                  variants={textTopExit}
-                  style={{ textRendering: "optimizeLegibility" }}
-                >
-                  {currentText}
-                </motion.div>
-              </AnimatePresence>
-            </div>
-          </motion.div>
+        {/* ── Bracket-framed counter ───────────────────────────────────── */}
+        <motion.div
+          className="flex items-center gap-4 sm:gap-7"
+          animate={{
+            opacity: isDone ? 0 : 1,
+            y: isDone ? 24 : 0,
+          }}
+          transition={{ duration: 0.5, ease: [0.76, 0, 0.24, 1] }}
+        >
+          <Bracket
+            className={cn("h-10 sm:h-14", isDark ? "fill-white/60" : "fill-gray-800/70")}
+          />
 
-          {/* Bottom half */}
-          <motion.div
-            className="absolute left-0 right-0"
-            style={{
-              bottom: 0,
-              height: "50vh",
-              background: bottomGradient,
-              boxShadow:
-                theme === "light"
-                  ? "0 -16px 40px rgba(99,102,241,0.22)"
-                  : "0 -16px 40px rgba(6,10,20,0.55)",
-              borderTop:
-                theme === "light"
-                  ? "1px solid rgba(99,102,241,0.18)"
-                  : "1px solid rgba(60,80,120,0.18)",
-              transformOrigin: "50% 100%",
-              zIndex: 110,
-              willChange: "transform",
-            }}
-            variants={curtainBottomVariants}
-            initial="initial"
-            animate={exitAnimation ? "exit" : "hold"}
-          >
-            <div
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[30vh]"
-              style={{
-                lineHeight: 1.05,
-                whiteSpace: "nowrap",
-                clipPath: "inset(49.2% 0 0 0)",
-              }}
+          <div className="flex flex-col items-center min-w-[7rem] sm:min-w-[9rem] gap-2">
+            {/* Percentage */}
+            <span className={cn(
+              "font-instrument-sans tabular-nums leading-none font-bold tracking-tighter drop-shadow-2xl",
+              "text-[clamp(2.2rem,8vw,4.5rem)]",
+              isDark ? "text-white" : "text-gray-900"
+            )}
+            style={{ textShadow: isDark ? "0 4px 12px rgba(0,0,0,0.4)" : "none" }}
             >
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={`bottom-${currentGreeting}`}
-                  className={`${inter.className} ${
-                    theme === "light"
-                      ? "text-indigo-900 drop-shadow-md"
-                      : "text-white"
-                  } text-5xl sm:text-7xl md:text-8xl lg:text-8xl font-semibold uppercase tracking-tight`}
-                  initial={{ opacity: 0.001, y: -8, scale: 0.985 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit="exit"
-                  transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
-                  variants={textBottomExit}
-                  style={{ textRendering: "optimizeLegibility" }}
-                >
-                  {currentText}
-                </motion.div>
-              </AnimatePresence>
+              {progress}
+              <span className="text-[0.4em] font-semibold opacity-45 ml-0.5">%</span>
+            </span>
+
+            {/* Progress bar */}
+            <div className={cn("w-full h-[2px] rounded-full overflow-hidden", isDark ? "bg-white/10" : "bg-gray-900/10")}>
+              <motion.div
+                className="h-full bg-emerald-400 rounded-full"
+                animate={{ scaleX: progress / 100 }}
+                style={{ transformOrigin: "0 50%" }}
+                transition={{ duration: 0.03, ease: "linear" }}
+              />
             </div>
-          </motion.div>
-        </>
-      )}
-    </motion.div>
+          </div>
+
+          <Bracket
+            flip
+            className={cn("h-10 sm:h-14", isDark ? "fill-white/60" : "fill-gray-800/70")}
+          />
+        </motion.div>
+
+      </div>
+    </div>
   );
-};
-
-export default IntroAnimation;
+}

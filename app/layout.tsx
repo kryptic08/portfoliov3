@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { JetBrains_Mono, Inter_Tight } from "next/font/google";
+import { Inter_Tight, Instrument_Sans, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import "@/lib/globalPolyfill"; // Global polyfills for SSG and Edge Runtime
 import PerformanceOptimizer from "@/components/PerformanceOptimizer";
 import { CriticalPreload } from "./critical-preload";
+
 import { ThemeProvider } from "@/context/ThemeProvider";
 import themeInitScript from "./theme-init";
 import { ChatProvider } from "@/context/ChatProvider";
 import { LottieProvider } from "@/context/LottieProvider";
 import { NavigationProvider } from "@/context/NavigationProvider";
+import PageTransition from "@/components/page-transition";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -23,16 +25,22 @@ const geistMono = localFont({
   weight: "100 900",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-jetbrains-mono",
-});
-
 const interTight = Inter_Tight({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-inter-tight",
+});
+
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument-serif",
+  subsets: ["latin"],
+  weight: ["400"],
+});
+
+const instrumentSans = Instrument_Sans({
+  variable: "--font-instrument-sans",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -99,22 +107,11 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <title>Kirby Cope</title>
         {/* Theme initialization script - must be at the top to prevent flicker */}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
 
         {/* Critical Preload & Early CSS */}
         <CriticalPreload />
-        <link
-          rel="preconnect"
-          href="https://fonts.googleapis.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
         <style
           dangerouslySetInnerHTML={{
             __html: `
@@ -145,45 +142,18 @@ export default function RootLayout({
         />
         <link rel="manifest" href="/manifest.webmanifest" />
 
-        {/* Open Graph Meta Tags */}
-        <meta property="og:url" content="https://kirbycope.com" />
-        <meta property="og:type" content="website" />
-        <meta property="og:title" content="Kirby Cope's Portfolio" />
-        <meta
-          property="og:description"
-          content="A computer science student's small corner of the internet"
-        />
-        <meta
-          property="og:image"
-          content="https://kirbycope.com/og-image.png"
-        />
-        <meta property="og:site_name" content="Kirby Cope" />
-        <meta property="og:locale" content="en_US" />
-
-        {/* Twitter Meta Tags */}
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta property="twitter:url" content="https://kirbycope.com" />
-        <meta name="twitter:title" content="Kirby Cope's Portfolio" />
-        <meta
-          name="twitter:description"
-          content="A computer science student's small corner of the internet"
-        />
-        <meta
-          name="twitter:image"
-          content="https://kirbycope.com/og-image.png"
-        />
-        <meta name="twitter:site" content="@kirbycope" />
-        <meta name="twitter:creator" content="@kirbycope" />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${jetbrainsMono.variable} ${interTight.variable} font-jetbrains-mono antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${interTight.variable} ${instrumentSans.variable} ${instrumentSerif.variable} ${instrumentSans.className} antialiased`}
       >
         <ThemeProvider>
           <LottieProvider>
             <NavigationProvider>
               <ChatProvider>
                 <PerformanceOptimizer />
-                {children}
+                <PageTransition>
+                  {children}
+                </PageTransition>
               </ChatProvider>
             </NavigationProvider>
           </LottieProvider>

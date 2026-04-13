@@ -10,7 +10,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { supabase } from "@/lib/auth";
+import { supabase } from "@/lib/supabase";
 
 interface DebugData {
   timestamp: string;

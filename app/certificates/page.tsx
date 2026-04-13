@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { JetBrains_Mono } from "next/font/google";
+
 import PageTransition from "@/components/page-transition";
 import { CertificateGrid } from "@/components/certificates/certificate-grid";
 import { Certificate } from "@/components/certificates/certificate-grid";
@@ -15,10 +15,7 @@ import { useSound } from "@/hooks/useSound";
 import { useNavigation } from "@/context/NavigationProvider";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  display: "swap",
-});
+
 
 export default function CertificatesPage() {
   const { theme } = useTheme();
@@ -115,7 +112,7 @@ export default function CertificatesPage() {
 
       <PageTransition onComplete={handleTransitionComplete}>
         <main
-          className={`font-jetbrains-mono relative min-h-screen w-full ${
+          className={`font-instrument-sans relative min-h-screen w-full ${
             theme === "light" ? "bg-gray-50" : "bg-gray-950"
           } flex flex-col transition-colors duration-300 pb-24`}
         >
@@ -129,23 +126,35 @@ export default function CertificatesPage() {
               >
                 <div className="transition-opacity duration-500 opacity-100">
                   {/* Title section with updated padding */}
-                  <div className="pt-16 pb-6 px-4">
+                  <div className="pt-24 pb-12 px-6 sm:px-8">
+                    <div className={`inline-block px-3 py-1 rounded-full text-xs font-semibold mb-4 ${
+                      theme === "light"
+                        ? "bg-[#22C55E]/10 text-[#22C55E]"
+                        : "bg-[#22C55E]/10 text-[#22C55E]"
+                    }`}>
+                      ACHIEVEMENTS
+                    </div>
                     <h1
-                      className={`font-inter-tight text-3xl md:text-4xl font-semibold mb-3 ${
+                      className={`font-inter-tight text-5xl md:text-6xl lg:text-7xl font-bold mb-6 ${
                         theme === "light" ? "text-gray-800" : "text-gray-100"
                       } transition-colors duration-300`}
                     >
-                      Certificates & Certifications
+                      Certificates
                     </h1>
                     <p
-                      className={`font-jetbrains-mono text-lg ${
+                      className={`font-instrument-sans text-lg ${
                         theme === "light" ? "text-gray-600" : "text-gray-300"
-                      } transition-colors duration-300`}
+                      } transition-colors duration-300 max-w-2xl leading-relaxed`}
                     >
                       Showcasing my certificates from various fields of the tech
                       Industry
                     </p>
-                    <ThemeToggle />
+                    <div className={`w-full h-px mt-8 bg-gradient-to-r ${
+                      theme === "light"
+                        ? "from-gray-300/20 via-gray-500/30 to-gray-300/20"
+                        : "from-gray-700/20 via-[#22C55E]/20 to-gray-700/20"
+                    }`} />
+                    <ThemeToggle className="mt-4" />
                   </div>
 
                   {/* Certificates grid */}
@@ -155,8 +164,8 @@ export default function CertificatesPage() {
                         <div
                           className={`animate-spin rounded-full h-16 w-16 border-4 ${
                             theme === "light"
-                              ? "border-gray-200 border-t-blue-500"
-                              : "border-gray-700 border-t-blue-500"
+                              ? "border-gray-200 border-t-[#22C55E]"
+                              : "border-gray-700 border-t-[#22C55E]"
                           } transition-colors duration-300`}
                         ></div>
                       </div>

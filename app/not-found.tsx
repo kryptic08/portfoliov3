@@ -6,7 +6,7 @@ import { GlowingButton } from "@/components/ui/glowing-button";
 import { Home } from "lucide-react";
 import Image from "next/image";
 import dynamic from "next/dynamic";
-import { JetBrains_Mono } from "next/font/google";
+
 import { useTheme } from "@/context/ThemeProvider";
 import { TextShimmer } from "@/components/ui/TextShimmer";
 
@@ -24,10 +24,7 @@ const DotLottieReact = dynamic(
   }
 );
 
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  display: "swap",
-});
+
 
 export default function NotFound() {
   const { theme } = useTheme();
@@ -88,7 +85,7 @@ export default function NotFound() {
   };
 
   return (
-    <div className={`${jetbrains.className} container`}>
+    <div className={`font-instrument-sans container`}>
       {/* Remove PageTransition component */}
       {/* <PageTransition onComplete={handleTransitionComplete} /> */}
 

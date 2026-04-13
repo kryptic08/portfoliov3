@@ -9,7 +9,7 @@ import Link from "next/link";
 import PageTransition from "@/components/page-transition";
 import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
 import { RadialMenu } from "@/components/ui/radial-menu";
-import { JetBrains_Mono } from "next/font/google";
+
 import { cn } from "@/lib/utils";
 import {
   ArrowLeft,
@@ -21,10 +21,7 @@ import {
 import { getCertificateById, getCertificates } from "@/data/certificates";
 import { useTheme } from "@/context/ThemeProvider";
 
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  display: "swap",
-});
+
 
 // Define proper Certificate interface
 interface Certificate {
@@ -277,7 +274,7 @@ export default function CertificateDetailPage() {
 
       <PageTransition onComplete={handleTransitionComplete}>
         <main
-          className={`${jetbrains.className} relative min-h-screen w-full ${
+          className={`font-instrument-sans relative min-h-screen w-full ${
             theme === "light" ? "bg-gray-50" : "bg-gray-950"
           } flex flex-col transition-colors duration-300 pb-24`}
         >

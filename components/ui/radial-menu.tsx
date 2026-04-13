@@ -3,11 +3,9 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import {
-  User,
-  Mail,
   Code,
+  Mail,
   BookOpen,
   Construction,
   ThumbsUp,
@@ -17,37 +15,34 @@ import {
 import { useTheme } from "@/context/ThemeProvider";
 import { useSound } from "@/hooks/useSound";
 import { useNavigation } from "@/context/NavigationProvider";
+import { cn } from "@/lib/utils";
 
 const menuItems = [
   {
     title: "Certificates",
     href: "/certificates",
-    icon: <MailOpenIcon size={24} />,
+    icon: <MailOpenIcon size={22} />,
     description: "Certifications & Achievements",
-    color: "from-blue-500 to-blue-600",
   },
   {
     title: "Projects",
     href: "/projects",
-    icon: <Code size={24} />,
+    icon: <Code size={22} />,
     description: "Latest Work & Creations",
-    color: "from-purple-500 to-purple-600",
   },
   {
     title: "Contact",
     href: "/#contact",
-    icon: <Mail size={24} />,
+    icon: <Mail size={22} />,
     description: "Get In Touch",
-    color: "from-green-500 to-green-600",
-    badge: <ThumbsUp size={12} />,
+    badge: <ThumbsUp size={10} />,
   },
   {
     title: "Blog",
     href: "https://blog.kirbycope.com/",
-    icon: <BookOpen size={24} />,
-    description: "Thoughts & Prayer-- Everything",
-    color: "from-orange-500 to-orange-600",
-    badge: <Construction size={12} />,
+    icon: <BookOpen size={22} />,
+    description: "Thoughts & Everything",
+    badge: <Construction size={10} />,
     external: true,
   },
 ];
@@ -58,26 +53,25 @@ interface RadialMenuProps {
   isMobile?: boolean;
 }
 
-// SVG component for creating circular slice paths
-const CircleSlice: React.FC<{
-  centerX: number;
-  centerY: number;
-  radius: number;
-  innerRadius: number;
-  startAngle: number;
-  endAngle: number;
-  color: string;
-  isHovered: boolean;
-}> = ({
+function CircleSlice({
   centerX,
   centerY,
   radius,
   innerRadius,
   startAngle,
   endAngle,
-  color,
   isHovered,
-}) => {
+  isDark,
+}: {
+  centerX: number;
+  centerY: number;
+  radius: number;
+  innerRadius: number;
+  startAngle: number;
+  endAngle: number;
+  isHovered: boolean;
+  isDark: boolean;
+}) {
   const x1 = centerX + innerRadius * Math.cos(startAngle);
   const y1 = centerY + innerRadius * Math.sin(startAngle);
   const x2 = centerX + radius * Math.cos(startAngle);
@@ -98,32 +92,40 @@ const CircleSlice: React.FC<{
     "Z",
   ].join(" ");
 
+  // Styling maps based on theme to get that premium cinematic glass feel
+  const fillAlpha = isHovered ? (isDark ? "0.15" : "0.5") : (isDark ? "0.05" : "0.2");
+  const strokeColor = isDark 
+    ? (isHovered ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.05)")
+    : (isHovered ? "rgba(0,0,0,0.15)" : "rgba(0,0,0,0.05)");
+    
   return (
     <motion.path
       d={pathData}
-      fill={`url(#gradient-${color})`}
-      stroke="rgba(255,255,255,0.1)"
-      strokeWidth="0.5"
+      fill={`translateZ(0)`} // Force GPU acceleration visually
+      style={{
+        fill: isDark ? `rgba(255,255,255,${fillAlpha})` : `rgba(255,255,255,${fillAlpha})`,
+      }}
+      stroke={strokeColor}
+      strokeWidth={isHovered ? "1.5" : "1"}
       initial={{ scale: 0, opacity: 0 }}
       animate={{
-        scale: isHovered ? 1.05 : 1,
-        opacity: isHovered ? 0.9 : 0.6,
-        filter: isHovered ? "brightness(1.2)" : "brightness(1)",
+        scale: isHovered ? 1.02 : 1,
+        opacity: 1,
       }}
       transition={{
         type: "spring",
-        damping: 15,
+        damping: 20,
         stiffness: 300,
       }}
     />
   );
 };
 
-export const RadialMenu: React.FC<RadialMenuProps> = ({
+export function RadialMenu({
   isOpen,
   onClose,
   isMobile = false,
-}) => {
+}: RadialMenuProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [isAnimating, setIsAnimating] = useState(false);
@@ -131,40 +133,28 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
   const { theme } = useTheme();
   const router = useRouter();
   const { play } = useSound();
-  const {
-    setNavigationSource,
-    storeScrollPosition,
-    setShouldTriggerTransition,
-    preventScrollReset,
-  } = useNavigation();
+  const { setNavigationSource, setShouldTriggerTransition } = useNavigation();
 
-  const outerRadius = isMobile ? 120 : 150;
-  const innerRadius = isMobile ? 40 : 50;
+  const isDark = theme === "dark";
+  const outerRadius = isMobile ? 120 : 220;
+  const innerRadius = isMobile ? 45 : 75;
   const centerX = outerRadius + 50;
   const centerY = outerRadius + 50;
 
-  // Calculate slice angles
   const angleStep = (2 * Math.PI) / menuItems.length;
-  const startAngle = -Math.PI / 2; // Start from top
+  // Rotate slightly to make it beautifully symmetrical (diamond alignment instead of square)
+  const startAngle = -Math.PI / 2 - Math.PI / 4; 
 
-  // Handle escape key
   useEffect(() => {
     const handleEscapeKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
         onClose();
       }
     };
-
-    if (isOpen) {
-      document.addEventListener("keydown", handleEscapeKey);
-    }
-
-    return () => {
-      document.removeEventListener("keydown", handleEscapeKey);
-    };
+    if (isOpen) document.addEventListener("keydown", handleEscapeKey);
+    return () => document.removeEventListener("keydown", handleEscapeKey);
   }, [isOpen, onClose]);
 
-  // Handle mouse movement and cursor snapping
   const handleMouseMove = useCallback(
     (e: MouseEvent) => {
       if (!isOpen || isMobile) return;
@@ -178,13 +168,10 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
       const mouseY = e.clientY - centerYScreen;
       const distance = Math.sqrt(mouseX * mouseX + mouseY * mouseY);
 
-      // Only snap if mouse is within the radial menu area
+      // Snap logic
       if (distance > innerRadius && distance < outerRadius + 20) {
         let angle = Math.atan2(mouseY, mouseX);
-        angle = (angle + Math.PI * 2) % (Math.PI * 2);
-
-        // Adjust angle to match our start angle
-        angle = (angle + Math.PI / 2) % (Math.PI * 2);
+        angle = (angle - startAngle + Math.PI * 2) % (Math.PI * 2);
 
         const sliceIndex = Math.floor(angle / angleStep) % menuItems.length;
         const snapAngle = startAngle + (sliceIndex + 0.5) * angleStep;
@@ -210,61 +197,37 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
   }, [handleMouseMove, isMobile, isOpen]);
 
   const handleSliceClick = (item: any, index: number) => {
-    // Play button click sound
     play("button-click");
-
-    // For navigation items, don't store scroll position or trigger transitions
     setNavigationSource("route-change");
     setShouldTriggerTransition(true);
-
-    // Close the modal first
     onClose();
-
-    // Small delay to let modal close animation complete
     setTimeout(() => {
       if (item.external) {
         window.open(item.href, "_blank");
       } else {
         router.push(item.href);
       }
-    }, 100);
+    }, 150);
   };
 
   const handleHomeClick = () => {
-    // Play button click sound
     play("button-click");
-
-    // For home navigation, don't store scroll position or trigger transitions
     setNavigationSource("route-change");
     setShouldTriggerTransition(true);
-
-    // Close the modal first
     onClose();
-
-    // Small delay to let modal close animation complete
     setTimeout(() => {
       router.push("/");
-    }, 100);
+    }, 150);
   };
 
-  // Handle animation state and sound effects
   useEffect(() => {
     if (isOpen) {
-      // Play modal open sound
       play("modal-open");
       setIsAnimating(true);
-
-      // Don't lock body scroll - let the page remain scrollable
-      // document.body.style.overflow = "hidden";
-
       const timer = setTimeout(() => setIsAnimating(false), 600);
       return () => clearTimeout(timer);
     } else {
-      // Play modal close sound when closing
       play("modal-close");
-
-      // Don't need to restore scroll since we're not locking it
-      // document.body.style.overflow = "";
     }
   }, [isOpen, play]);
 
@@ -275,72 +238,50 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.3 }}
-          className="fixed inset-0 z-[200] flex items-center justify-center"
+          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          className="fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-0"
           onClick={onClose}
         >
-          {/* Simple backdrop without gradient patterns */}
+          {/* Subtle cinematic blur backdrop */}
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/40"
+            initial={{ opacity: 0, backdropFilter: "blur(0px)" }}
+            animate={{ opacity: 1, backdropFilter: "blur(12px)" }}
+            exit={{ opacity: 0, backdropFilter: "blur(0px)" }}
+            transition={{ duration: 0.5 }}
+            className={cn(
+              "absolute inset-0 transition-colors",
+              isDark ? "bg-black/60" : "bg-white/40"
+            )}
           />
 
-          {/* Radial Menu - Centered */}
           <motion.div
             ref={menuRef}
-            initial={{ opacity: 0, scale: 0.3 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.3 }}
+            initial={{ opacity: 0, scale: 0.8, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, y: 10 }}
             transition={{
               type: "spring",
               damping: 25,
-              stiffness: 200,
-              duration: 0.6,
+              stiffness: 250,
+              duration: 0.5,
             }}
-            className="relative"
+            className="relative flex flex-col items-center justify-center"
             style={{
               width: (outerRadius + 50) * 2,
               height: (outerRadius + 50) * 2,
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* SVG for circular slices */}
+            {/* Minimal SVG Layout */}
             <svg
               width={(outerRadius + 50) * 2}
               height={(outerRadius + 50) * 2}
-              className="absolute inset-0"
+              className="absolute inset-0 pointer-events-none drop-shadow-2xl"
             >
               <defs>
-                {menuItems.map((item, index) => (
-                  <linearGradient
-                    key={index}
-                    id={`gradient-${item.color}`}
-                    x1="0%"
-                    y1="0%"
-                    x2="100%"
-                    y2="100%"
-                  >
-                    <stop
-                      offset="0%"
-                      stopColor={item.color.split(" ")[1]}
-                      stopOpacity="0.6"
-                    />
-                    <stop
-                      offset="100%"
-                      stopColor={item.color.split(" ")[3]}
-                      stopOpacity="0.6"
-                    />
-                  </linearGradient>
-                ))}
-                {/* Add glow filter */}
-                <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-                  <feGaussianBlur stdDeviation="3" result="coloredBlur" />
-                  <feMerge>
-                    <feMergeNode in="coloredBlur" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
+                <filter id="premium-glow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="8" result="blur" />
+                  <feComposite in="SourceGraphic" in2="blur" operator="over" />
                 </filter>
               </defs>
 
@@ -350,7 +291,7 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
                 const isHovered = hoveredIndex === index;
 
                 return (
-                  <g key={index}>
+                  <g key={`slice-${index}`} className="pointer-events-auto">
                     <CircleSlice
                       centerX={centerX}
                       centerY={centerY}
@@ -358,44 +299,24 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
                       innerRadius={innerRadius}
                       startAngle={sliceStartAngle}
                       endAngle={sliceEndAngle}
-                      color={item.color}
                       isHovered={isHovered}
+                      isDark={isDark}
                     />
-                    {/* Invisible clickable area */}
                     <path
                       d={[
-                        `M ${
-                          centerX + innerRadius * Math.cos(sliceStartAngle)
-                        } ${centerY + innerRadius * Math.sin(sliceStartAngle)}`,
-                        `L ${
-                          centerX + outerRadius * Math.cos(sliceStartAngle)
-                        } ${centerY + outerRadius * Math.sin(sliceStartAngle)}`,
-                        `A ${outerRadius} ${outerRadius} 0 ${
-                          angleStep > Math.PI ? 1 : 0
-                        } 1 ${
-                          centerX + outerRadius * Math.cos(sliceEndAngle)
-                        } ${centerY + outerRadius * Math.sin(sliceEndAngle)}`,
-                        `L ${centerX + innerRadius * Math.cos(sliceEndAngle)} ${
-                          centerY + innerRadius * Math.sin(sliceEndAngle)
-                        }`,
-                        `A ${innerRadius} ${innerRadius} 0 ${
-                          angleStep > Math.PI ? 1 : 0
-                        } 0 ${
-                          centerX + innerRadius * Math.cos(sliceStartAngle)
-                        } ${centerY + innerRadius * Math.sin(sliceStartAngle)}`,
-                        "Z",
+                        `M ${centerX + innerRadius * Math.cos(sliceStartAngle)} ${centerY + innerRadius * Math.sin(sliceStartAngle)}`,
+                        `L ${centerX + outerRadius * Math.cos(sliceStartAngle)} ${centerY + outerRadius * Math.sin(sliceStartAngle)}`,
+                        `A ${outerRadius} ${outerRadius} 0 ${angleStep > Math.PI ? 1 : 0} 1 ${centerX + outerRadius * Math.cos(sliceEndAngle)} ${centerY + outerRadius * Math.sin(sliceEndAngle)}`,
+                        `L ${centerX + innerRadius * Math.cos(sliceEndAngle)} ${centerY + innerRadius * Math.sin(sliceEndAngle)}`,
+                        `A ${innerRadius} ${innerRadius} 0 ${angleStep > Math.PI ? 1 : 0} 0 ${centerX + innerRadius * Math.cos(sliceStartAngle)} ${centerY + innerRadius * Math.sin(sliceStartAngle)}`,
+                        "Z"
                       ].join(" ")}
                       fill="transparent"
                       className="cursor-pointer"
                       onClick={() => handleSliceClick(item, index)}
                       onMouseEnter={() => {
-                        if (isMobile) {
-                          setHoveredIndex(index);
-                        } else {
-                          // Play hover sound for desktop and set hovered index
-                          setHoveredIndex(index);
-                          play("button-click");
-                        }
+                        setHoveredIndex(index);
+                        if (!isMobile) play("button-click");
                       }}
                       onMouseLeave={() => setHoveredIndex(null)}
                     />
@@ -404,7 +325,7 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
               })}
             </svg>
 
-            {/* Icons and text positioned on each slice */}
+            {/* Menu Items (Icons & Text) */}
             {menuItems.map((item, index) => {
               const angle = startAngle + (index + 0.5) * angleStep;
               const iconRadius = (outerRadius + innerRadius) / 2;
@@ -414,165 +335,155 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({
 
               return (
                 <motion.div
-                  key={`icon-${index}`}
-                  className="absolute pointer-events-none"
-                  style={{
-                    left: x - 30,
-                    top: y - 30,
-                    width: 60,
-                    height: 60,
-                  }}
-                  initial={{ scale: 0, opacity: 0 }}
+                  key={`content-${index}`}
+                  className="absolute pointer-events-none flex flex-col items-center justify-center"
+                  style={{ left: x, top: y, x: "-50%", y: "-50%" }}
+                  initial={{ scale: 0, opacity: 0, x: "-50%", y: "-50%" }}
                   animate={{
-                    scale: isHovered ? 1.2 : 1,
+                    scale: isHovered ? 1.15 : 1,
                     opacity: 1,
+                    x: "-50%",
+                    y: isHovered ? "calc(-50% - 4px)" : "-50%",
                   }}
                   transition={{
-                    delay: index * 0.1 + 0.3,
+                    delay: index * 0.05 + 0.1,
                     type: "spring",
-                    damping: 15,
+                    damping: 20,
                     stiffness: 300,
                   }}
                 >
-                  <div className="flex flex-col items-center justify-center h-full text-white drop-shadow-lg">
-                    <div className="mb-1 relative">
-                      {item.icon}
-                      {item.badge && (
-                        <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
-                          {item.badge}
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-xs font-semibold text-center">
-                      {item.title}
-                    </span>
+                  <div className={cn(
+                    "relative transition-colors duration-300",
+                    isHovered ? (isDark ? "text-white" : "text-black") : (isDark ? "text-white/60" : "text-black/60")
+                  )}>
+                    {item.icon}
+                    {item.badge && (
+                      <span className="absolute -top-1.5 -right-2 bg-emerald-500 text-white rounded-full w-3.5 h-3.5 flex items-center justify-center shadow-lg transform rotate-12">
+                        {item.badge}
+                      </span>
+                    )}
                   </div>
+                  <span className={cn(
+                    "mt-2 text-[11px] font-instrument-sans font-semibold tracking-wider uppercase transition-colors duration-300",
+                    isHovered ? (isDark ? "text-white" : "text-black") : (isDark ? "text-white/40" : "text-black/40")
+                  )}>
+                    {item.title}
+                  </span>
                 </motion.div>
               );
             })}
 
-            {/* Center Circle - Fixed positioning */}
+            {/* Center Home Orb */}
             <motion.div
               className="absolute"
-              style={{
-                top: centerY - (innerRadius === 40 ? 32 : 40),
-                left: centerX - (innerRadius === 40 ? 32 : 40),
-                width: innerRadius === 40 ? 64 : 80,
-                height: innerRadius === 40 ? 64 : 80,
-              }}
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
+              style={{ top: "50%", left: "50%", x: "-50%", y: "-50%" }}
+              initial={{ scale: 0, rotate: -180, x: "-50%", y: "-50%" }}
+              animate={{ scale: 1, rotate: 0, x: "-50%", y: "-50%" }}
               transition={{
-                delay: 0.4,
+                delay: 0.2,
                 type: "spring",
-                damping: 20,
-                stiffness: 300,
+                damping: 25,
+                stiffness: 250,
               }}
             >
               <div
-                className={`w-full h-full rounded-full ${
-                  theme === "light"
-                    ? "bg-white/90 border-2 border-gray-300"
-                    : "bg-gray-800/90 border-2 border-gray-600"
-                } backdrop-blur-md flex flex-col items-center justify-center cursor-pointer hover:scale-110 transition-transform shadow-xl`}
+                className={cn(
+                  "rounded-full flex flex-col items-center justify-center cursor-pointer transition-all duration-300 shadow-2xl backdrop-blur-xl",
+                  "hover:scale-[1.15] active:scale-95 group",
+                  isMobile ? "w-20 h-20" : "w-24 h-24",
+                  isDark 
+                    ? "bg-zinc-900/80 border-[0.5px] border-white/10 hover:bg-zinc-800/90 hover:border-white/20 hover:shadow-[0_0_30px_rgba(255,255,255,0.1)]" 
+                    : "bg-white/80 border-[0.5px] border-black/5 hover:bg-white hover:border-black/10 hover:shadow-[0_0_30px_rgba(0,0,0,0.05)]"
+                )}
                 onClick={handleHomeClick}
               >
-                <Home
-                  size={isMobile ? 20 : 24}
-                  className={theme === "light" ? "text-gray-700" : "text-white"}
-                />
-                <p className="text-[8px] max-w-[50px] font-extralight text-center xs:visible:none">
-                  or press{" "}
-                  <span className="font-extrabold text-red-600">Esc</span> key
-                  on dekstop
-                </p>
+                <div className="relative">
+                  <Home
+                    size={isMobile ? 22 : 26}
+                    strokeWidth={1.5}
+                    className={cn(
+                      "transition-colors duration-300",
+                      isDark ? "text-white/80 group-hover:text-white" : "text-black/80 group-hover:text-black"
+                    )}
+                  />
+                  <div className="absolute inset-0 bg-emerald-400 blur-xl opacity-0 group-hover:opacity-20 transition-opacity duration-300" />
+                </div>
               </div>
             </motion.div>
 
-            {/* Cursor Indicator (Desktop Only) */}
+            {/* Subtle Tracker Orb (Desktop Only) */}
             {!isMobile && hoveredIndex !== null && (
               <motion.div
                 className="absolute pointer-events-none z-20"
                 style={{
-                  left: centerX + mousePosition.x - 8,
-                  top: centerY + mousePosition.y - 8,
+                  left: "50%",
+                  top: "50%",
+                  x: `calc(-50% + ${mousePosition.x}px)`,
+                  y: `calc(-50% + ${mousePosition.y}px)`,
                 }}
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ type: "spring", damping: 15, stiffness: 400 }}
+                initial={{ scale: 0, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ type: "spring", damping: 20, stiffness: 400 }}
               >
-                <div className="relative">
-                  <div className="w-4 h-4 bg-cyan-400 rounded-full animate-pulse shadow-lg shadow-cyan-400/50" />
-                  <div className="absolute inset-0 w-4 h-4 bg-cyan-400 rounded-full animate-ping opacity-75" />
+                <div className={cn(
+                  "w-3 h-3 rounded-full backdrop-blur-sm shadow-xl flex items-center justify-center",
+                  isDark ? "bg-white/20 border border-white/30" : "bg-black/10 border border-black/20"
+                )}>
+                  <div className={cn("w-1 h-1 rounded-full", isDark ? "bg-white/90" : "bg-black/80")} />
                 </div>
               </motion.div>
             )}
 
-            {/* Enhanced Sci-Fi Description Tooltip - Positioned closer to slice */}
-            {hoveredIndex !== null && (
-              <motion.div
-                className="absolute z-30"
-                style={{
-                  // Position tooltip closer to the hovered slice
-                  left: centerX + mousePosition.x * 1.8 - 80,
-                  top: centerY + mousePosition.y * 1.8 - 50,
-                }}
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.8 }}
-                transition={{ type: "spring", damping: 20, stiffness: 300 }}
-              >
-                <div className="relative">
-                  {/* Animated border container - removed backdrop-blur */}
-                  <div className="relative overflow-hidden rounded-lg bg-slate-800/95 border border-cyan-500/30 shadow-2xl shadow-cyan-500/20">
-                    {/* Animated border glow */}
-                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-cyan-400/20 to-transparent animate-pulse rounded-lg" />
-
-                    {/* Corner accents */}
-                    <div className="absolute top-0 left-0 w-3 h-3 border-l-2 border-t-2 border-cyan-400" />
-                    <div className="absolute top-0 right-0 w-3 h-3 border-r-2 border-t-2 border-cyan-400" />
-                    <div className="absolute bottom-0 left-0 w-3 h-3 border-l-2 border-b-2 border-cyan-400" />
-                    <div className="absolute bottom-0 right-0 w-3 h-3 border-r-2 border-b-2 border-cyan-400" />
-
-                    {/* Content */}
-                    <div className="relative px-4 py-3">
-                      {/* Header with title */}
-                      <div className="flex items-center gap-2 mb-1">
-                        <div className="w-1 h-1 bg-cyan-400 rounded-full animate-pulse" />
-                        <span className="text-cyan-400 text-xs font-mono uppercase tracking-wider">
-                          {menuItems[hoveredIndex].title}
-                        </span>
-                        <div className="flex-1 h-px bg-gradient-to-r from-cyan-400/50 to-transparent" />
-                      </div>
-
-                      {/* Description */}
-                      <p className="text-gray-100 text-sm font-medium tracking-wide">
+            {/* Floating Tooltip Card */}
+            <AnimatePresence>
+              {hoveredIndex !== null && (
+                <motion.div
+                  className="absolute z-30 pointer-events-none w-max"
+                  style={{
+                    left: "50%",
+                    bottom: "-4rem",
+                    x: "-50%"
+                  }}
+                  initial={{ opacity: 0, y: 10, scale: 0.95, x: "-50%" }}
+                  animate={{ opacity: 1, y: 0, scale: 1, x: "-50%" }}
+                  exit={{ opacity: 0, y: 10, scale: 0.95, x: "-50%" }}
+                  transition={{ type: "spring", damping: 20, stiffness: 300 }}
+                >
+                  <div className={cn(
+                    "px-6 py-4 rounded-2xl backdrop-blur-2xl border min-w-[220px] shadow-2xl relative overflow-hidden",
+                    isDark 
+                      ? "bg-zinc-900/60 border-white/10 shadow-black/50" 
+                      : "bg-white/70 border-gray-200/50 shadow-gray-200/50"
+                  )}>
+                    {/* Subtle internal gradient splash */}
+                    <div className={cn(
+                      "absolute -top-10 -right-10 w-24 h-24 blur-[40px] rounded-full pointer-events-none",
+                      isDark ? "bg-emerald-500/20" : "bg-emerald-400/20"
+                    )} />
+                    
+                    <div className="relative z-10 flex flex-col items-center text-center gap-1">
+                      <h4 className={cn(
+                        "font-instrument-sans font-semibold tracking-wide flex items-center gap-2",
+                        isDark ? "text-white" : "text-black"
+                      )}>
+                        <span className={cn(
+                          "w-1.5 h-1.5 rounded-full animate-pulse",
+                          isDark ? "bg-emerald-400" : "bg-emerald-500"
+                        )} />
+                        {menuItems[hoveredIndex].title}
+                      </h4>
+                      <p className={cn(
+                        "text-xs font-medium tracking-wide",
+                        isDark ? "text-zinc-400" : "text-gray-500"
+                      )}>
                         {menuItems[hoveredIndex].description}
                       </p>
-
-                      {/* Bottom accent line */}
-                      <div className="mt-2 flex items-center gap-1">
-                        <div className="w-2 h-px bg-cyan-400" />
-                        <div className="w-1 h-px bg-cyan-400/50" />
-                        <div className="w-1 h-px bg-cyan-400/25" />
-                      </div>
                     </div>
-
-                    {/* Scanning line animation */}
-                    <motion.div
-                      className="absolute top-0 left-0 w-full h-0.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent"
-                      animate={{ x: ["-100%", "100%"] }}
-                      transition={{
-                        repeat: Infinity,
-                        duration: 2,
-                        ease: "linear",
-                        repeatDelay: 1,
-                      }}
-                    />
                   </div>
-                </div>
-              </motion.div>
-            )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+            
           </motion.div>
         </motion.div>
       )}

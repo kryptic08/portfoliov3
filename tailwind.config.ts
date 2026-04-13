@@ -85,17 +85,21 @@ const config = {
   		},
   		fontFamily: {
   			sans: [
-  				'var(--font-geist-sans)'
+  				'var(--font-geist-sans)', 'sans-serif'
   			],
   			mono: [
-  				'var(--font-geist-mono)'
+  				'var(--font-geist-mono)', 'monospace'
   			],
-  			'jetbrains-mono': [
-  				'var(--font-jetbrains-mono)'
-  			],
+
   			'inter-tight': [
-  				'var(--font-inter-tight)'
-  			]
+  				'var(--font-inter-tight)', 'sans-serif'
+  			],
+            'instrument-sans': [
+                'var(--font-instrument-sans)', 'sans-serif'
+            ],
+            'instrument-serif': [
+                'var(--font-instrument-serif)', 'serif'
+            ]
   		},
   		borderRadius: {
   			lg: 'var(--radius)',

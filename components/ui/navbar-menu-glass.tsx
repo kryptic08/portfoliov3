@@ -1,316 +1,363 @@
 "use client";
-import React, { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+
+import React, { useState, useEffect, useRef } from "react";
+import { 
+  motion, 
+  AnimatePresence, 
+  useScroll, 
+  useSpring,
+  useMotionValueEvent,
+} from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
-import {
-  User,
-  Mail,
-  Code,
-  BookOpen,
-  Construction,
-  ThumbsUp,
-} from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { useTheme } from "@/context/ThemeProvider";
-import GlassSurface from "./glass-surface";
 import { HamburgerMenu } from "./hamburger-menu";
 import { MusicControls } from "./music-controls";
+import { cn } from "@/lib/utils";
 
-const transition = {
-  type: "spring",
-  mass: 0.5,
-  damping: 11.5,
-  stiffness: 100,
-  restDelta: 0.001,
-  restSpeed: 0.001,
-};
+// Hardware Physics: Fast, tactile, snappy, mimicking a physical spring-loaded button
+const mechanicalSpring = { type: "spring", stiffness: 500, damping: 30, mass: 1 };
+const slideSpring = { type: "spring", stiffness: 400, damping: 32, mass: 1 };
 
-export const MenuItem = ({
+const NAV_LINKS =[
+  { label: "Home", href: "/" },
+  { label: "Projects", href: "/projects" },
+  { label: "Tech", href: "/#tech" },
+  { label: "About", href: "/#about" },
+];
+
+export function MenuItem({
   setActive,
   active,
   item,
   children,
-  icon,
   href,
   target,
-  badge,
-  badgeColor = "bg-yellow-500",
-  badgeTooltip,
 }: {
-  setActive: (item: string) => void;
+  setActive: (item: string | null) => void;
   active: string | null;
   item: string;
   children?: React.ReactNode;
-  icon?: React.ReactNode;
   href: string;
   target?: string;
-  badge?: React.ReactNode;
-  badgeColor?: string;
-  badgeTooltip?: string;
-}) => {
+}) {
   const { theme } = useTheme();
+  const isOpen = active === item;
 
   return (
-    <div onMouseEnter={() => children && setActive(item)} className="relative">
-      <Link href={href} target={target}>
+    <div 
+      onMouseEnter={() => children && setActive(item)} 
+      onMouseLeave={() => children && setActive(null)}
+      className="relative"
+    >
+      <Link href={href} target={target} onClick={() => setActive(null)}>
         <motion.div
-          transition={{ duration: 0.3 }}
-          className={`font-inter-tight cursor-pointer ${
-            theme === "light" ? "text-gray-800" : "text-white"
-          } hover:opacity-[0.9] flex items-center gap-2 px-2 sm:px-3 transition-colors duration-300`}
-        >
-          {icon && <span className="text-lg">{icon}</span>}
-          <span className="text-sm sm:text-base font-medium">{item}</span>
-          {badge && (
-            <span
-              className={`flex items-center justify-center w-5 h-5 rounded-full text-white text-xs font-semibold ${badgeColor}`}
-              title={badgeTooltip}
-            >
-              {badge}
-            </span>
+          whileTap={{ y: 2 }} // Physical compression
+          className={cn(
+            "relative z-10 flex items-center px-4 py-2 rounded-xl cursor-pointer transition-colors duration-200",
+            isOpen 
+              ? (theme === "light" ? "text-black" : "text-white") 
+              : (theme === "light" ? "text-neutral-500 hover:text-black" : "text-neutral-400 hover:text-white")
           )}
+        >
+          <span className="text-[13px] font-bold tracking-wide whitespace-nowrap">
+            {item}
+          </span>
         </motion.div>
       </Link>
-      {active !== null && children && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.85, y: 10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={transition}
-        >
-          {active === item && (
-            <div className="absolute bottom-[100%] left-1/2 transform -translate-x-1/2 mb-4">
-              <GlassSurface
-                width={200}
-                height="auto"
-                borderRadius={12}
-                opacity={0.95}
-                blur={8}
-                className="overflow-hidden"
-              >
-                <motion.div layout className="w-max h-full p-3">
+      
+      {/* Physical Hardware "Cartridge" Popover */}
+      {children && (
+        <AnimatePresence>
+          {isOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: 8, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 4, scale: 0.98 }}
+              transition={mechanicalSpring}
+              className="absolute top-[calc(100%+16px)] left-1/2 transform -translate-x-1/2 pointer-events-auto z-50"
+            >
+              {/* Invisible bridge */}
+              <div className="absolute -top-4 left-0 right-0 h-4 bg-transparent" />
+              
+              {/* Solid Extruded Panel */}
+              <div className={cn(
+                "relative overflow-hidden rounded-[20px] p-2.5",
+                theme === "light"
+                  // Light Mode: Matte white plastic card, hard shadow, inset highlight
+                  ? "bg-[#F5F5F7] shadow-[0_20px_40px_-10px_rgba(0,0,0,0.15),0_4px_12px_rgba(0,0,0,0.05),inset_0_2px_0_rgba(255,255,255,1)] ring-1 ring-black/[0.05]"
+                  // Dark Mode: Machined dark metal, deep shadow
+                  : "bg-[#1C1C1E] shadow-[0_20px_40px_-10px_rgba(0,0,0,0.7),0_4px_12px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)] ring-1 ring-white/[0.08]"
+              )}>
+                <div className="relative z-10 w-max min-w-[220px]">
                   {children}
-                </motion.div>
-              </GlassSurface>
-            </div>
+                </div>
+              </div>
+            </motion.div>
           )}
-        </motion.div>
+        </AnimatePresence>
       )}
     </div>
   );
-};
+}
 
-export const Menu = ({
-  setActive,
-  children,
-  title = "Portfolio",
-}: {
-  setActive: (item: string | null) => void;
-  children: React.ReactNode;
-  title?: string;
-}) => {
+export function Menu({ children, isScrolled }: { children: React.ReactNode, isScrolled: boolean }) {
   const { theme } = useTheme();
+  const[hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 400, damping: 40, restDelta: 0.001 });
+
+  const navMaxWidth = isScrolled ? 680 : 850;
+  const paddingY = isScrolled ? "py-1.5" : "py-2";
 
   return (
-    <GlassSurface
-      width="auto"
-      height="auto"
-      borderRadius={80}
-      borderWidth={0.0103}
-      opacity={90}
-      blueOffset={5}
-      redOffset={19}
-      greenOffset={10}
-      blur={10}
-      displace={0.16}
-      className="px-6 my-0.5 sm:my-1 sm:px-6"
+    <motion.div 
+      layout
+      transition={slideSpring}
+      style={{ maxWidth: navMaxWidth }}
+      className={cn(
+        "relative flex items-center justify-between w-full rounded-full transition-all duration-300 mx-auto px-2.5 pointer-events-auto",
+        paddingY,
+        // The Chassis: Looks like a recessed track carved into the page
+        theme === "light" 
+          ? "bg-[#E9E9EE] shadow-[inset_0_2px_4px_rgba(0,0,0,0.08),inset_0_-2px_4px_rgba(255,255,255,0.8),0_15px_30px_rgba(0,0,0,0.05)] ring-1 ring-black/[0.03]" 
+          : "bg-[#141415] shadow-[inset_0_2px_6px_rgba(0,0,0,0.6),inset_0_-1px_2px_rgba(255,255,255,0.05),0_15px_30px_rgba(0,0,0,0.5)] ring-1 ring-white/[0.05]"
+      )}
     >
-      <nav
-        onMouseLeave={() => setActive(null)}
-        className="flex items-left p-1 sm:p-4 gap-1 sm:gap-12 w-full justify-between"
-      >
-        <Link href="/" className="flex items-center space-x-2 sm:space-x-10">
-          <div
-            className={`relative flex items-center justify-center w-[45px] h-[45px] sm:w-[50px] sm:h-[50px] p-2 sm:p-3 bg-transparent rounded-full border ${
-              theme === "light" ? "border-gray-400/50" : "border-white/50"
-            } transition-colors duration-300`}
-          >
-            <Image
-              src="/kirby-icon-logo.svg"
-              alt="Kirby Logo"
-              width={50}
-              height={50}
-              className={`w-full h-full ${
-                theme === "light" ? "brightness-0" : "brightness-0 invert"
-              } transition-colors duration-300`}
-              priority
-            />
-          </div>
-          <div className="flex items-center">
-            <span
-              className={`font-inter-tight ${
-                theme === "light" ? "text-gray-800" : "text-white"
-              } text-lg sm:text-xl font-semibold uppercase truncate transition-colors duration-300 hidden sm:inline-block`}
-            >
-              {title}
-            </span>
-          </div>
-        </Link>
-        <div className="flex items-center justify-end gap-3 sm:gap-4">
-          {children}
-          <div className="pointer-events-auto">
-            <MusicControls />
-          </div>
-        </div>
-      </nav>
-    </GlassSurface>
-  );
-};
+      {/* Recessed physical groove for the LED indicator */}
+      <div className={cn(
+        "absolute bottom-0 left-8 right-8 h-[3px] rounded-t-md overflow-hidden pointer-events-none z-20 shadow-[inset_0_1px_2px_rgba(0,0,0,0.3)]",
+        theme === "light" ? "bg-black/10" : "bg-black/40"
+      )}>
+        {/* Actual LED Light Strip inside the groove */}
+        <motion.div 
+          className="w-full h-full origin-left bg-[#FF5500] shadow-[0_0_8px_#FF5500]"
+          style={{ scaleX }}
+        />
+      </div>
 
-export const ProductItem = ({
-  title,
-  description,
-  href,
-  src,
-}: {
-  title: string;
-  description: string;
-  href: string;
-  src: string;
-}) => {
-  const { theme } = useTheme();
-  return (
-    <Link
-      href={href}
-      className="group block p-4 sm:p-5 rounded-lg transition-all duration-300"
-    >
-      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-        <div className="flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 relative rounded-lg overflow-hidden">
+      {/* Physical Hardware Logo Button */}
+      <Link href="/" className="relative z-10 flex items-center pl-3 pr-5 outline-none">
+        <motion.div
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.96, y: 2 }} // Physical press down
+          transition={mechanicalSpring}
+          className={cn(
+            "flex items-center justify-center w-[32px] h-[32px] rounded-full",
+            theme === "light" 
+              ? "bg-gradient-to-b from-[#FFFFFF] to-[#F2F2F5] shadow-[0_3px_6px_rgba(0,0,0,0.1),inset_0_1px_0_white] ring-1 ring-black/[0.04]" 
+              : "bg-gradient-to-b from-[#2A2A2C] to-[#1C1C1E] shadow-[0_3px_6px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.1)] ring-1 ring-white/10"
+          )}
+        >
           <Image
-            src={src}
-            alt={title}
-            fill
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
+            src="/kirby-icon-logo.svg"
+            alt="Logo"
+            width={18}
+            height={18}
+            className={cn(
+              "object-contain",
+              theme === "light" ? "opacity-90" : "invert opacity-90"
+            )}
+            priority
           />
+        </motion.div>
+      </Link>
+
+      {/* Main Nav Links */}
+      <nav 
+        className="hidden md:flex items-center gap-1.5 relative z-10"
+        onMouseLeave={() => setHoveredIndex(null)}
+      >
+        {NAV_LINKS.map((link, i) => (
+          <div key={link.label} className="relative" onMouseEnter={() => setHoveredIndex(i)}>
+            <AnimatePresence>
+              {hoveredIndex === i && (
+                <motion.div
+                  layoutId="nav-physical-slider"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={slideSpring}
+                  className={cn(
+                    "absolute inset-0 rounded-full -z-10",
+                    // The sliding block looks like an extruded plastic button sliding on the recessed track
+                    theme === "light" 
+                      ? "bg-gradient-to-b from-[#FFFFFF] to-[#F2F2F5] shadow-[0_4px_8px_rgba(0,0,0,0.08),0_2px_4px_rgba(0,0,0,0.04),inset_0_1px_0_white] ring-1 ring-black/[0.03]" 
+                      : "bg-gradient-to-b from-[#2C2C2E] to-[#1C1C1E] shadow-[0_4px_8px_rgba(0,0,0,0.4),0_2px_4px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.1)] ring-1 ring-white/10"
+                  )}
+                />
+              )}
+            </AnimatePresence>
+            <Link href={link.href}>
+              <motion.div
+                whileTap={{ y: 2 }} // Physical compression on tap
+                className={cn(
+                  "px-4 py-2 transition-all duration-200",
+                  theme === "light" 
+                    ? hoveredIndex === i ? "text-black" : "text-neutral-500"
+                    : hoveredIndex === i ? "text-white" : "text-neutral-400"
+                )}
+              >
+                <span className="text-[13px] font-bold tracking-wide whitespace-nowrap">
+                  {link.label}
+                </span>
+              </motion.div>
+            </Link>
+          </div>
+        ))}
+      </nav>
+
+      {/* Right Action Icons (Physical Keys) */}
+      <div className="relative z-10 flex items-center gap-1.5 pl-4 pr-1">
+        {/* Recessed separation groove */}
+        <div className={cn("h-5 w-[2px] mx-1 rounded-full shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]", theme === "light" ? "bg-black/10" : "bg-black/50")} />
+        
+        <div className="flex items-center gap-1.5">
+          <motion.div whileHover={{ y: -1 }} whileTap={{ y: 2, scale: 0.95 }} transition={mechanicalSpring}>
+            <MusicControls minimal className={cn(
+              "rounded-full p-2.5 transition-all",
+              theme === "light" 
+                ? "bg-gradient-to-b from-[#FFFFFF] to-[#F2F2F5] shadow-[0_3px_6px_rgba(0,0,0,0.08),inset_0_1px_0_white] ring-1 ring-black/[0.04] text-neutral-600 hover:text-black" 
+                : "bg-gradient-to-b from-[#2A2A2C] to-[#1C1C1E] shadow-[0_3px_6px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.1)] ring-1 ring-white/10 text-neutral-400 hover:text-white"
+            )} />
+          </motion.div>
+          <motion.div whileHover={{ y: -1 }} whileTap={{ y: 2, scale: 0.95 }} transition={mechanicalSpring}>
+            <ThemeToggle minimal className={cn(
+              "rounded-full p-2.5 transition-all",
+              theme === "light" 
+                ? "bg-gradient-to-b from-[#FFFFFF] to-[#F2F2F5] shadow-[0_3px_6px_rgba(0,0,0,0.08),inset_0_1px_0_white] ring-1 ring-black/[0.04] text-neutral-600 hover:text-black" 
+                : "bg-gradient-to-b from-[#2A2A2C] to-[#1C1C1E] shadow-[0_3px_6px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.1)] ring-1 ring-white/10 text-neutral-400 hover:text-white"
+            )} />
+          </motion.div>
+          <motion.div whileHover={{ y: -1 }} whileTap={{ y: 2, scale: 0.95 }} transition={mechanicalSpring}>
+            {children}
+          </motion.div>
         </div>
-        <div className="flex-1 min-w-0">
-          <h3
-            className={`text-base sm:text-lg font-semibold mb-1 transition-colors duration-300 ${
-              theme === "light" ? "text-gray-800" : "text-white"
-            }`}
+      </div>
+    </motion.div>
+  );
+}
+
+export function NavbarMenuGlass({
+  onMenuToggle,
+  isVisible: forceVisible = true,
+}: {
+  onMenuToggle?: () => void;
+  isVisible?: boolean;
+}) {
+  const { scrollY } = useScroll();
+  const[isNavbarVisible, setIsNavbarVisible] = useState(true);
+  const[isScrolled, setIsScrolled] = useState(false);
+  const [isClient, setIsClient] = useState(false);
+  const lastYRef = useRef(0);
+
+  useEffect(() => setIsClient(true),[]);
+
+  useMotionValueEvent(scrollY, "change", (latest) => {
+    if (latest > 60) setIsScrolled(true);
+    else setIsScrolled(false);
+
+    const direction = latest - lastYRef.current;
+    if (latest < 100) {
+      setIsNavbarVisible(true);
+    } else {
+      if (direction > 10) setIsNavbarVisible(false); 
+      else if (direction < -15) setIsNavbarVisible(true); 
+    }
+    
+    lastYRef.current = latest;
+  });
+
+  if (!isClient) return null;
+
+  return (
+    <div className="fixed top-6 inset-x-0 z-[100] pointer-events-none flex justify-center px-4">
+      <AnimatePresence mode="wait">
+        {isNavbarVisible && forceVisible && (
+          <motion.div
+            // Drops down like a heavy mechanical part
+            initial={{ y: -100, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -100, opacity: 0 }}
+            transition={slideSpring}
+            className="w-full flex justify-center"
           >
+            <Menu isScrolled={isScrolled}>
+              <HamburgerMenu onToggle={onMenuToggle} />
+            </Menu>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------
+// Physical "Module" Popover Content Styling 
+// ---------------------------------------------------------------------------------
+
+export function ProductItem({ title, description, href, src }: { title: string; description: string; href: string; src: string; }) {
+  const { theme } = useTheme();
+  return (
+    <Link href={href} className="block group">
+      <motion.div 
+        whileTap={{ y: 2 }} // Physical press
+        className={cn(
+          "flex items-start gap-4 p-3 rounded-[16px] transition-all duration-200",
+          // The hover state acts as a raised button
+          theme === "light" 
+            ? "hover:bg-[#FFFFFF] hover:shadow-[0_4px_12px_rgba(0,0,0,0.06),0_2px_4px_rgba(0,0,0,0.04),inset_0_1px_0_white] hover:ring-1 hover:ring-black/[0.04]" 
+            : "hover:bg-[#2C2C2E] hover:shadow-[0_4px_12px_rgba(0,0,0,0.3),0_2px_4px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.05)] hover:ring-1 hover:ring-white/[0.08]"
+        )}
+      >
+        <div className={cn(
+          "relative flex-shrink-0 w-12 h-12 rounded-[12px] overflow-hidden",
+          // The image container looks like a recessed screen
+          theme === "light" 
+            ? "shadow-[inset_0_2px_4px_rgba(0,0,0,0.1)] ring-1 ring-black/5" 
+            : "shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)] ring-1 ring-black"
+        )}>
+          <Image src={src} alt={title} fill className="object-cover" />
+        </div>
+        <div className="flex-1 min-w-0 pt-0.5">
+          <h3 className={cn("text-[14px] font-bold tracking-wide mb-0.5", theme === "light" ? "text-neutral-900" : "text-white")}>
             {title}
           </h3>
-          <p
-            className={`text-sm sm:text-base line-clamp-2 ${
-              theme === "light" ? "text-gray-600" : "text-white/80"
-            }`}
-          >
+          <p className={cn("text-[13px] line-clamp-2 leading-relaxed font-medium", theme === "light" ? "text-neutral-500" : "text-neutral-400")}>
             {description}
           </p>
         </div>
-      </div>
+      </motion.div>
     </Link>
   );
-};
+}
 
-export const HoveredLink = ({ children, ...rest }: any) => {
+export function HoveredLink({ children, ...rest }: React.ComponentProps<typeof Link>) {
   const { theme } = useTheme();
   return (
-    <Link
-      {...rest}
-      className={`font-jetbrains-mono ${
-        theme === "light"
-          ? "text-gray-800 hover:text-gray-600"
-          : "text-white hover:text-white/70"
-      } transition-colors duration-300 text-sm`}
-    >
-      {children}
+    <Link {...rest} className="block group">
+      <motion.div
+        whileTap={{ y: 2 }}
+        className={cn(
+          "flex items-center justify-between px-4 py-3 rounded-[12px] text-[13.5px] font-bold tracking-wide transition-all duration-200",
+          theme === "light" 
+            ? "text-neutral-600 hover:text-black hover:bg-[#FFFFFF] hover:shadow-[0_4px_12px_rgba(0,0,0,0.06),0_2px_4px_rgba(0,0,0,0.04),inset_0_1px_0_white] hover:ring-1 hover:ring-black/[0.04]" 
+            : "text-neutral-400 hover:text-white hover:bg-[#2C2C2E] hover:shadow-[0_4px_12px_rgba(0,0,0,0.3),0_2px_4px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.05)] hover:ring-1 hover:ring-white/[0.08]"
+        )}
+      >
+        {children}
+        <motion.svg 
+          className={cn(
+            "w-4 h-4 transition-transform duration-300 -translate-x-3 group-hover:translate-x-0",
+            theme === "light" ? "text-black" : "text-white"
+          )} 
+          fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+        </motion.svg>
+      </motion.div>
     </Link>
   );
-};
-
-export const NavbarMenuGlass = ({
-  title = "Portfolio",
-  alwaysExpanded = false,
-  onMenuToggle,
-  isVisible = true,
-}: {
-  title?: string;
-  alwaysExpanded?: boolean;
-  onMenuToggle?: () => void;
-  isVisible?: boolean;
-}) => {
-  const [active, setActive] = React.useState<string | null>(null);
-  const [isNavbarVisible, setIsNavbarVisible] = useState(true);
-  const [isClient, setIsClient] = useState(false);
-
-  // SSR safety
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  // Handle navbar scroll hide/show logic
-  useEffect(() => {
-    if (typeof window === "undefined" || !isClient) return;
-
-    let timeoutId: NodeJS.Timeout;
-    let lastY = 0;
-
-    const handleScroll = () => {
-      // Clear previous timeout
-      if (timeoutId) clearTimeout(timeoutId);
-
-      // Debounce the scroll handler
-      timeoutId = setTimeout(() => {
-        const currentScrollY = window.scrollY;
-
-        // Simple navbar visibility logic
-        if (currentScrollY < 50) {
-          // Always show at top
-          setIsNavbarVisible(true);
-        } else {
-          // Check scroll direction
-          const scrollingDown = currentScrollY > lastY;
-          const scrollingUp = currentScrollY < lastY;
-
-          if (scrollingDown && currentScrollY > 100) {
-            setIsNavbarVisible(false);
-          } else if (scrollingUp) {
-            setIsNavbarVisible(true);
-          }
-        }
-
-        lastY = currentScrollY;
-      }, 10);
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      if (timeoutId) clearTimeout(timeoutId);
-    };
-  }, [isClient]);
-
-  return (
-    <motion.div
-      initial={{ y: 0, opacity: 1, scale: 1 }}
-      animate={{
-        y: isNavbarVisible && isVisible ? 0 : 20,
-        opacity: isNavbarVisible && isVisible ? 1 : 0,
-        scale: isNavbarVisible && isVisible ? 1 : 0.95,
-      }}
-      transition={{
-        duration: isNavbarVisible && isVisible ? 0.4 : 0.2, // Faster hide, slower show
-        ease:
-          isNavbarVisible && isVisible
-            ? [0.34, 1.56, 0.64, 1] // Bouncy entrance
-            : [0.4, 0, 1, 1], // Sharp, quick exit
-      }}
-    >
-      <Menu setActive={setActive} title={title}>
-        <HamburgerMenu onToggle={onMenuToggle} />
-      </Menu>
-    </motion.div>
-  );
-};
+}

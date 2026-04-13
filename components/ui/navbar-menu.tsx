@@ -23,7 +23,7 @@ const transition = {
   restSpeed: 0.001,
 };
 
-export const MenuItem = ({
+export function MenuItem({
   setActive,
   active,
   item,
@@ -45,7 +45,7 @@ export const MenuItem = ({
   badge?: React.ReactNode;
   badgeColor?: string;
   badgeTooltip?: string;
-}) => {
+}) {
   const { theme } = useTheme();
 
   return (
@@ -112,7 +112,7 @@ export const MenuItem = ({
               <motion.div
                 transition={transition}
                 layoutId="active"
-                className={`font-jetbrains-mono ${
+                className={`font-instrument-sans ${
                   theme === "light"
                     ? "bg-white/90 border-gray-200/50"
                     : "bg-gray-900/90 border-white/20"
@@ -130,7 +130,7 @@ export const MenuItem = ({
   );
 };
 
-export const Menu = ({
+export function Menu({
   setActive,
   children,
   title = "Portfolio",
@@ -138,7 +138,7 @@ export const Menu = ({
   setActive: (item: string | null) => void;
   children: React.ReactNode;
   title?: string;
-}) => {
+}) {
   const { theme } = useTheme();
 
   return (
@@ -185,7 +185,7 @@ export const Menu = ({
   );
 };
 
-export const ProductItem = ({
+export function ProductItem({
   title,
   description,
   href,
@@ -195,7 +195,7 @@ export const ProductItem = ({
   description: string;
   href: string;
   src: string;
-}) => {
+}) {
   const { theme } = useTheme();
 
   return (
@@ -216,7 +216,7 @@ export const ProductItem = ({
           {title}
         </h4>
         <p
-          className={`font-jetbrains-mono ${
+          className={`font-instrument-sans ${
             theme === "light" ? "text-gray-600" : "text-gray-300"
           } text-sm max-w-[10rem] transition-colors duration-300`}
         >
@@ -227,13 +227,13 @@ export const ProductItem = ({
   );
 };
 
-export const HoveredLink = ({ children, ...rest }: any) => {
+export function HoveredLink({ children, ...rest }: any) {
   const { theme } = useTheme();
 
   return (
     <Link
       {...rest}
-      className={`font-jetbrains-mono ${
+      className={`font-instrument-sans ${
         theme === "light"
           ? "text-gray-800 hover:text-gray-600"
           : "text-white hover:text-white/70"
@@ -244,13 +244,13 @@ export const HoveredLink = ({ children, ...rest }: any) => {
   );
 };
 
-export const NavbarMenu = ({
+export function NavbarMenu({
   title = "Portfolio",
   alwaysExpanded = false,
 }: {
   title?: string;
   alwaysExpanded?: boolean;
-}) => {
+}) {
   const [active, setActive] = React.useState<string | null>(null);
 
   return (
