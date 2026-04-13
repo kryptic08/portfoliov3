@@ -10,7 +10,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { getSupabaseBrowserClient } from "@/lib/supabase";
 
 interface DebugData {
   timestamp: string;
@@ -61,6 +61,7 @@ export default function DatabaseDebug() {
     setError(null);
 
     try {
+      const supabase = getSupabaseBrowserClient();
       // Get the current user's session
       const {
         data: { session },

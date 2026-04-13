@@ -18,13 +18,18 @@ import {
   Info,
 } from "lucide-react";
 import { JetBrains_Mono } from "next/font/google";
-import { AUTH_CREDENTIALS } from "@/lib/constants";
 import { GlowingButton } from "@/components/ui/glowing-button";
 import PageTransition from "@/components/page-transition";
 import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
 import { RadialMenu } from "@/components/ui/radial-menu";
 import { cn } from "@/lib/utils";
 import ProjectEditor from "@/components/admin/ProjectEditor";
+import {
+  checkAdminStatus,
+  getCurrentUser,
+  signInWithSupabase,
+  signOutFromSupabase,
+} from "@/lib/auth";
 
 // Dynamic import for LoadingScreen to avoid SSR issues
 const LoadingScreen = dynamic(() => import("@/components/LoadingScreen"), {
@@ -65,31 +70,46 @@ export default function AdminProjectsPage() {
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
+    try {
+      const { user } = await signInWithSupabase(username, password);
+      const isAdmin = await checkAdminStatus(user.id);
+      if (!isAdmin) {
+        setError("Access denied. Only the original admin can log in.");
+        await signOutFromSupabase();
+        return;
+      }
 
-    if (
-      username === AUTH_CREDENTIALS.username &&
-      password === AUTH_CREDENTIALS.password
-    ) {
       setIsAuthenticated(true);
       sessionStorage.setItem("isAdminMode", "true");
+      sessionStorage.setItem("adminUserId", user.id);
       setShowLoginForm(false);
-    } else {
-      setError("Invalid credentials");
+    } catch (err: any) {
+      setError(err?.message || "Invalid credentials");
     }
   };
 
   useEffect(() => {
     const checkAuth = async () => {
-      // First check session storage for admin mode
-      const isAdminMode = sessionStorage.getItem("isAdminMode") === "true";
+      try {
+        const user = await getCurrentUser();
+        if (user) {
+          const isAdmin = await checkAdminStatus(user.id);
+          if (isAdmin) {
+            setIsAuthenticated(true);
+            sessionStorage.setItem("isAdminMode", "true");
+            sessionStorage.setItem("adminUserId", user.id);
+            setLoading(false);
+            return;
+          }
 
-      if (isAdminMode) {
-        setIsAuthenticated(true);
-        setLoading(false);
-        return;
+          await signOutFromSupabase();
+          sessionStorage.removeItem("isAdminMode");
+          sessionStorage.removeItem("adminUserId");
+        }
+      } catch (err) {
+        console.error("Failed to restore admin session:", err);
       }
 
-      // If not in admin mode, show login form
       setShowLoginForm(true);
       setLoading(false);
     };
@@ -201,15 +221,15 @@ export default function AdminProjectsPage() {
                       htmlFor="username"
                       className="block text-sm font-medium text-gray-400 mb-1"
                     >
-                      Username
+                      Email
                     </label>
                     <input
                       id="username"
-                      type="text"
+                      type="email"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       className="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-700/50 bg-gray-800/50 text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 transition-colors"
-                      placeholder="Enter username"
+                      placeholder="Enter admin email"
                       required
                     />
                   </div>
@@ -320,6 +340,8 @@ export default function AdminProjectsPage() {
                 <button
                   onClick={() => {
                     sessionStorage.removeItem("isAdminMode");
+                    sessionStorage.removeItem("adminUserId");
+                    void signOutFromSupabase();
                     setIsAuthenticated(false);
                     setShowLoginForm(true);
                   }}

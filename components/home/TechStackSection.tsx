@@ -7,14 +7,14 @@ import TechMarquee from "@/components/TechMarquee";
 import BlobTextReveal from "@/components/BlobTextReveal";
 import ScrollReveal from "@/components/ScrollReveal";
 
-import { 
-  SiNextdotjs, 
-  SiTailwindcss, 
-  SiSupabase, 
-  SiMongodb, 
-  SiFramer, 
-  SiGreensock, 
-  SiFigma, 
+import {
+  SiNextdotjs,
+  SiTailwindcss,
+  SiSupabase,
+  SiMongodb,
+  SiFramer,
+  SiGreensock,
+  SiFigma,
   SiGithub,
   SiJavascript,
   SiTypescript,
@@ -30,7 +30,7 @@ import {
   SiAdobepremierepro,
   SiBlender,
   SiCloudflarepages,
-  SiGooglegemini
+  SiGooglegemini,
 } from "react-icons/si";
 import { VscVscode } from "react-icons/vsc";
 import { FaJava } from "react-icons/fa";
@@ -66,7 +66,10 @@ const CharacterV1 = ({
 
   return (
     <motion.span
-      className={cn("inline-block text-[#3ecf8e] drop-shadow-sm", isSpace && "w-3 sm:w-4")}
+      className={cn(
+        "inline-block text-[#3ecf8e] drop-shadow-sm",
+        isSpace && "w-3 sm:w-4",
+      )}
       style={{
         x,
         rotateX,
@@ -101,7 +104,10 @@ const CharacterV2 = ({
 
   return (
     <motion.div
-      className={cn("inline-flex items-center justify-center text-5xl sm:text-7xl md:text-8xl", isSpace && "w-4")}
+      className={cn(
+        "inline-flex items-center justify-center text-5xl sm:text-7xl md:text-8xl",
+        isSpace && "w-4",
+      )}
       style={{
         x,
         scale,
@@ -143,7 +149,10 @@ const CharacterV3 = ({
 
   return (
     <motion.div
-      className={cn("inline-flex items-center justify-center text-5xl sm:text-7xl md:text-8xl", isSpace && "w-4")}
+      className={cn(
+        "inline-flex items-center justify-center text-5xl sm:text-7xl md:text-8xl",
+        isSpace && "w-4",
+      )}
       style={{
         x,
         rotate,
@@ -163,8 +172,12 @@ export default function TechStackSection() {
   const targetRef3 = useRef<HTMLDivElement | null>(null);
 
   const { scrollYProgress } = useScroll({ target: targetRef });
-  const { scrollYProgress: scrollYProgress2 } = useScroll({ target: targetRef2 });
-  const { scrollYProgress: scrollYProgress3 } = useScroll({ target: targetRef3 });
+  const { scrollYProgress: scrollYProgress2 } = useScroll({
+    target: targetRef2,
+  });
+  const { scrollYProgress: scrollYProgress3 } = useScroll({
+    target: targetRef3,
+  });
 
   const text = "CS In AI era Starter kit";
   const characters = text.split("");
@@ -184,10 +197,9 @@ export default function TechStackSection() {
     <SiAdobeaftereffects key="ae" className="text-purple-500" />,
     <SiAdobeillustrator key="ai" className="text-orange-600" />,
     <SiAdobephotoshop key="ps" className="text-blue-700" />,
-
   ];
   const iconCenterIndex = Math.floor(stackIcons.length / 2);
-  
+
   const toolIcons = [
     <SiJavascript key="js" className="text-yellow-400" />,
     <SiTypescript key="ts" className="text-blue-500" />,
@@ -209,7 +221,7 @@ export default function TechStackSection() {
   const toolIconCenterIndex = Math.floor(toolIcons.length / 2);
 
   return (
-    <section id="tech" className="relative z-50 w-full overflow-hidden">
+    <section className="relative z-50 w-full overflow-hidden">
       <div className="absolute top-22 left-1/2 z-10 grid -translate-x-1/2 content-start justify-items-center gap-6 text-center text-gray-900 dark:text-white">
         <span className="relative max-w-[12ch] text-xs pt-10 uppercase leading-tight opacity-40 after:absolute after:left-1/2 after:top-full after:h-16 after:w-px after:bg-gradient-to-b after:from-transparent after:to-current after:content-['']">
           Scroll to see more
@@ -221,6 +233,7 @@ export default function TechStackSection() {
         className="relative box-border flex h-[210vh] items-center justify-center gap-[2vw] overflow-hidden p-[2vw]"
       >
         <div
+          id="tech"
           className="font-instrument-sans w-full max-w-5xl text-center text-5xl sm:text-7xl md:text-8xl font-bold uppercase tracking-tighter text-gray-900 dark:text-white flex flex-wrap justify-center leading-none"
           style={{
             perspective: "500px",
@@ -306,9 +319,7 @@ const Bracket = ({ className }: { className: string }) => {
       viewBox="0 0 27 78"
       className={className}
     >
-      <path
-        d="M26.52 77.21h-5.75c-6.83 0-12.38-5.56-12.38-12.38V48.38C8.39 43.76 4.63 40 .01 40v-4c4.62 0 8.38-3.76 8.38-8.38V12.4C8.38 5.56 13.94 0 20.77 0h5.75v4h-5.75c-4.62 0-8.38 3.76-8.38 8.38V27.6c0 4.34-2.25 8.17-5.64 10.38 3.39 2.21 5.64 6.04 5.64 10.38v16.45c0 4.62 3.76 8.38 8.38 8.38h5.75v4.02Z"
-      ></path>
+      <path d="M26.52 77.21h-5.75c-6.83 0-12.38-5.56-12.38-12.38V48.38C8.39 43.76 4.63 40 .01 40v-4c4.62 0 8.38-3.76 8.38-8.38V12.4C8.38 5.56 13.94 0 20.77 0h5.75v4h-5.75c-4.62 0-8.38 3.76-8.38 8.38V27.6c0 4.34-2.25 8.17-5.64 10.38 3.39 2.21 5.64 6.04 5.64 10.38v16.45c0 4.62 3.76 8.38 8.38 8.38h5.75v4.02Z"></path>
     </svg>
   );
 };

@@ -9,7 +9,7 @@ import { GlowingButton } from "@/components/ui/glowing-button";
 import { ArrowUpCircleIcon, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import DatabaseDebug from "@/components/db-debug";
-import { Project } from "@/components/projects-grid";
+import type { Project } from "@/types/project";
 import SyncProjectsButton from "@/components/SyncProjectsButton";
 import { useTheme } from "@/context/ThemeProvider";
 import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
@@ -17,8 +17,6 @@ import { RadialMenu } from "@/components/ui/radial-menu";
 import { useSound } from "@/hooks/useSound";
 import { useNavigation } from "@/context/NavigationProvider";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-
-
 
 export default function ProjectsPage() {
   const { theme } = useTheme();
@@ -82,9 +80,8 @@ export default function ProjectsPage() {
 
         // Also save to client storage as backup
         try {
-          const { initializeClientStorage } = await import(
-            "@/lib/clientStorage"
-          );
+          const { initializeClientStorage } =
+            await import("@/lib/clientStorage");
           initializeClientStorage(projectData);
           if (isAdminMode)
             console.log("✅ Projects saved to client storage as backup");
@@ -94,7 +91,7 @@ export default function ProjectsPage() {
       } catch (error) {
         console.error("❌ Error loading projects:", error);
         setLoadError(
-          "Failed to load projects. Please try refreshing the page."
+          "Failed to load projects. Please try refreshing the page.",
         );
 
         // Try to load from client storage as fallback
@@ -104,7 +101,7 @@ export default function ProjectsPage() {
           if (clientProjects.length > 0) {
             if (isAdminMode) {
               console.log(
-                `⚠️ Using ${clientProjects.length} projects from client storage as fallback`
+                `⚠️ Using ${clientProjects.length} projects from client storage as fallback`,
               );
             }
             setInitialProjects(clientProjects);
@@ -165,7 +162,7 @@ export default function ProjectsPage() {
       {/* Fixed navbar outside PageTransition - always visible with highest z-index */}
       {navbarVisible && (
         <div
-          className="fixed top-4 left-4 right-4 z-[9999] flex justify-center pointer-events-none"
+          className="fixed top-0 inset-x-0 z-[9999] flex justify-center pointer-events-none"
           style={{
             position: "fixed",
             willChange: "auto",
@@ -174,7 +171,7 @@ export default function ProjectsPage() {
           }}
         >
           <div className="pointer-events-auto">
-            <NavbarMenuGlass title="Projects" onMenuToggle={handleMenuToggle} />
+            <NavbarMenuGlass onMenuToggle={handleMenuToggle} />
           </div>
         </div>
       )}
@@ -200,11 +197,13 @@ export default function ProjectsPage() {
                       sidebarCollapsed ? "" : "lg:pl-80"
                     } transition-all duration-300`}
                   >
-                    <div className={`inline-block px-3 py-1 rounded-full text-xs font-semibold mb-4 ${
-                      theme === "light"
-                        ? "bg-[#22C55E]/10 text-[#22C55E]"
-                        : "bg-[#22C55E]/10 text-[#22C55E]"
-                    }`}>
+                    <div
+                      className={`inline-block px-3 py-1 rounded-full text-xs font-semibold mb-4 ${
+                        theme === "light"
+                          ? "bg-[#22C55E]/10 text-[#22C55E]"
+                          : "bg-[#22C55E]/10 text-[#22C55E]"
+                      }`}
+                    >
                       PORTFOLIO
                     </div>
                     <h1
@@ -223,11 +222,13 @@ export default function ProjectsPage() {
                       creative work. Each project showcases different skills,
                       technologies, and approaches to problem-solving.
                     </p>
-                    <div className={`w-full h-px mt-8 bg-gradient-to-r ${
-                      theme === "light"
-                        ? "from-gray-300/20 via-gray-500/30 to-gray-300/20"
-                        : "from-gray-700/20 via-[#22C55E]/20 to-gray-700/20"
-                    }`} />
+                    <div
+                      className={`w-full h-px mt-8 bg-gradient-to-r ${
+                        theme === "light"
+                          ? "from-gray-300/20 via-gray-500/30 to-gray-300/20"
+                          : "from-gray-700/20 via-[#22C55E]/20 to-gray-700/20"
+                      }`}
+                    />
                     <ThemeToggle className="my-4" />
                   </div>
 

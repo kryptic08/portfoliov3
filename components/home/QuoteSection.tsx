@@ -46,7 +46,7 @@ export default function QuoteSection() {
         >
           <Image
             className="object-cover"
-            src="/Sky/Transi.png"
+            src="/Sky/Transi.webp"
             alt="transition cloud"
             fill
             loading="lazy"

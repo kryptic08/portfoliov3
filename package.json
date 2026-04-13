@@ -7,7 +7,7 @@
     "build": "next build",
     "build:cloudflare": "NODE_ENV=production next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint \"**/*.{js,jsx,ts,tsx}\" --no-error-on-unmatched-pattern",
     "test-build": "node test-build.js",
     "cloudflare-build": "npx @cloudflare/next-on-pages@1",
     "pages:build": "npx @cloudflare/next-on-pages@1",

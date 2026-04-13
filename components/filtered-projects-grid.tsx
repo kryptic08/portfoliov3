@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Project } from "@/components/projects-grid";
+import type { Project } from "@/types/project";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import {
@@ -43,25 +43,6 @@ import {
 } from "@/data/projects";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import { useTheme } from "@/context/ThemeProvider";
-
-// Create the browser client lazily at runtime to avoid bundlers inlining
-// environment variable values into compiled source maps.
-function getEnv(key: string) {
-  const _proc: any =
-    (globalThis as any).process ??
-    (typeof process !== "undefined" ? process : undefined);
-  return (_proc && _proc.env ? _proc.env[key] : undefined) ?? "";
-}
-
-function getSupabase() {
-  const { createBrowserClient } = require("@supabase/ssr");
-  const supabaseUrl = getEnv("NEXT_PUBLIC_SUPABASE_URL");
-  const supabaseAnonKey = getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
-
-  // It's OK for the browser to have NEXT_PUBLIC values, but creating the
-  // client at module init risks build-time inlining. Build client here.
-  return createBrowserClient(supabaseUrl, supabaseAnonKey);
-}
 
 // Define possible categories for filtering
 export type ProjectCategory = "All" | "Design" | "Animation" | "Coding";

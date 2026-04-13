@@ -12,7 +12,9 @@ import {
   AlertCircle,
   Wind,
 } from "lucide-react";
-import GlassSurface from "./glass-surface";
+import { cn } from "@/lib/utils";
+// Recreate the same slide spring used in navbar-menu-glass
+const slideSpring = { type: "spring", stiffness: 400, damping: 32, mass: 1 };
 import { useTheme } from "@/context/ThemeProvider";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -53,7 +55,7 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
             error: "failed to get the weather data, look outside.",
           }));
           throw new Error(
-            errorData.error || "failed to get the weather data, look outside."
+            errorData.error || "failed to get the weather data, look outside.",
           );
         }
         const data: WeatherData = await response.json();
@@ -63,7 +65,7 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
         if (mounted) {
           setWeather(null);
           setError(
-            err?.message || "failed to get the weather data, look outside."
+            err?.message || "failed to get the weather data, look outside.",
           );
         }
       } finally {
@@ -101,9 +103,10 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
 
   const textPrimary = theme === "light" ? "text-gray-800" : "text-white";
   const textMuted = theme === "light" ? "text-gray-600" : "text-gray-400";
-  const subtleBg = theme === "light" ? "bg-black/20" : "bg-black/20";
-  const borderColor =
-    theme === "light" ? "border-gray-700/40" : "border-gray-700/40";
+  const chassisClass =
+    theme === "light"
+      ? "bg-[#E9E9EE] shadow-[inset_0_2px_4px_rgba(0,0,0,0.08),inset_0_-2px_4px_rgba(255,255,255,0.8),0_15px_30px_rgba(0,0,0,0.05)] ring-1 ring-black/[0.03]"
+      : "bg-[#141415] shadow-[inset_0_2px_6px_rgba(0,0,0,0.6),inset_0_-1px_2px_rgba(255,255,255,0.05),0_15px_30px_rgba(0,0,0,0.5)] ring-1 ring-white/[0.05]";
 
   return (
     <AnimatePresence>
@@ -114,21 +117,17 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
         transition={{ duration: 0.3 }}
         className="w-full max-w-lg font-inter-tight font-semibold" // Longer, with new font
       >
-        <GlassSurface
-          width="full"
-          height="full"
-          borderRadius={40} // Pill shape
-          borderWidth={1}
-          opacity={0.88}
-          blur={12}
-          backgroundOpacity={0.1}
-          blueOffset={1}
-          redOffset={1}
-          greenOffset={1}
-          className={`p-2 border ${borderColor} ${subtleBg} flex items-center justify-between gap-4`}
+        <motion.div
+          layout
+          transition={slideSpring}
+          className={cn(
+            "relative flex items-center justify-between w-full rounded-full transition-all duration-300 mx-auto pointer-events-auto h-[64px] px-4",
+            chassisClass,
+            "p-8",
+          )}
         >
           {/* Main weather info */}
-          <div className="flex flex-grow items-center gap-1">
+          <div className="flex flex-grow items-center gap-2">
             <div className="flex-shrink-0">
               {loading ? (
                 <motion.div
@@ -215,7 +214,7 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
                 </div>
               </>
             )}
-        </GlassSurface>
+        </motion.div>
       </motion.div>
     </AnimatePresence>
   );

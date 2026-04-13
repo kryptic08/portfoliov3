@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import PageTransition from "@/components/page-transition";
 import { cn } from "@/lib/utils";
 import { ProjectCategory } from "@/components/filtered-projects-grid";
-import { Project } from "@/components/projects-grid";
+import type { Project } from "@/types/project";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { ArrowLeft, Upload, X } from "lucide-react";
@@ -16,7 +16,7 @@ import {
 } from "@/lib/clientStorage";
 import { getProjects } from "@/data/projects";
 import GitHubTokenInput from "@/components/admin/GitHubTokenInput";
-import { supabase } from "@/lib/auth";
+import { getSupabaseBrowserClient } from "@/lib/supabase";
 import { useTheme } from "@/context/ThemeProvider";
 import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
 import { RadialMenu } from "@/components/ui/radial-menu";
@@ -65,6 +65,7 @@ export default function UploadPage() {
   useEffect(() => {
     const checkAdmin = async () => {
       try {
+        const supabase = getSupabaseBrowserClient();
         // First check if user is authenticated with Supabase
         const {
           data: { session },
@@ -196,6 +197,7 @@ export default function UploadPage() {
       throw new Error("No file selected");
     }
 
+    const supabase = getSupabaseBrowserClient();
     // Get the current user's session
     const {
       data: { session },

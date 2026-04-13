@@ -21,8 +21,6 @@ import {
 import { getCertificateById, getCertificates } from "@/data/certificates";
 import { useTheme } from "@/context/ThemeProvider";
 
-
-
 // Define proper Certificate interface
 interface Certificate {
   id: string;
@@ -50,10 +48,10 @@ export default function CertificateDetailPage() {
   const [isRadialMenuOpen, setIsRadialMenuOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
   const [nextCertificate, setNextCertificate] = useState<Certificate | null>(
-    null
+    null,
   );
   const [prevCertificate, setPrevCertificate] = useState<Certificate | null>(
-    null
+    null,
   );
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
 
@@ -135,7 +133,7 @@ export default function CertificateDetailPage() {
       } catch (error) {
         console.error(
           `Failed to load certificate with ID ${certificateId}:`,
-          error
+          error,
         );
       } finally {
         setLoading(false);
@@ -155,12 +153,12 @@ export default function CertificateDetailPage() {
       try {
         const allCertificates = await getCertificates();
         const otherCertificates = allCertificates.filter(
-          (cert) => cert.id !== certificate.id
+          (cert) => cert.id !== certificate.id,
         );
 
         const getRandomCertificate = (excludeIds: string[]) => {
           const available = otherCertificates.filter(
-            (cert) => !excludeIds.includes(cert.id)
+            (cert) => !excludeIds.includes(cert.id),
           );
           if (available.length === 0) return null;
 
@@ -262,12 +260,9 @@ export default function CertificateDetailPage() {
     <>
       {/* Fixed navbar */}
       {navbarVisible && (
-        <div className="fixed top-4 left-4 right-4 z-[9999] flex justify-center pointer-events-none">
+        <div className="fixed top-0 inset-x-0 z-[9999] flex justify-center pointer-events-none">
           <div className="pointer-events-auto">
-            <NavbarMenuGlass
-              title="Certificate"
-              onMenuToggle={handleMenuToggle}
-            />
+            <NavbarMenuGlass onMenuToggle={handleMenuToggle} />
           </div>
         </div>
       )}
@@ -290,7 +285,7 @@ export default function CertificateDetailPage() {
                   <div
                     className={cn(
                       "transition-opacity duration-500",
-                      contentVisible ? "opacity-100" : "opacity-0"
+                      contentVisible ? "opacity-100" : "opacity-0",
                     )}
                   >
                     {/* Back button section */}
@@ -301,7 +296,7 @@ export default function CertificateDetailPage() {
                           "inline-flex items-center gap-2 px-4 py-2 rounded-lg transition-colors",
                           theme === "light"
                             ? "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                            : "bg-gray-800 text-gray-200 hover:bg-gray-700"
+                            : "bg-gray-800 text-gray-200 hover:bg-gray-700",
                         )}
                       >
                         <ArrowLeft size={16} />
@@ -331,7 +326,7 @@ export default function CertificateDetailPage() {
                                     "text-3xl md:text-4xl font-bold mb-3",
                                     theme === "light"
                                       ? "text-gray-800"
-                                      : "text-white"
+                                      : "text-white",
                                   )}
                                 >
                                   {certificate.title}
@@ -343,7 +338,7 @@ export default function CertificateDetailPage() {
                                       "text-lg font-medium",
                                       theme === "light"
                                         ? "text-gray-700"
-                                        : "text-gray-300"
+                                        : "text-gray-300",
                                     )}
                                   >
                                     {certificate &&
@@ -354,12 +349,12 @@ export default function CertificateDetailPage() {
                                       "text-sm",
                                       theme === "light"
                                         ? "text-gray-500"
-                                        : "text-gray-400"
+                                        : "text-gray-400",
                                     )}
                                   >
                                     Issued:{" "}
                                     {new Date(
-                                      certificate.issueDate
+                                      certificate.issueDate,
                                     ).toLocaleDateString("en-US", {
                                       year: "numeric",
                                       month: "long",
@@ -377,7 +372,7 @@ export default function CertificateDetailPage() {
                                         "px-3 py-1 text-sm rounded-full",
                                         theme === "light"
                                           ? "bg-blue-100 text-blue-700 border border-blue-200"
-                                          : "bg-blue-900/30 text-blue-300 border border-blue-800/50"
+                                          : "bg-blue-900/30 text-blue-300 border border-blue-800/50",
                                       )}
                                     >
                                       {tag}
@@ -392,7 +387,7 @@ export default function CertificateDetailPage() {
                                   "h-px w-full my-6",
                                   theme === "light"
                                     ? "bg-gray-200"
-                                    : "bg-gray-800"
+                                    : "bg-gray-800",
                                 )}
                               ></div>
 
@@ -407,7 +402,7 @@ export default function CertificateDetailPage() {
                                         "text-xl font-medium mb-3",
                                         theme === "light"
                                           ? "text-gray-700"
-                                          : "text-gray-300"
+                                          : "text-gray-300",
                                       )}
                                     >
                                       Description
@@ -417,7 +412,7 @@ export default function CertificateDetailPage() {
                                         "text-lg leading-relaxed whitespace-pre-wrap text-justify max-w-[65ch]",
                                         theme === "light"
                                           ? "text-gray-600"
-                                          : "text-gray-300"
+                                          : "text-gray-300",
                                       )}
                                     >
                                       {certificate.description.length > 300 ? (
@@ -427,7 +422,7 @@ export default function CertificateDetailPage() {
                                               ? certificate.description
                                               : truncateText(
                                                   certificate.description,
-                                                  300
+                                                  300,
                                                 )}
                                           </p>
                                           <button
@@ -436,7 +431,7 @@ export default function CertificateDetailPage() {
                                               "mt-2 text-sm font-medium underline",
                                               theme === "light"
                                                 ? "text-blue-600"
-                                                : "text-blue-400"
+                                                : "text-blue-400",
                                             )}
                                           >
                                             {isDescriptionExpanded
@@ -457,7 +452,7 @@ export default function CertificateDetailPage() {
                                         "text-xl font-medium mb-3",
                                         theme === "light"
                                           ? "text-gray-700"
-                                          : "text-gray-300"
+                                          : "text-gray-300",
                                       )}
                                     >
                                       Technologies & Skills
@@ -471,12 +466,12 @@ export default function CertificateDetailPage() {
                                               "px-3 py-1 text-sm rounded-full",
                                               theme === "light"
                                                 ? "bg-gray-100 text-gray-700 border border-gray-200"
-                                                : "bg-gray-800 text-gray-300 border border-gray-700"
+                                                : "bg-gray-800 text-gray-300 border border-gray-700",
                                             )}
                                           >
                                             {tech}
                                           </span>
-                                        )
+                                        ),
                                       )}
                                     </div>
                                   </div>
@@ -492,7 +487,7 @@ export default function CertificateDetailPage() {
                                           "inline-flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-colors",
                                           theme === "light"
                                             ? "bg-blue-600 hover:bg-blue-700 text-white"
-                                            : "bg-blue-700 hover:bg-blue-600 text-white"
+                                            : "bg-blue-700 hover:bg-blue-600 text-white",
                                         )}
                                       >
                                         <span>Take the course as well!</span>
@@ -509,12 +504,12 @@ export default function CertificateDetailPage() {
                                       "sticky top-24 rounded-lg overflow-hidden border shadow-lg cursor-pointer",
                                       theme === "light"
                                         ? "border-gray-200"
-                                        : "border-gray-700"
+                                        : "border-gray-700",
                                     )}
                                     onClick={() => {
                                       if (certificate?.image) {
                                         const imageUrl = Array.isArray(
-                                          certificate.image
+                                          certificate.image,
                                         )
                                           ? certificate.image[0]
                                           : certificate.image;
@@ -550,7 +545,7 @@ export default function CertificateDetailPage() {
                                             onClick={(e) => {
                                               e.stopPropagation();
                                               openImageModal(
-                                                certificate.image[0]
+                                                certificate.image[0],
                                               );
                                             }}
                                           />
@@ -562,7 +557,7 @@ export default function CertificateDetailPage() {
                                             onClick={(e) => {
                                               e.stopPropagation();
                                               const imageUrl = Array.isArray(
-                                                certificate.image
+                                                certificate.image,
                                               )
                                                 ? certificate.image[0]
                                                 : certificate.image;
@@ -577,7 +572,7 @@ export default function CertificateDetailPage() {
                                           "w-full aspect-[16/9] flex items-center justify-center",
                                           theme === "light"
                                             ? "bg-gradient-to-br from-gray-100 to-gray-200"
-                                            : "bg-gradient-to-br from-gray-700 to-gray-900"
+                                            : "bg-gradient-to-br from-gray-700 to-gray-900",
                                         )}
                                       >
                                         <span className="text-6xl">🏆</span>
@@ -598,7 +593,7 @@ export default function CertificateDetailPage() {
                                                 "aspect-[16/9] rounded-lg overflow-hidden border cursor-pointer hover:opacity-90 transition-opacity relative",
                                                 theme === "light"
                                                   ? "border-gray-200"
-                                                  : "border-gray-700"
+                                                  : "border-gray-700",
                                               )}
                                               onClick={() =>
                                                 openImageModal(img)
@@ -639,7 +634,7 @@ export default function CertificateDetailPage() {
                                   "p-4 mb-4 rounded-lg border",
                                   theme === "light"
                                     ? "bg-gray-50 border-gray-200"
-                                    : "bg-gray-900 border-gray-700"
+                                    : "bg-gray-900 border-gray-700",
                                 )}
                               >
                                 <h3 className="text-sm font-bold uppercase mb-3 text-gray-600">
@@ -650,7 +645,7 @@ export default function CertificateDetailPage() {
                                     "p-3 rounded-md border",
                                     theme === "light"
                                       ? "bg-blue-50 border-blue-100"
-                                      : "bg-blue-900/30 border-blue-800/50"
+                                      : "bg-blue-900/30 border-blue-800/50",
                                   )}
                                 >
                                   <span
@@ -673,7 +668,7 @@ export default function CertificateDetailPage() {
                                     "block p-4 mb-4 rounded-lg border",
                                     theme === "light"
                                       ? "bg-white hover:bg-gray-50 border-gray-200"
-                                      : "bg-gray-800 hover:bg-gray-700 border-gray-700"
+                                      : "bg-gray-800 hover:bg-gray-700 border-gray-700",
                                   )}
                                 >
                                   <div className="flex items-center gap-2 mb-2">
@@ -695,7 +690,7 @@ export default function CertificateDetailPage() {
                                     "block p-4 mb-4 rounded-lg border",
                                     theme === "light"
                                       ? "bg-white hover:bg-gray-50 border-gray-200"
-                                      : "bg-gray-800 hover:bg-gray-700 border-gray-700"
+                                      : "bg-gray-800 hover:bg-gray-700 border-gray-700",
                                   )}
                                 >
                                   <div className="flex items-center justify-between mb-2">
@@ -718,7 +713,7 @@ export default function CertificateDetailPage() {
                             "p-8 text-center rounded-lg border mt-8",
                             theme === "light"
                               ? "bg-gray-50 border-gray-200 text-gray-700"
-                              : "bg-gray-900 border-gray-700 text-gray-300"
+                              : "bg-gray-900 border-gray-700 text-gray-300",
                           )}
                         >
                           <h2 className="text-xl font-bold mb-2">
@@ -734,7 +729,7 @@ export default function CertificateDetailPage() {
                               "inline-flex items-center gap-2 px-4 py-2 rounded-lg transition-colors",
                               theme === "light"
                                 ? "bg-blue-600 hover:bg-blue-700 text-white"
-                                : "bg-blue-700 hover:bg-blue-600 text-white"
+                                : "bg-blue-700 hover:bg-blue-600 text-white",
                             )}
                           >
                             <ArrowLeft size={16} />

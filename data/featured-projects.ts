@@ -1,4 +1,4 @@
-import { Project } from "@/components/projects-grid";
+import type { Project } from "@/types/project";
 
 export const featuredProjects: Project[] = [
   {

@@ -21,28 +21,27 @@ const menuItems = [
   {
     title: "Certificates",
     href: "/certificates",
-    icon: <MailOpenIcon size={22} />,
-    description: "Certifications & Achievements",
+    icon: <MailOpenIcon size={20} />,
+    description: "Certifications",
   },
   {
     title: "Projects",
     href: "/projects",
-    icon: <Code size={22} />,
-    description: "Latest Work & Creations",
+    icon: <Code size={20} />,
+    description: "Latest Work",
   },
   {
     title: "Contact",
     href: "/#contact",
-    icon: <Mail size={22} />,
+    icon: <Mail size={20} />,
     description: "Get In Touch",
-    badge: <ThumbsUp size={10} />,
+    badge: true,
   },
   {
     title: "Blog",
     href: "https://blog.kirbycope.com/",
-    icon: <BookOpen size={22} />,
-    description: "Thoughts & Everything",
-    badge: <Construction size={10} />,
+    icon: <BookOpen size={20} />,
+    description: "Thoughts & Ideas",
     external: true,
   },
 ];
@@ -52,6 +51,19 @@ interface RadialMenuProps {
   onClose: () => void;
   isMobile?: boolean;
 }
+
+// A distinct Phillips head screw component to reinforce the hardware feel
+const Screw = ({ className }: { className?: string }) => (
+  <div
+    className={cn(
+      "absolute w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-gradient-to-br from-zinc-400 to-zinc-600 shadow-[inset_0_1px_2px_rgba(255,255,255,0.6),0_1px_2px_rgba(0,0,0,0.5)] border border-zinc-700 flex items-center justify-center pointer-events-none z-10",
+      className,
+    )}
+  >
+    <div className="w-2.5 h-[1.5px] sm:w-3.5 sm:h-[2px] bg-zinc-800 rotate-45 shadow-[inset_0_1px_0_rgba(0,0,0,0.8)]" />
+    <div className="w-2.5 h-[1.5px] sm:w-3.5 sm:h-[2px] bg-zinc-800 -rotate-45 absolute shadow-[inset_0_1px_0_rgba(0,0,0,0.8)]" />
+  </div>
+);
 
 function CircleSlice({
   centerX,
@@ -72,16 +84,21 @@ function CircleSlice({
   isHovered: boolean;
   isDark: boolean;
 }) {
-  const x1 = centerX + innerRadius * Math.cos(startAngle);
-  const y1 = centerY + innerRadius * Math.sin(startAngle);
-  const x2 = centerX + radius * Math.cos(startAngle);
-  const y2 = centerY + radius * Math.sin(startAngle);
-  const x3 = centerX + radius * Math.cos(endAngle);
-  const y3 = centerY + radius * Math.sin(endAngle);
-  const x4 = centerX + innerRadius * Math.cos(endAngle);
-  const y4 = centerY + innerRadius * Math.sin(endAngle);
+  // Add a slight padding to angles to create mechanical tolerances (gaps) between buttons
+  const pad = 0.03;
+  const sAngle = startAngle + pad;
+  const eAngle = endAngle - pad;
 
-  const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
+  const x1 = centerX + innerRadius * Math.cos(sAngle);
+  const y1 = centerY + innerRadius * Math.sin(sAngle);
+  const x2 = centerX + radius * Math.cos(sAngle);
+  const y2 = centerY + radius * Math.sin(sAngle);
+  const x3 = centerX + radius * Math.cos(eAngle);
+  const y3 = centerY + radius * Math.sin(eAngle);
+  const x4 = centerX + innerRadius * Math.cos(eAngle);
+  const y4 = centerY + innerRadius * Math.sin(eAngle);
+
+  const largeArc = eAngle - sAngle > Math.PI ? 1 : 0;
 
   const pathData = [
     `M ${x1} ${y1}`,
@@ -92,34 +109,38 @@ function CircleSlice({
     "Z",
   ].join(" ");
 
-  // Styling maps based on theme to get that premium cinematic glass feel
-  const fillAlpha = isHovered ? (isDark ? "0.15" : "0.5") : (isDark ? "0.05" : "0.2");
-  const strokeColor = isDark 
-    ? (isHovered ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.05)")
-    : (isHovered ? "rgba(0,0,0,0.15)" : "rgba(0,0,0,0.05)");
-    
+  // Teenage Engineering distinct color palette
+  const baseFill = isDark ? "#2A2A2A" : "#F0F0EE";
+  const hoverFill = "#FF5E00"; // Signature TE Orange
+  const strokeColor = isDark ? "#111111" : "#D4D4D0";
+
   return (
-    <motion.path
-      d={pathData}
-      fill={`translateZ(0)`} // Force GPU acceleration visually
-      style={{
-        fill: isDark ? `rgba(255,255,255,${fillAlpha})` : `rgba(255,255,255,${fillAlpha})`,
-      }}
-      stroke={strokeColor}
-      strokeWidth={isHovered ? "1.5" : "1"}
-      initial={{ scale: 0, opacity: 0 }}
-      animate={{
-        scale: isHovered ? 1.02 : 1,
-        opacity: 1,
-      }}
-      transition={{
-        type: "spring",
-        damping: 20,
-        stiffness: 300,
-      }}
-    />
+    <>
+      {/* Base shadow layer to give thickness */}
+      <path
+        d={pathData}
+        fill={isDark ? "#0A0A0A" : "#C4C4C0"}
+        transform="translate(0, 4)"
+      />
+      {/* Main button cap */}
+      <motion.path
+        d={pathData}
+        fill={isHovered ? hoverFill : baseFill}
+        stroke={strokeColor}
+        strokeWidth="2"
+        initial={{ y: 0 }}
+        animate={{
+          y: isHovered ? 2 : 0, // Physically depresses on hover/press
+        }}
+        transition={{
+          type: "spring",
+          damping: 20,
+          stiffness: 400,
+        }}
+      />
+    </>
   );
-};
+}
 
 export function RadialMenu({
   isOpen,
@@ -127,8 +148,7 @@ export function RadialMenu({
   isMobile = false,
 }: RadialMenuProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  const [isAnimating, setIsAnimating] = useState(false);
+  const [, setIsAnimating] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const { theme } = useTheme();
   const router = useRouter();
@@ -136,14 +156,29 @@ export function RadialMenu({
   const { setNavigationSource, setShouldTriggerTransition } = useNavigation();
 
   const isDark = theme === "dark";
-  const outerRadius = isMobile ? 120 : 220;
-  const innerRadius = isMobile ? 45 : 75;
-  const centerX = outerRadius + 50;
-  const centerY = outerRadius + 50;
+  const [viewportWidth, setViewportWidth] = useState<number>(
+    typeof window !== "undefined" ? window.innerWidth : 1200,
+  );
+
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    if (typeof window !== "undefined") {
+      window.addEventListener("resize", onResize);
+      return () => window.removeEventListener("resize", onResize);
+    }
+  }, []);
+
+  // Compute radii for the mechanical dial structure
+  const outerRadius = isMobile
+    ? Math.max(90, Math.min(130, Math.floor((viewportWidth - 80) / 2) - 10))
+    : 160;
+  const innerRadius = isMobile ? Math.floor(outerRadius * 0.45) : 75;
+
+  const centerX = outerRadius;
+  const centerY = outerRadius;
 
   const angleStep = (2 * Math.PI) / menuItems.length;
-  // Rotate slightly to make it beautifully symmetrical (diamond alignment instead of square)
-  const startAngle = -Math.PI / 2 - Math.PI / 4; 
+  const startAngle = -Math.PI / 2 - Math.PI / 4;
 
   useEffect(() => {
     const handleEscapeKey = (e: KeyboardEvent) => {
@@ -162,31 +197,23 @@ export function RadialMenu({
       const rect = menuRef.current?.getBoundingClientRect();
       if (!rect) return;
 
+      // Adjust calculation since menuRef is the dial container
       const centerXScreen = rect.left + rect.width / 2;
       const centerYScreen = rect.top + rect.height / 2;
       const mouseX = e.clientX - centerXScreen;
       const mouseY = e.clientY - centerYScreen;
       const distance = Math.sqrt(mouseX * mouseX + mouseY * mouseY);
 
-      // Snap logic
-      if (distance > innerRadius && distance < outerRadius + 20) {
+      if (distance > innerRadius && distance < outerRadius) {
         let angle = Math.atan2(mouseY, mouseX);
         angle = (angle - startAngle + Math.PI * 2) % (Math.PI * 2);
-
         const sliceIndex = Math.floor(angle / angleStep) % menuItems.length;
-        const snapAngle = startAngle + (sliceIndex + 0.5) * angleStep;
-
-        const snapRadius = (outerRadius + innerRadius) / 2;
-        const snapX = Math.cos(snapAngle) * snapRadius;
-        const snapY = Math.sin(snapAngle) * snapRadius;
-
-        setMousePosition({ x: snapX, y: snapY });
         setHoveredIndex(sliceIndex);
-      } else if (distance <= innerRadius) {
+      } else if (distance <= innerRadius || distance >= outerRadius) {
         setHoveredIndex(null);
       }
     },
-    [isOpen, isMobile, outerRadius, innerRadius, angleStep, startAngle]
+    [isOpen, isMobile, outerRadius, innerRadius, angleStep, startAngle],
   );
 
   useEffect(() => {
@@ -238,252 +265,246 @@ export function RadialMenu({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-0"
+          transition={{ duration: 0.3 }}
+          className="fixed inset-0 z-[200] flex items-center justify-center p-4"
           onClick={onClose}
         >
-          {/* Subtle cinematic blur backdrop */}
+          {/* Subtle dimming backdrop instead of heavy blur */}
           <motion.div
-            initial={{ opacity: 0, backdropFilter: "blur(0px)" }}
-            animate={{ opacity: 1, backdropFilter: "blur(12px)" }}
-            exit={{ opacity: 0, backdropFilter: "blur(0px)" }}
-            transition={{ duration: 0.5 }}
-            className={cn(
-              "absolute inset-0 transition-colors",
-              isDark ? "bg-black/60" : "bg-white/40"
-            )}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 bg-black/40"
           />
 
+          {/* Skeuomorphic Hardware Housing */}
           <motion.div
-            ref={menuRef}
-            initial={{ opacity: 0, scale: 0.8, y: 20 }}
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: 10 }}
+            exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{
               type: "spring",
               damping: 25,
-              stiffness: 250,
-              duration: 0.5,
+              stiffness: 350,
             }}
-            className="relative flex flex-col items-center justify-center"
-            style={{
-              width: (outerRadius + 50) * 2,
-              height: (outerRadius + 50) * 2,
-            }}
+            className={cn(
+              "relative flex flex-col items-center justify-center p-6 sm:p-10 rounded-[32px] sm:rounded-[40px] shadow-[0_30px_60px_rgba(0,0,0,0.6)] border-2",
+              isDark
+                ? "bg-[#1C1C1C] border-[#333] shadow-[inset_0_2px_4px_rgba(255,255,255,0.05),0_20px_50px_rgba(0,0,0,0.8)]"
+                : "bg-[#EAEAE8] border-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.8),0_20px_50px_rgba(0,0,0,0.3)]",
+            )}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Minimal SVG Layout */}
-            <svg
-              width={(outerRadius + 50) * 2}
-              height={(outerRadius + 50) * 2}
-              className="absolute inset-0 pointer-events-none drop-shadow-2xl"
+            <Screw className="top-4 left-4 sm:top-6 sm:left-6" />
+            <Screw className="top-4 right-4 sm:top-6 sm:right-6" />
+            <Screw className="bottom-4 left-4 sm:bottom-6 sm:left-6" />
+            <Screw className="bottom-4 right-4 sm:bottom-6 sm:right-6" />
+
+            {/* Hardware LCD Screen */}
+            <div
+              className={cn(
+                "relative w-full max-w-[280px] sm:max-w-[320px] h-16 sm:h-20 border-[3px] rounded-md shadow-[inset_0_4px_10px_rgba(0,0,0,0.5),0_1px_0_rgba(255,255,255,0.2)] mb-8 flex flex-col items-center justify-center overflow-hidden z-10",
+                isDark
+                  ? "bg-[#0A0A0A] border-[#111]"
+                  : "bg-[#8b9a8b] border-[#3a4035]",
+              )}
             >
-              <defs>
-                <filter id="premium-glow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feGaussianBlur stdDeviation="8" result="blur" />
-                  <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                </filter>
-              </defs>
+              {/* LCD Gloss/Glass Reflection */}
+              <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent pointer-events-none" />
+              {/* LCD Scanlines */}
+              <div className="absolute inset-0 bg-[linear-gradient(rgba(0,0,0,0.05)_1px,transparent_1px)] bg-[size:100%_3px] pointer-events-none opacity-50" />
 
-              {menuItems.map((item, index) => {
-                const sliceStartAngle = startAngle + index * angleStep;
-                const sliceEndAngle = startAngle + (index + 1) * angleStep;
-                const isHovered = hoveredIndex === index;
-
-                return (
-                  <g key={`slice-${index}`} className="pointer-events-auto">
-                    <CircleSlice
-                      centerX={centerX}
-                      centerY={centerY}
-                      radius={outerRadius}
-                      innerRadius={innerRadius}
-                      startAngle={sliceStartAngle}
-                      endAngle={sliceEndAngle}
-                      isHovered={isHovered}
-                      isDark={isDark}
-                    />
-                    <path
-                      d={[
-                        `M ${centerX + innerRadius * Math.cos(sliceStartAngle)} ${centerY + innerRadius * Math.sin(sliceStartAngle)}`,
-                        `L ${centerX + outerRadius * Math.cos(sliceStartAngle)} ${centerY + outerRadius * Math.sin(sliceStartAngle)}`,
-                        `A ${outerRadius} ${outerRadius} 0 ${angleStep > Math.PI ? 1 : 0} 1 ${centerX + outerRadius * Math.cos(sliceEndAngle)} ${centerY + outerRadius * Math.sin(sliceEndAngle)}`,
-                        `L ${centerX + innerRadius * Math.cos(sliceEndAngle)} ${centerY + innerRadius * Math.sin(sliceEndAngle)}`,
-                        `A ${innerRadius} ${innerRadius} 0 ${angleStep > Math.PI ? 1 : 0} 0 ${centerX + innerRadius * Math.cos(sliceStartAngle)} ${centerY + innerRadius * Math.sin(sliceStartAngle)}`,
-                        "Z"
-                      ].join(" ")}
-                      fill="transparent"
-                      className="cursor-pointer"
-                      onClick={() => handleSliceClick(item, index)}
-                      onMouseEnter={() => {
-                        setHoveredIndex(index);
-                        if (!isMobile) play("button-click");
-                      }}
-                      onMouseLeave={() => setHoveredIndex(null)}
-                    />
-                  </g>
-                );
-              })}
-            </svg>
-
-            {/* Menu Items (Icons & Text) */}
-            {menuItems.map((item, index) => {
-              const angle = startAngle + (index + 0.5) * angleStep;
-              const iconRadius = (outerRadius + innerRadius) / 2;
-              const x = centerX + iconRadius * Math.cos(angle);
-              const y = centerY + iconRadius * Math.sin(angle);
-              const isHovered = hoveredIndex === index;
-
-              return (
-                <motion.div
-                  key={`content-${index}`}
-                  className="absolute pointer-events-none flex flex-col items-center justify-center"
-                  style={{ left: x, top: y, x: "-50%", y: "-50%" }}
-                  initial={{ scale: 0, opacity: 0, x: "-50%", y: "-50%" }}
-                  animate={{
-                    scale: isHovered ? 1.15 : 1,
-                    opacity: 1,
-                    x: "-50%",
-                    y: isHovered ? "calc(-50% - 4px)" : "-50%",
-                  }}
-                  transition={{
-                    delay: index * 0.05 + 0.1,
-                    type: "spring",
-                    damping: 20,
-                    stiffness: 300,
-                  }}
-                >
-                  <div className={cn(
-                    "relative transition-colors duration-300",
-                    isHovered ? (isDark ? "text-white" : "text-black") : (isDark ? "text-white/60" : "text-black/60")
-                  )}>
-                    {item.icon}
-                    {item.badge && (
-                      <span className="absolute -top-1.5 -right-2 bg-emerald-500 text-white rounded-full w-3.5 h-3.5 flex items-center justify-center shadow-lg transform rotate-12">
-                        {item.badge}
-                      </span>
+              <div className="relative z-10 flex flex-col items-center justify-center w-full px-4">
+                {hoveredIndex !== null ? (
+                  <>
+                    <span
+                      className={cn(
+                        "font-mono text-sm sm:text-base font-bold tracking-widest uppercase truncate w-full text-center",
+                        isDark ? "text-[#00FF66]" : "text-[#2B3324]",
+                      )}
+                    >
+                      {menuItems[hoveredIndex].title}
+                    </span>
+                    <span
+                      className={cn(
+                        "font-mono text-[10px] sm:text-xs tracking-widest uppercase truncate w-full text-center mt-1",
+                        isDark ? "text-[#00FF66]/70" : "text-[#2B3324]/70",
+                      )}
+                    >
+                      {menuItems[hoveredIndex].description}
+                    </span>
+                  </>
+                ) : (
+                  <span
+                    className={cn(
+                      "font-mono text-xs sm:text-sm font-bold tracking-widest uppercase animate-pulse",
+                      isDark ? "text-[#00FF66]/50" : "text-[#2B3324]/50",
                     )}
-                  </div>
-                  <span className={cn(
-                    "mt-2 text-[11px] font-instrument-sans font-semibold tracking-wider uppercase transition-colors duration-300",
-                    isHovered ? (isDark ? "text-white" : "text-black") : (isDark ? "text-white/40" : "text-black/40")
-                  )}>
-                    {item.title}
+                  >
+                    Select Module
                   </span>
-                </motion.div>
-              );
-            })}
+                )}
+              </div>
+            </div>
 
-            {/* Center Home Orb */}
-            <motion.div
-              className="absolute"
-              style={{ top: "50%", left: "50%", x: "-50%", y: "-50%" }}
-              initial={{ scale: 0, rotate: -180, x: "-50%", y: "-50%" }}
-              animate={{ scale: 1, rotate: 0, x: "-50%", y: "-50%" }}
-              transition={{
-                delay: 0.2,
-                type: "spring",
-                damping: 25,
-                stiffness: 250,
+            {/* Radial Dial Area */}
+            <div
+              ref={menuRef}
+              className="relative rounded-full shadow-[inset_0_5px_15px_rgba(0,0,0,0.2)] bg-black/5"
+              style={{
+                width: outerRadius * 2,
+                height: outerRadius * 2,
               }}
             >
-              <div
-                className={cn(
-                  "rounded-full flex flex-col items-center justify-center cursor-pointer transition-all duration-300 shadow-2xl backdrop-blur-xl",
-                  "hover:scale-[1.15] active:scale-95 group",
-                  isMobile ? "w-20 h-20" : "w-24 h-24",
-                  isDark 
-                    ? "bg-zinc-900/80 border-[0.5px] border-white/10 hover:bg-zinc-800/90 hover:border-white/20 hover:shadow-[0_0_30px_rgba(255,255,255,0.1)]" 
-                    : "bg-white/80 border-[0.5px] border-black/5 hover:bg-white hover:border-black/10 hover:shadow-[0_0_30px_rgba(0,0,0,0.05)]"
-                )}
-                onClick={handleHomeClick}
+              <svg
+                width={outerRadius * 2}
+                height={outerRadius * 2}
+                className="absolute inset-0 pointer-events-none"
               >
-                <div className="relative">
-                  <Home
-                    size={isMobile ? 22 : 26}
-                    strokeWidth={1.5}
-                    className={cn(
-                      "transition-colors duration-300",
-                      isDark ? "text-white/80 group-hover:text-white" : "text-black/80 group-hover:text-black"
-                    )}
-                  />
-                  <div className="absolute inset-0 bg-emerald-400 blur-xl opacity-0 group-hover:opacity-20 transition-opacity duration-300" />
-                </div>
-              </div>
-            </motion.div>
+                {menuItems.map((item, index) => {
+                  const sliceStartAngle = startAngle + index * angleStep;
+                  const sliceEndAngle = startAngle + (index + 1) * angleStep;
+                  const isHovered = hoveredIndex === index;
 
-            {/* Subtle Tracker Orb (Desktop Only) */}
-            {!isMobile && hoveredIndex !== null && (
-              <motion.div
-                className="absolute pointer-events-none z-20"
-                style={{
-                  left: "50%",
-                  top: "50%",
-                  x: `calc(-50% + ${mousePosition.x}px)`,
-                  y: `calc(-50% + ${mousePosition.y}px)`,
-                }}
-                initial={{ scale: 0, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: "spring", damping: 20, stiffness: 400 }}
-              >
-                <div className={cn(
-                  "w-3 h-3 rounded-full backdrop-blur-sm shadow-xl flex items-center justify-center",
-                  isDark ? "bg-white/20 border border-white/30" : "bg-black/10 border border-black/20"
-                )}>
-                  <div className={cn("w-1 h-1 rounded-full", isDark ? "bg-white/90" : "bg-black/80")} />
-                </div>
-              </motion.div>
-            )}
+                  return (
+                    <g key={`slice-${index}`}>
+                      <CircleSlice
+                        centerX={centerX}
+                        centerY={centerY}
+                        radius={outerRadius}
+                        innerRadius={innerRadius}
+                        startAngle={sliceStartAngle}
+                        endAngle={sliceEndAngle}
+                        isHovered={isHovered}
+                        isDark={isDark}
+                      />
+                      {/* Transparent overlay specifically for interaction capturing */}
+                      <path
+                        d={[
+                          `M ${centerX + innerRadius * Math.cos(sliceStartAngle)} ${centerY + innerRadius * Math.sin(sliceStartAngle)}`,
+                          `L ${centerX + outerRadius * Math.cos(sliceStartAngle)} ${centerY + outerRadius * Math.sin(sliceStartAngle)}`,
+                          `A ${outerRadius} ${outerRadius} 0 ${angleStep > Math.PI ? 1 : 0} 1 ${centerX + outerRadius * Math.cos(sliceEndAngle)} ${centerY + outerRadius * Math.sin(sliceEndAngle)}`,
+                          `L ${centerX + innerRadius * Math.cos(sliceEndAngle)} ${centerY + innerRadius * Math.sin(sliceEndAngle)}`,
+                          `A ${innerRadius} ${innerRadius} 0 ${angleStep > Math.PI ? 1 : 0} 0 ${centerX + innerRadius * Math.cos(sliceStartAngle)} ${centerY + innerRadius * Math.sin(sliceStartAngle)}`,
+                          "Z",
+                        ].join(" ")}
+                        fill="transparent"
+                        className="cursor-pointer pointer-events-auto"
+                        onClick={() => handleSliceClick(item, index)}
+                        onPointerDown={() => setHoveredIndex(index)}
+                        onMouseEnter={() => {
+                          setHoveredIndex(index);
+                          if (!isMobile) play("button-click");
+                        }}
+                        onMouseLeave={() => setHoveredIndex(null)}
+                      />
+                    </g>
+                  );
+                })}
+              </svg>
 
-            {/* Floating Tooltip Card */}
-            <AnimatePresence>
-              {hoveredIndex !== null && (
-                <motion.div
-                  className="absolute z-30 pointer-events-none w-max"
-                  style={{
-                    left: "50%",
-                    bottom: "-4rem",
-                    x: "-50%"
-                  }}
-                  initial={{ opacity: 0, y: 10, scale: 0.95, x: "-50%" }}
-                  animate={{ opacity: 1, y: 0, scale: 1, x: "-50%" }}
-                  exit={{ opacity: 0, y: 10, scale: 0.95, x: "-50%" }}
-                  transition={{ type: "spring", damping: 20, stiffness: 300 }}
-                >
-                  <div className={cn(
-                    "px-6 py-4 rounded-2xl backdrop-blur-2xl border min-w-[220px] shadow-2xl relative overflow-hidden",
-                    isDark 
-                      ? "bg-zinc-900/60 border-white/10 shadow-black/50" 
-                      : "bg-white/70 border-gray-200/50 shadow-gray-200/50"
-                  )}>
-                    {/* Subtle internal gradient splash */}
-                    <div className={cn(
-                      "absolute -top-10 -right-10 w-24 h-24 blur-[40px] rounded-full pointer-events-none",
-                      isDark ? "bg-emerald-500/20" : "bg-emerald-400/20"
-                    )} />
-                    
-                    <div className="relative z-10 flex flex-col items-center text-center gap-1">
-                      <h4 className={cn(
-                        "font-instrument-sans font-semibold tracking-wide flex items-center gap-2",
-                        isDark ? "text-white" : "text-black"
-                      )}>
-                        <span className={cn(
-                          "w-1.5 h-1.5 rounded-full animate-pulse",
-                          isDark ? "bg-emerald-400" : "bg-emerald-500"
-                        )} />
-                        {menuItems[hoveredIndex].title}
-                      </h4>
-                      <p className={cn(
-                        "text-xs font-medium tracking-wide",
-                        isDark ? "text-zinc-400" : "text-gray-500"
-                      )}>
-                        {menuItems[hoveredIndex].description}
-                      </p>
+              {/* Menu Labels & Icons (Hardware Printed Style) */}
+              {menuItems.map((item, index) => {
+                const angle = startAngle + (index + 0.5) * angleStep;
+                const iconRadius = (outerRadius + innerRadius) / 2;
+                const x = centerX + iconRadius * Math.cos(angle);
+                const y = centerY + iconRadius * Math.sin(angle);
+                const isHovered = hoveredIndex === index;
+
+                // Adjust label position downwards if button is depressed
+                const yOffset = isHovered ? 2 : 0;
+
+                return (
+                  <motion.div
+                    key={`content-${index}`}
+                    className="absolute pointer-events-none flex flex-col items-center justify-center"
+                    style={{
+                      left: x,
+                      top: y,
+                      x: "-50%",
+                      y: `calc(-50% + ${yOffset}px)`,
+                    }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: index * 0.05 }}
+                  >
+                    <div
+                      className={cn(
+                        "relative flex items-center justify-center transition-colors duration-200",
+                        isHovered
+                          ? "text-[#111]" // High contrast on bright orange
+                          : isDark
+                            ? "text-[#999]"
+                            : "text-[#555]",
+                      )}
+                    >
+                      {item.icon}
+                      {item.badge && (
+                        // Skeuomorphic Red LED status light
+                        <span className="absolute -top-1 -right-2 w-2.5 h-2.5 rounded-full bg-[#FF1A1A] shadow-[0_0_6px_#FF1A1A,inset_0_1px_2px_rgba(255,255,255,0.4)] border border-[#800000]" />
+                      )}
                     </div>
+                    <span
+                      className={cn(
+                        "mt-1 sm:mt-2 text-[9px] sm:text-[11px] font-mono font-bold tracking-widest uppercase transition-colors duration-200",
+                        isHovered
+                          ? "text-[#111]"
+                          : isDark
+                            ? "text-[#777]"
+                            : "text-[#666]",
+                      )}
+                    >
+                      {item.title}
+                    </span>
+                  </motion.div>
+                );
+              })}
+
+              {/* Central Metallic Knob (Home) */}
+              <div
+                className="absolute"
+                style={{
+                  top: "50%",
+                  left: "50%",
+                  transform: "translate(-50%, -50%)",
+                }}
+              >
+                <motion.button
+                  className={cn(
+                    "rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-transform duration-150 z-50",
+                    "shadow-[0_8px_16px_rgba(0,0,0,0.5),inset_0_2px_4px_rgba(255,255,255,0.5)]",
+                  )}
+                  style={{
+                    width: innerRadius * 1.5,
+                    height: innerRadius * 1.5,
+                    background: isDark
+                      ? "linear-gradient(135deg, #444 0%, #1a1a1a 100%)"
+                      : "linear-gradient(135deg, #fff 0%, #c4c4c0 100%)",
+                    border: isDark ? "2px solid #111" : "2px solid #999",
+                  }}
+                  onClick={handleHomeClick}
+                  whileTap={{
+                    boxShadow:
+                      "0_2px_4px_rgba(0,0,0,0.5),inset_0_4px_8px_rgba(0,0,0,0.6)",
+                  }}
+                >
+                  <div
+                    className={cn(
+                      "w-[70%] h-[70%] rounded-full shadow-[inset_0_2px_4px_rgba(0,0,0,0.3)] flex items-center justify-center",
+                      isDark
+                        ? "bg-gradient-to-br from-[#111] to-[#333]"
+                        : "bg-gradient-to-br from-[#d4d4d0] to-[#f4f4f0]",
+                    )}
+                  >
+                    <Home
+                      size={isMobile ? 20 : 24}
+                      strokeWidth={2}
+                      className={cn(isDark ? "text-white/80" : "text-black/70")}
+                    />
                   </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-            
+                </motion.button>
+              </div>
+            </div>
           </motion.div>
         </motion.div>
       )}
@@ -493,4 +514,4 @@ export function RadialMenu({
   return typeof window !== "undefined"
     ? createPortal(modalContent, document.body)
     : null;
-};
+}

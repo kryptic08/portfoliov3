@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Project } from "@/components/projects-grid";
+import type { Project } from "@/types/project";
 import {
   addProject,
   updateProject,
@@ -20,6 +20,7 @@ import {
   Image as ImageIcon,
   FileVideo,
   GithubIcon,
+  ExternalLink,
   AlertCircle,
   Tag,
   Package,

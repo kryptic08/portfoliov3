@@ -10,23 +10,9 @@ import {
   getProjectsByTag,
   getFeaturedProjects,
 } from "@/data/projects";
+import type { Project } from "@/types/project";
 
-export interface Project {
-  id?: number;
-  title: string;
-  description: string;
-  image?: string;
-  video?: string;
-  videoAutoplay?: boolean;
-  technologies: string[];
-  github?: string;
-  liveDemo?: string;
-  live_demo?: string; // Add snake_case version for compatibility
-  featured?: boolean;
-  tags: string[];
-  created_at?: string;
-  is_kirbycope_media?: boolean;
-}
+export type { Project } from "@/types/project";
 
 interface ProjectCardProps {
   project: Project;

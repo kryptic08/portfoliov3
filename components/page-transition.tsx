@@ -42,6 +42,7 @@ export default function PageTransition({ children, onComplete }: PageTransitionP
   const { theme } = useTheme();
   const { navigationSource, shouldTriggerTransition } = useNavigation();
   const [phase, setPhase] = useState<"idle" | "covering" | "covered" | "uncovering">("idle");
+  const [shouldMountOverlay, setShouldMountOverlay] = useState(false);
   const pathname = usePathname();
   const prevPathnameRef = useRef<string | null>(null);
   const isInitialLoad = useRef(true);
@@ -58,6 +59,27 @@ export default function PageTransition({ children, onComplete }: PageTransitionP
   const UNCOVER_WAIT_MS = 2400; // Wait for clouds to fully evaporate
 
   useEffect(() => {
+    if (shouldMountOverlay || typeof window === "undefined") return;
+
+    const warmOverlay = () => {
+      setShouldMountOverlay(true);
+      window.removeEventListener("pointerdown", warmOverlay);
+      window.removeEventListener("keydown", warmOverlay);
+      window.removeEventListener("touchstart", warmOverlay);
+    };
+
+    window.addEventListener("pointerdown", warmOverlay, { once: true });
+    window.addEventListener("keydown", warmOverlay, { once: true });
+    window.addEventListener("touchstart", warmOverlay, { once: true });
+
+    return () => {
+      window.removeEventListener("pointerdown", warmOverlay);
+      window.removeEventListener("keydown", warmOverlay);
+      window.removeEventListener("touchstart", warmOverlay);
+    };
+  }, [shouldMountOverlay]);
+
+  useEffect(() => {
     const isRouteChange =
       prevPathnameRef.current !== null &&
       prevPathnameRef.current !== pathname &&
@@ -67,6 +89,7 @@ export default function PageTransition({ children, onComplete }: PageTransitionP
 
     if (isRouteChange) {
       clearTimers();
+      setShouldMountOverlay(true);
       window.scrollTo(0, 0);
       setPhase("covering");
 
@@ -117,20 +140,21 @@ export default function PageTransition({ children, onComplete }: PageTransitionP
       {/* ── WebGL Cloud Overlay — ALWAYS MOUNTED, never unmounted ──────── */}
       {/* pointer-events is ALWAYS none — clouds are purely visual, never   */}
       {/* block interaction. The Canvas stays warm so transitions are instant.*/}
-      <div
-        className="fixed inset-0 z-[9990] pointer-events-none"
-        style={{
-          // When idle, fully hide to avoid any GPU compositing cost
-          opacity: isActive ? 1 : 0,
-        }}
-      >
-        <CloudShaderOverlay
-          fade={fade}
-          transitionSpeed={transitionSpeed}
-          skyColor={skyColor}
-          zIndex={1}
-        />
-      </div>
+      {shouldMountOverlay && (
+        <div
+          className="fixed inset-0 z-[9990] pointer-events-none"
+          style={{
+            opacity: isActive ? 1 : 0,
+          }}
+        >
+          <CloudShaderOverlay
+            fade={fade}
+            transitionSpeed={transitionSpeed}
+            skyColor={skyColor}
+            zIndex={1}
+          />
+        </div>
+      )}
 
       {/* ── Page Content ────────────────────────────────────────── */}
       <div className={`relative min-h-screen transition-colors duration-300 ${isDark ? "bg-gray-950" : "bg-gray-50"}`}>

@@ -38,28 +38,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!mounted) return;
 
-    // Set transitioning state
     setIsTransitioning(true);
+    document.documentElement.classList.add("theme-changing");
 
-    // Add a style element for a fast cross-fade transition
-    const styleEl = document.createElement("style");
-    styleEl.textContent = `
-      body, html {
-        transition: background-color 0.25s ease-in-out, color 0.25s ease-in-out;
-      }
-      
-      * {
-        transition: background-color 0.25s ease-in-out, 
-                    color 0.25s ease-in-out, 
-                    border-color 0.25s ease-in-out, 
-                    box-shadow 0.25s ease-in-out,
-                    fill 0.25s ease-in-out,
-                    stroke 0.25s ease-in-out !important;
-      }
-    `;
-    document.head.appendChild(styleEl);
-
-    // Apply theme changes directly - the CSS transitions will handle the fading
     document.documentElement.setAttribute("data-theme", theme);
     document.documentElement.classList.remove("light", "dark");
     document.documentElement.classList.add(theme);
@@ -74,17 +55,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       document.body.classList.remove("bg-gray-50");
     }
 
-    // Clean up the transition styles after the transition completes
     const cleanup = setTimeout(() => {
-      document.head.removeChild(styleEl);
+      document.documentElement.classList.remove("theme-changing");
       setIsTransitioning(false);
-    }, 300); // Reduced cleanup time to match faster transition
+    }, 300);
 
     return () => {
       clearTimeout(cleanup);
-      if (document.head.contains(styleEl)) {
-        document.head.removeChild(styleEl);
-      }
+      document.documentElement.classList.remove("theme-changing");
     };
   }, [theme, mounted]);
 

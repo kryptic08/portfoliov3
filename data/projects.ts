@@ -1,4 +1,4 @@
-import { Project } from "@/components/projects-grid";
+import type { Project } from "@/types/project";
 import { featuredProjects as fallbackFeatured } from '@/data/featured-projects';
 
 // Cache for projects data

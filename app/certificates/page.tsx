@@ -15,8 +15,6 @@ import { useSound } from "@/hooks/useSound";
 import { useNavigation } from "@/context/NavigationProvider";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
-
-
 export default function CertificatesPage() {
   const { theme } = useTheme();
   const { play } = useSound();
@@ -93,7 +91,7 @@ export default function CertificatesPage() {
       {/* Fixed navbar outside PageTransition - always visible with highest z-index */}
       {navbarVisible && (
         <div
-          className="fixed top-4 left-4 right-4 z-[9999] flex justify-center pointer-events-none"
+          className="fixed top-0 inset-x-0 z-[9999] flex justify-center pointer-events-none"
           style={{
             position: "fixed",
             willChange: "auto",
@@ -102,10 +100,7 @@ export default function CertificatesPage() {
           }}
         >
           <div className="pointer-events-auto">
-            <NavbarMenuGlass
-              title="Certificates"
-              onMenuToggle={handleMenuToggle}
-            />
+            <NavbarMenuGlass onMenuToggle={handleMenuToggle} />
           </div>
         </div>
       )}
@@ -127,11 +122,13 @@ export default function CertificatesPage() {
                 <div className="transition-opacity duration-500 opacity-100">
                   {/* Title section with updated padding */}
                   <div className="pt-24 pb-12 px-6 sm:px-8">
-                    <div className={`inline-block px-3 py-1 rounded-full text-xs font-semibold mb-4 ${
-                      theme === "light"
-                        ? "bg-[#22C55E]/10 text-[#22C55E]"
-                        : "bg-[#22C55E]/10 text-[#22C55E]"
-                    }`}>
+                    <div
+                      className={`inline-block px-3 py-1 rounded-full text-xs font-semibold mb-4 ${
+                        theme === "light"
+                          ? "bg-[#22C55E]/10 text-[#22C55E]"
+                          : "bg-[#22C55E]/10 text-[#22C55E]"
+                      }`}
+                    >
                       ACHIEVEMENTS
                     </div>
                     <h1
@@ -149,11 +146,13 @@ export default function CertificatesPage() {
                       Showcasing my certificates from various fields of the tech
                       Industry
                     </p>
-                    <div className={`w-full h-px mt-8 bg-gradient-to-r ${
-                      theme === "light"
-                        ? "from-gray-300/20 via-gray-500/30 to-gray-300/20"
-                        : "from-gray-700/20 via-[#22C55E]/20 to-gray-700/20"
-                    }`} />
+                    <div
+                      className={`w-full h-px mt-8 bg-gradient-to-r ${
+                        theme === "light"
+                          ? "from-gray-300/20 via-gray-500/30 to-gray-300/20"
+                          : "from-gray-700/20 via-[#22C55E]/20 to-gray-700/20"
+                      }`}
+                    />
                     <ThemeToggle className="mt-4" />
                   </div>
 

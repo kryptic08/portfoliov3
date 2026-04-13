@@ -3,13 +3,10 @@ import localFont from "next/font/local";
 import { Inter_Tight, Instrument_Sans, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import "@/lib/globalPolyfill"; // Global polyfills for SSG and Edge Runtime
-import PerformanceOptimizer from "@/components/PerformanceOptimizer";
 import { CriticalPreload } from "./critical-preload";
 
 import { ThemeProvider } from "@/context/ThemeProvider";
 import themeInitScript from "./theme-init";
-import { ChatProvider } from "@/context/ChatProvider";
-import { LottieProvider } from "@/context/LottieProvider";
 import { NavigationProvider } from "@/context/NavigationProvider";
 import PageTransition from "@/components/page-transition";
 
@@ -147,16 +144,11 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} ${interTight.variable} ${instrumentSans.variable} ${instrumentSerif.variable} ${instrumentSans.className} antialiased`}
       >
         <ThemeProvider>
-          <LottieProvider>
-            <NavigationProvider>
-              <ChatProvider>
-                <PerformanceOptimizer />
-                <PageTransition>
-                  {children}
-                </PageTransition>
-              </ChatProvider>
-            </NavigationProvider>
-          </LottieProvider>
+          <NavigationProvider>
+            <PageTransition>
+              {children}
+            </PageTransition>
+          </NavigationProvider>
         </ThemeProvider>
       </body>
     </html>

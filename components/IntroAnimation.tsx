@@ -1,10 +1,18 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "@/context/ThemeProvider";
 import { cn } from "@/lib/utils";
-import { CloudShaderOverlay } from "@/components/ui/cloud-shader";
+
+const CloudShaderOverlay = dynamic(
+  () =>
+    import("@/components/ui/cloud-shader").then(
+      (mod) => mod.CloudShaderOverlay,
+    ),
+  { ssr: false, loading: () => null },
+);
 
 // ── Hello in many languages ──────────────────────────────────────────────────
 const greetings = [
@@ -25,8 +33,14 @@ const greetings = [
   { word: "Sawatdee", lang: "ไทย" },
 ];
 
-// ── Bracket SVG (same as TechStackSection) ───────────────────────────────────
-const Bracket = ({ className, flip = false }: { className?: string; flip?: boolean }) => (
+// ── Bracket SVG ──────────────────────────────────────────────────────────────
+const Bracket = ({
+  className,
+  flip = false,
+}: {
+  className?: string;
+  flip?: boolean;
+}) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 27 78"
@@ -42,88 +56,95 @@ interface IntroAnimationProps {
   onSeventyFivePercent: () => void;
 }
 
-export default function IntroAnimation({ onComplete, onSeventyFivePercent }: IntroAnimationProps) {
+export default function IntroAnimation({
+  onComplete,
+  onSeventyFivePercent,
+}: IntroAnimationProps) {
   const { theme } = useTheme();
+
   const [progress, setProgress] = useState(0);
   const [greetingIndex, setGreetingIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [hasFinished, setHasFinished] = useState(false);
-  const [shouldDisplayIntro, setShouldDisplayIntro] = useState(false);
+
+  // Hardcoded to true for demo (swap with sessionStorage logic if you want 1-per-session)
+  const [shouldDisplayIntro] = useState(true);
+
+  const hasTriggeredSeventyFive = useRef(false);
+  const hasQueuedCompletion = useRef(false);
+  const startTimeRef = useRef<number | null>(null);
 
   const isDark = theme === "dark";
   const skyColor = isDark ? "#0d1117" : "#9bbbe1";
 
-  // Memoize onComplete to avoid re-triggers
-  const stableOnComplete = useCallback(onComplete, []);
-  const stableOnSeventyFive = useCallback(onSeventyFivePercent, []);
+  const stableOnComplete = useCallback(onComplete, [onComplete]);
+  const stableOnSeventyFive = useCallback(onSeventyFivePercent, [
+    onSeventyFivePercent,
+  ]);
 
-  // ── Session gate ─────────────────────────────────────────────────────────
+  // ── 1. Fast-cycling Greetings ──────────────────────────────────────────────
   useEffect(() => {
-    // ---- DEBUGGING OVERRIDE ----
-    // Shows EVERY reload. To show only once per session:
-    //   1. Comment out `setShouldDisplayIntro(true)` below
-    //   2. Uncomment the sessionStorage block
+    if (!shouldDisplayIntro || hasFinished) return;
 
-    setShouldDisplayIntro(true);
+    setGreetingIndex(Math.floor(Math.random() * greetings.length));
 
-    /*
-    const seen = sessionStorage.getItem("introShownThisSession") === "true";
-    if (!seen) {
-      setShouldDisplayIntro(true);
-      sessionStorage.setItem("introShownThisSession", "true");
-    } else {
-      stableOnComplete();
-    }
-    */
-  }, [stableOnComplete]);
+    // Fast interval fits nicely inside the strict 3-second window
+    const interval = setInterval(() => {
+      setGreetingIndex((prev) => (prev + 1) % greetings.length);
+    }, 450);
 
-  // ── Progress counter + greeting cycle ────────────────────────────────────
+    return () => clearInterval(interval);
+  }, [shouldDisplayIntro, hasFinished]);
+
+  // ── 2. Strict 3-Second Timer (Starts Instantly) ────────────────────────────
   useEffect(() => {
     if (!shouldDisplayIntro || !isLoading || hasFinished) return;
 
-    const duration = 2800;
-    const tick = 28;
-    const totalTicks = duration / tick;
-    let ticks = 0;
+    let frameId = 0;
+    const DURATION = 3000; // Exactly 3.0 seconds
 
-    // Start on a random greeting
-    setGreetingIndex(Math.floor(Math.random() * greetings.length));
+    const animateProgress = (now: number) => {
+      if (!startTimeRef.current) startTimeRef.current = now;
 
-    const interval = setInterval(() => {
-      ticks++;
-      const p = Math.min(100, Math.floor((ticks / totalTicks) * 100));
-      setProgress(p);
+      const elapsed = now - startTimeRef.current;
+      const targetProgress = Math.min((elapsed / DURATION) * 100, 100);
 
-      // Cycle greeting every ~18 ticks (~500ms)
-      if (ticks % 18 === 0 && p < 100)
-        setGreetingIndex((prev) => (prev + 1) % greetings.length);
+      setProgress(targetProgress);
 
-      if (p >= 100) {
-        clearInterval(interval);
-        // Fire the 75% callback (starts hero section pre-rendering)
+      if (!hasTriggeredSeventyFive.current && targetProgress >= 75) {
+        hasTriggeredSeventyFive.current = true;
         stableOnSeventyFive();
-        setTimeout(() => {
-          setIsLoading(false);
-        }, 400);
       }
-    }, tick);
 
-    return () => clearInterval(interval);
+      if (targetProgress >= 100) {
+        if (!hasQueuedCompletion.current) {
+          hasQueuedCompletion.current = true;
+          // Add a tiny visual beat at 100% before triggering the fade out
+          setTimeout(() => setIsLoading(false), 150);
+        }
+      } else {
+        frameId = requestAnimationFrame(animateProgress);
+      }
+    };
+
+    frameId = requestAnimationFrame(animateProgress);
+    return () => cancelAnimationFrame(frameId);
   }, [shouldDisplayIntro, isLoading, hasFinished, stableOnSeventyFive]);
 
-  // ── Cloud dissolves → unmount after CSS opacity transition finishes ──────
+  // ── 3. Graceful Unmount ────────────────────────────────────────────────────
   useEffect(() => {
     if (isLoading) return;
-    // The CSS opacity transition on the wrapper is 1200ms.
-    // Wait for it to complete, then fully unmount and mark finished.
+
+    // CSS transition duration is 1200ms. Wait for it to clear.
     const t = setTimeout(() => {
       setHasFinished(true);
       stableOnComplete();
-    }, 1400);
+    }, 1250);
+
     return () => clearTimeout(t);
   }, [isLoading, stableOnComplete]);
 
-  // ── Scroll lock ───────────────────────────────────────────────────────────
+  // ── 4. Scroll Lock ─────────────────────────────────────────────────────────
   useEffect(() => {
     if (shouldDisplayIntro && !hasFinished) {
       document.body.style.overflow = "hidden";
@@ -131,7 +152,9 @@ export default function IntroAnimation({ onComplete, onSeventyFivePercent }: Int
       document.body.style.overflow = "";
       window.scrollTo(0, 0);
     }
-    return () => { document.body.style.overflow = ""; };
+    return () => {
+      document.body.style.overflow = "";
+    };
   }, [shouldDisplayIntro, hasFinished]);
 
   if (!shouldDisplayIntro || hasFinished) return null;
@@ -140,27 +163,24 @@ export default function IntroAnimation({ onComplete, onSeventyFivePercent }: Int
 
   return (
     <div
-      className="fixed inset-0 z-[9999] overflow-hidden pointer-events-none transition-opacity duration-[1200ms] ease-out"
+      className="fixed inset-0 z-[9999] overflow-hidden pointer-events-none transition-opacity duration-[1200ms] ease-in-out"
       style={{ opacity: isDone ? 0 : 1 }}
     >
-      {/* ── CSS SKY BLOCKER ──────────────────────────────────────────────── */}
+      {/* Fallback instant CSS background */}
       <div
         className="absolute inset-0 w-full h-full"
         style={{ background: skyColor, zIndex: 5 }}
       />
 
-      {/* ── CloudShaderOverlay ───────────────────────────────────────────── */}
       <CloudShaderOverlay
         fade={isLoading ? 1.0 : 0.0}
-        transitionSpeed={2.0}
+        transitionSpeed={1.8}
         skyColor={skyColor}
         zIndex={10}
       />
 
-      {/* ── UI Content ───────────────────────────────────────────────────── */}
+      {/* UI Overlay */}
       <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-8 sm:gap-12 px-4 pointer-events-none">
-
-        {/* ── Cycling Greeting ─────────────────────────────────────────── */}
         <div className="relative h-[8rem] sm:h-[12rem] flex items-center justify-center">
           <AnimatePresence mode="wait">
             <motion.div
@@ -175,16 +195,18 @@ export default function IntroAnimation({ onComplete, onSeventyFivePercent }: Int
                 className={cn(
                   "font-instrument-serif leading-none tracking-tight drop-shadow-2xl",
                   "text-[clamp(2.5rem,10vw,5rem)]",
-                  isDark ? "text-white" : "text-gray-900"
+                  isDark ? "text-white" : "text-gray-900",
                 )}
-                style={{ textShadow: isDark ? "0 4px 12px rgba(0,0,0,0.4)" : "none" }}
+                style={{
+                  textShadow: isDark ? "0 4px 12px rgba(0,0,0,0.4)" : "none",
+                }}
               >
                 {greetings[greetingIndex].word}
               </span>
               <span
                 className={cn(
                   "text-[10px] sm:text-xs uppercase tracking-[0.35em] font-semibold",
-                  isDark ? "text-white/30" : "text-gray-900/35"
+                  isDark ? "text-white/30" : "text-gray-900/35",
                 )}
               >
                 {greetings[greetingIndex].lang}
@@ -193,34 +215,41 @@ export default function IntroAnimation({ onComplete, onSeventyFivePercent }: Int
           </AnimatePresence>
         </div>
 
-        {/* ── Bracket-framed counter ───────────────────────────────────── */}
         <motion.div
           className="flex items-center gap-4 sm:gap-7"
-          animate={{
-            opacity: isDone ? 0 : 1,
-            y: isDone ? 24 : 0,
-          }}
+          animate={{ opacity: isDone ? 0 : 1, y: isDone ? 24 : 0 }}
           transition={{ duration: 0.5, ease: [0.76, 0, 0.24, 1] }}
         >
           <Bracket
-            className={cn("h-10 sm:h-14", isDark ? "fill-white/60" : "fill-gray-800/70")}
+            className={cn(
+              "h-10 sm:h-14",
+              isDark ? "fill-white/60" : "fill-gray-800/70",
+            )}
           />
 
           <div className="flex flex-col items-center min-w-[7rem] sm:min-w-[9rem] gap-2">
-            {/* Percentage */}
-            <span className={cn(
-              "font-instrument-sans tabular-nums leading-none font-bold tracking-tighter drop-shadow-2xl",
-              "text-[clamp(2.2rem,8vw,4.5rem)]",
-              isDark ? "text-white" : "text-gray-900"
-            )}
-            style={{ textShadow: isDark ? "0 4px 12px rgba(0,0,0,0.4)" : "none" }}
+            <span
+              className={cn(
+                "font-instrument-sans tabular-nums leading-none font-bold tracking-tighter drop-shadow-2xl",
+                "text-[clamp(2.2rem,8vw,4.5rem)]",
+                isDark ? "text-white" : "text-gray-900",
+              )}
+              style={{
+                textShadow: isDark ? "0 4px 12px rgba(0,0,0,0.4)" : "none",
+              }}
             >
-              {progress}
-              <span className="text-[0.4em] font-semibold opacity-45 ml-0.5">%</span>
+              {Math.floor(progress)}
+              <span className="text-[0.4em] font-semibold opacity-45 ml-0.5">
+                %
+              </span>
             </span>
 
-            {/* Progress bar */}
-            <div className={cn("w-full h-[2px] rounded-full overflow-hidden", isDark ? "bg-white/10" : "bg-gray-900/10")}>
+            <div
+              className={cn(
+                "w-full h-[2px] rounded-full overflow-hidden",
+                isDark ? "bg-white/10" : "bg-gray-900/10",
+              )}
+            >
               <motion.div
                 className="h-full bg-emerald-400 rounded-full"
                 animate={{ scaleX: progress / 100 }}
@@ -232,10 +261,12 @@ export default function IntroAnimation({ onComplete, onSeventyFivePercent }: Int
 
           <Bracket
             flip
-            className={cn("h-10 sm:h-14", isDark ? "fill-white/60" : "fill-gray-800/70")}
+            className={cn(
+              "h-10 sm:h-14",
+              isDark ? "fill-white/60" : "fill-gray-800/70",
+            )}
           />
         </motion.div>
-
       </div>
     </div>
   );

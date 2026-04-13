@@ -16,7 +16,7 @@ const CircularText = nextDynamic(
     loading: () => (
       <div className="h-[70px] w-[70px] animate-spin rounded-full border-2 border-white/20 sm:h-[150px] sm:w-[150px]" />
     ),
-  }
+  },
 );
 
 const SkyBackground = nextDynamic(
@@ -29,7 +29,7 @@ const SkyBackground = nextDynamic(
     loading: () => (
       <div className="absolute inset-0 bg-gradient-to-b from-blue-200 to-blue-100" />
     ),
-  }
+  },
 );
 
 const SkyForeground = nextDynamic(
@@ -40,7 +40,7 @@ const SkyForeground = nextDynamic(
   {
     ssr: false,
     loading: () => <div className="pointer-events-none absolute inset-0" />,
-  }
+  },
 );
 
 const TextReveal = nextDynamic(() => import("@/components/TextReveal"), {
@@ -61,9 +61,13 @@ function ParallaxFallingVideo() {
   const y = useTransform(
     scrollYProgress,
     [0, 0.2, 0.5, 0.8, 1],
-    ["0vh", "15vh", "45vh", "85vh", "150vh"]
+    ["0vh", "15vh", "45vh", "85vh", "150vh"],
   );
-  const zIndex = useTransform(scrollYProgress, [0, 0.25, 0.3, 1], [45, 45, 15, 15]);
+  const zIndex = useTransform(
+    scrollYProgress,
+    [0, 0.25, 0.3, 1],
+    [45, 45, 15, 15],
+  );
   const scale = useTransform(scrollYProgress, [0, 1], [1, 0.85]);
   const opacity = useTransform(scrollYProgress, [0, 0.8, 1], [1, 1, 0.3]);
 
@@ -107,7 +111,10 @@ function ParallaxFallingVideo() {
       }}
     >
       <source src="/lottie-scroll/Solo 3 seconds.webm" type="video/webm" />
-      <source src="https://video.kirbycope.com/Public/Mefall.webm" type="video/webm" />
+      <source
+        src="https://video.kirbycope.com/Public/Mefall.webm"
+        type="video/webm"
+      />
     </motion.video>
   );
 }
@@ -142,13 +149,13 @@ export default function Drop() {
 
       <div className="absolute inset-0 z-30">
         {/* <div className="absolute translate-y-[-70vh] z-50">
-          <img src="/Sky/Transi.png" alt="skytrans" />
+          <img src="/Sky/Transi.webp" alt="skytrans" />
         </div> */}
-      <SkyForeground
-        className="pointer-events-none absolute rotate-180 translate-y-[-10px] z-30"
-        distortion={true}
+        <SkyForeground
+          className="pointer-events-none absolute rotate-180 translate-y-[-10px] z-30"
+          distortion={true}
         />
-        </div>
+      </div>
       {/* <div className="pointer-events-none fixed inset-0 z-10">
         <DotGrid
           dotSize={1}
@@ -169,15 +176,10 @@ export default function Drop() {
           initial={{ opacity: 1 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.4, ease: "easeOut" }}
-        >
-          
-        </motion.div>
+        ></motion.div>
       </div>
 
-
-
-      <div className="absolute left-0 translate-y-[20vh] translate-x-[20vh] z-50 p-10 z-30">
-
+      <div className="absolute left-0 translate-y-[20vh] z-50 p-10">
         <TextReveal key={`Hello!-${pathname}`} delay={0.3} duration={1}>
           <h1 className="font-instrument-serif text-left text-[clamp(2.5rem,12vw,5rem)] text-white drop-shadow-lg">
             You are probably wondering.
