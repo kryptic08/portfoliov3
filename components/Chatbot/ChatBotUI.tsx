@@ -6,6 +6,20 @@ import { useEffect, useState } from "react";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import { ThemeToggle } from "../ui/theme-toggle";
+import { cn } from "@/lib/utils";
+
+// Reusable industrial Phillips head screw
+const Screw = ({ className }: { className?: string }) => (
+  <div
+    className={cn(
+      "absolute w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-gradient-to-br from-zinc-400 to-zinc-600 shadow-[inset_0_1px_2px_rgba(255,255,255,0.6),0_1px_2px_rgba(0,0,0,0.5)] border border-zinc-700 flex items-center justify-center pointer-events-none z-10",
+      className,
+    )}
+  >
+    <div className="w-2 h-[1px] sm:h-[1.5px] bg-zinc-800 rotate-45 shadow-[inset_0_1px_0_rgba(0,0,0,0.8)]" />
+    <div className="w-2 h-[1px] sm:h-[1.5px] bg-zinc-800 -rotate-45 absolute shadow-[inset_0_1px_0_rgba(0,0,0,0.8)]" />
+  </div>
+);
 
 interface ChatBotUIProps {
   messages: Array<{
@@ -49,7 +63,7 @@ export function ChatBotUI({
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   // Add viewport height state for mobile adjustments
   const [viewportHeight, setViewportHeight] = useState(
-    typeof window !== "undefined" ? window.innerHeight : 0
+    typeof window !== "undefined" ? window.innerHeight : 0,
   );
 
   // Add a state to track if we need to add sticky disclaimer
@@ -75,7 +89,7 @@ export function ChatBotUI({
             setTimeout(
               () =>
                 messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }),
-              100
+              100,
             );
           }
         } else {
@@ -97,7 +111,7 @@ export function ChatBotUI({
         window.removeEventListener("resize", handleResize);
         window.removeEventListener(
           "orientationchange",
-          handleOrientationChange
+          handleOrientationChange,
         );
       };
     }
@@ -106,7 +120,7 @@ export function ChatBotUI({
   // Add event listener for scroll to enhance glass effect
   useEffect(() => {
     const messagesContainer = document.querySelector(
-      ".chat-messages-container"
+      ".chat-messages-container",
     );
     if (messagesContainer) {
       const handleScroll = () => {
@@ -150,14 +164,14 @@ export function ChatBotUI({
             {content.includes("I AM BATMAN")
               ? content.substring(
                   0,
-                  content.indexOf("I AM BATMAN") + "I AM BATMAN".length
+                  content.indexOf("I AM BATMAN") + "I AM BATMAN".length,
                 )
               : "I AM BATMAN"}
           </div>
           <div className="text-white">
             {content.includes("I AM BATMAN")
               ? content.substring(
-                  content.indexOf("I AM BATMAN") + "I AM BATMAN".length
+                  content.indexOf("I AM BATMAN") + "I AM BATMAN".length,
                 )
               : content}
           </div>
@@ -183,7 +197,7 @@ export function ChatBotUI({
     // Convert plain URLs to markdown links for better display
     const processedContent = content.replace(
       /(?<![\[\(])(https?:\/\/[^\s\]\)]+)/g,
-      (url) => `[${url}](${url})`
+      (url) => `[${url}](${url})`,
     );
 
     return (
@@ -350,16 +364,19 @@ export function ChatBotUI({
     if (isKeyboardVisible && messagesEndRef.current) {
       setTimeout(
         () => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }),
-        300
+        300,
       );
     }
   }, [isKeyboardVisible]);
 
   return (
     <div
-      className={`${
-        activeTheme === "light" ? "bg-white" : "bg-gray-900"
-      } rounded-lg mb-2 flex flex-col overflow-hidden transition-all duration-300`}
+      className={cn(
+        "rounded-[24px] mb-2 flex flex-col overflow-hidden transition-all duration-300 border-2",
+        activeTheme === "light"
+          ? "bg-[#EAEAE8] border-white shadow-[0_20px_50px_rgba(0,0,0,0.2),inset_0_-4px_8px_rgba(0,0,0,0.05),inset_0_2px_4px_rgba(255,255,255,0.8)]"
+          : "bg-[#1C1C1C] border-[#333] shadow-[0_20px_50px_rgba(0,0,0,0.8),inset_0_-4px_8px_rgba(0,0,0,0.4),inset_0_2px_4px_rgba(255,255,255,0.05)]",
+      )}
       style={{
         // Mobile styles - improved keyboard handling
         ...(typeof window !== "undefined" && window.innerWidth < 768
@@ -407,19 +424,21 @@ export function ChatBotUI({
       }}
     >
       {/* New structure - chat container is the base with fixed header and disclaimer overlays */}
-      <div className="relative flex flex-col h-full overflow-hidden">
+      <div className="relative flex flex-col h-full overflow-hidden rounded-[20px] m-1.5 border border-black/5 dark:border-white/5">
         {/* Messages container first in DOM for proper scrolling */}
         <div
           className="chat-messages-container flex-1 overflow-y-auto px-4 pt-28 pb-4 space-y-3 auto-scroll" // Increased top padding
           style={{
-            background: activeTheme === "light" ? "#f0f0f0" : "#171f2e",
+            background: activeTheme === "light" ? "#EAEAE8" : "#1C1C1E",
             overscrollBehavior: "contain",
             position: "relative", // Ensure proper stacking context
             scrollBehavior: "smooth",
             backgroundImage:
               activeTheme === "light"
-                ? 'url(\'data:image/svg+xml,%3Csvg width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="%239C92AC" fill-opacity="0.07" fill-rule="evenodd"%3E%3Ccircle cx="3" cy="3" r="3"/%3E%3Ccircle cx="13" cy="13" r="3"/%3E%3C/g%3E%3C/svg%3E\')'
-                : 'url(\'data:image/svg+xml,%3Csvg width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="%23ffffff" fill-opacity="0.04" fill-rule="evenodd"%3E%3Ccircle cx="3" cy="3" r="3"/%3E%3Ccircle cx="13" cy="13" r="3"/%3E%3C/g%3E%3C/svg%3E\')',
+                ? "radial-gradient(#C4C4C0 1.5px, transparent 1.5px)"
+                : "radial-gradient(#000000 1.5px, transparent 1.5px)",
+            backgroundSize: "16px 16px",
+            backgroundPosition: "0 0",
           }}
           onScroll={(e) => {
             setHasScrolled(e.currentTarget.scrollTop > 10);
@@ -458,24 +477,21 @@ export function ChatBotUI({
                 </div>
               )}
               <div
-                className={`max-w-[75%] px-3 py-2 text-xs overflow-hidden ${
+                className={cn(
+                  "max-w-[75%] px-3 py-2 text-[11px] font-mono overflow-hidden border",
                   message.role === "user"
                     ? activeTheme === "light"
-                      ? "bg-purple-500 text-white rounded-t-lg rounded-bl-lg"
-                      : "bg-purple-600 text-white rounded-t-lg rounded-bl-lg"
+                      ? "bg-[#D4D4D0] border-[#F0F0EE] text-black rounded-[8px] rounded-br-[2px] shadow-[inset_0_2px_4px_rgba(255,255,255,0.8),0_2px_4px_rgba(0,0,0,0.1)]"
+                      : "bg-[#2A2A2C] border-[#333] text-white rounded-[8px] rounded-br-[2px] shadow-[inset_0_2px_4px_rgba(255,255,255,0.05),0_2px_4px_rgba(0,0,0,0.5)]"
                     : activeTheme === "light"
-                    ? isBatmanResponse(message.content)
-                      ? "bg-black text-white rounded-t-lg rounded-br-lg"
-                      : "bg-gray-200 text-gray-800 rounded-t-lg rounded-br-lg"
-                    : "bg-gray-800 text-white rounded-t-lg rounded-br-lg"
-                }`}
+                      ? isBatmanResponse(message.content)
+                        ? "bg-black text-white rounded-[8px] rounded-bl-[2px] shadow-md border-black"
+                        : "bg-[#F9F9F8] border-[#D4D4D0] text-gray-800 rounded-[8px] rounded-bl-[2px] shadow-[inset_0_1px_1px_rgba(255,255,255,1),0_2px_4px_rgba(0,0,0,0.05)]"
+                      : "bg-[#111] border-[#2A2A2C] text-gray-200 rounded-[8px] rounded-bl-[2px] shadow-[inset_0_1px_1px_rgba(255,255,255,0.05),0_2px_4px_rgba(0,0,0,0.3)]",
+                )}
                 style={{
                   wordWrap: "break-word",
                   overflowWrap: "break-word",
-                  boxShadow:
-                    activeTheme === "light"
-                      ? "0 1px 3px rgba(0,0,0,0.1)"
-                      : "0 1px 3px rgba(0,0,0,0.3)",
                 }}
               >
                 {/https?:\/\/[^\s]+/.test(message.content) &&
@@ -485,7 +501,7 @@ export function ChatBotUI({
                 {/* Use the special handling for identity messages */}
                 {highlightIdentityMessage(
                   message.content,
-                  message.role === "assistant"
+                  message.role === "assistant",
                 )}
                 <div className="mt-1 text-[9px] opacity-60">
                   {new Date().toLocaleTimeString([], {
@@ -556,142 +572,134 @@ export function ChatBotUI({
 
         {/* Fixed header overlay with high z-index */}
         <div
-          className="absolute top-0 left-0 right-0 z-40"
+          className="absolute top-0 left-0 right-0 z-40 border-b-2"
           style={{
-            borderRadius: "0.5rem 0.5rem 0 0",
+            borderColor:
+              activeTheme === "light"
+                ? "rgba(0,0,0,0.1)"
+                : "rgba(255,255,255,0.05)",
           }}
         >
           <div
-            className={`py-3 px-4 ${
+            className={cn(
+              "py-3 px-4 transition-all duration-300",
               activeTheme === "light"
-                ? "bg-white/95 text-gray-800"
-                : "bg-gray-900/95 text-white"
-            }`}
+                ? "bg-[#D4D4D0]/90 text-gray-900 shadow-[inset_0_2px_4px_rgba(255,255,255,0.8),0_4px_20px_rgba(0,0,0,0.1)]"
+                : "bg-[#111]/90 text-white shadow-[0_4px_20px_rgba(0,0,0,0.5),inset_0_2px_4px_rgba(255,255,255,0.05)]",
+            )}
             style={{
-              backdropFilter: "blur(6px)",
-              WebkitBackdropFilter: "blur(6px)",
-              boxShadow: hasScrolled
-                ? activeTheme === "light"
-                  ? "0 4px 20px rgba(0, 0, 0, 0.1)"
-                  : "0 4px 20px rgba(0, 0, 0, 0.3)"
-                : "none",
-              transition: "all 0.3s ease",
-              borderBottom: "none",
+              backdropFilter: "blur(12px)",
+              WebkitBackdropFilter: "blur(12px)",
             }}
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between relative z-10">
               <div className="flex items-center space-x-3">
                 <div className="relative h-10 w-10">
                   <div
-                    className={`h-full w-full rounded-full overflow-hidden ring-2 ${
-                      activeTheme === "light"
-                        ? "ring-purple-500/40"
-                        : "ring-white/40"
-                    } shadow-inner`}
+                    className={cn(
+                      "h-full w-full rounded-full overflow-hidden border-[1.5px] border-white/20 shadow-inner",
+                      activeTheme === "light" ? "bg-white" : "bg-black",
+                    )}
                   >
-                    <div className="relative w-full h-full rounded-full">
+                    <div className="relative w-full h-full">
                       <Image
                         src="/profile.jpg"
                         alt="Kirby Cope Avatar"
                         fill
                         sizes="40px"
-                        className="object-cover pointer-events-none"
+                        className="object-cover pointer-events-none mix-blend-luminosity opacity-90"
                         priority
                       />
                     </div>
                   </div>
                   <div
-                    className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-green-500 ${
+                    className={cn(
+                      "absolute -bottom-1 -right-1 h-3.5 w-3.5 rounded-full border",
                       activeTheme === "light"
-                        ? "border-2 border-white"
-                        : "border-2 border-gray-900"
-                    }`}
+                        ? "bg-[#00FF66] border-[#00CC52] shadow-[0_0_10px_#00FF66,inset_0_1px_1px_rgba(255,255,255,0.8)]"
+                        : "bg-[#00FF66] border-[#00CC52] shadow-[0_0_10px_#00FF66,inset_0_1px_1px_rgba(255,255,255,0.8)]",
+                    )}
                   >
-                    <div className="absolute inset-0 rounded-full bg-green-500 animate-ping opacity-60"></div>
+                    <div className="absolute inset-0 rounded-full bg-[#00FF66] animate-pulse opacity-60"></div>
                   </div>
                 </div>
                 <div className="flex flex-col">
-                  <span className="font-medium text-l">Kirby Cope</span>
+                  <span className="font-mono font-bold tracking-widest uppercase text-[11px]">
+                    System.AI
+                  </span>
                   <div className="flex items-center">
                     <span
-                      className={`text-[10px] flex items-center ${
+                      className={cn(
+                        "text-[9px] flex items-center font-mono uppercase tracking-widest",
                         activeTheme === "light"
-                          ? "text-gray-600"
-                          : "text-gray-300"
-                      }`}
+                          ? "text-gray-500"
+                          : "text-gray-400",
+                      )}
                     >
-                      <span className="animate-pulse">Active Now</span>
+                      <span className="animate-pulse">Online & Ready</span>
                     </span>
                   </div>
                 </div>
               </div>
-              <ThemeToggle />
-              <div className="flex space-x-2">
+              <div className="flex space-x-2 items-center">
+                <ThemeToggle />
                 <button
                   onClick={onClose}
-                  className={`p-1 rounded-full ${
+                  className={cn(
+                    "p-1.5 rounded-[6px] border transition-colors",
                     activeTheme === "light"
-                      ? "hover:bg-gray-200/70"
-                      : "hover:bg-white/10"
-                  } transition-colors`}
+                      ? "bg-[#EAEAE8] border-white shadow-[0_2px_4px_rgba(0,0,0,0.1),inset_0_1px_2px_rgba(0,0,0,0.05)] text-neutral-800 hover:bg-white"
+                      : "bg-[#1C1C1E] border-[#333] shadow-[0_2px_4px_rgba(0,0,0,0.4),inset_0_1px_2px_rgba(0,0,0,0.8)] text-neutral-300 hover:text-white",
+                  )}
                   aria-label="Close chat"
                 >
-                  <X size={20} />
+                  <X size={16} />
                 </button>
               </div>
             </div>
+            <Screw className="top-2 right-2 w-2 h-2 sm:w-2 sm:h-2" />
+            <Screw className="top-2 left-2 w-2 h-2 sm:w-2 sm:h-2" />
           </div>
-        </div>
-
-        {/* Fixed disclaimer overlay positioned right below the header */}
-        <div
-          className={`absolute left-0 right-0 top-[59px] z-40 px-4 py-2.5 ${
-            activeTheme === "light" ? "text-gray-700" : "text-gray-300"
-          }`}
-          style={{
-            backdropFilter: "blur(16px)",
-            WebkitBackdropFilter: "blur(16px)",
-            boxShadow: hasScrolled
-              ? activeTheme === "light"
-                ? "0 6px 20px rgba(0, 0, 0, 0.1)"
-                : "0 6px 20px rgba(0, 0, 0, 0.25)"
-              : "none",
-            background:
+          {/* Fixed disclaimer overlay positioned right below the header */}
+          <div
+            className={cn(
+              "absolute left-0 right-0 top-[60px] z-40 px-1 py-1 border-b-2 shadow-md",
               activeTheme === "light"
-                ? "linear-gradient(to bottom, rgba(243, 232, 255, 0.7), rgba(243, 232, 255, 0.6))"
-                : "linear-gradient(to bottom, rgba(30, 41, 59, 0.7), rgba(30, 41, 59, 0.6))",
-            borderBottom:
-              activeTheme === "light"
-                ? "1px solid rgba(0, 0, 0, 0.08)"
-                : "1px solid rgba(255, 255, 255, 0.08)",
-            transition: "all 0.3s ease",
-          }}
-        >
-          <div className="text-[10px] font-medium tracking-wide text-left">
-            This is a chatbot pretending as me based on the data I have given,
-            for a real conversation ask for my Facebook account!
+                ? "bg-[#FF5E00] border-[#CC4B00] text-black"
+                : "bg-[#FF5E00] border-[#CC4B00] text-black",
+            )}
+          >
+            <div className="text-[9px] font-mono tracking-widest uppercase text-center font-extrabold pb-0.5">
+              Warning: Simulated Intelligence
+            </div>
           </div>
         </div>
 
         {/* Input area fixed at bottom */}
         <div
-          className={`p-3 mt-auto ${
-            activeTheme === "light" ? "bg-gray-100" : "bg-gray-800"
-          } border-t ${
-            activeTheme === "light" ? "border-gray-200" : "border-gray-700"
-          }`}
+          className={cn(
+            "p-3 mt-auto border-t-2 relative z-40 transition-colors",
+            activeTheme === "light"
+              ? "bg-[#D4D4D0] border-[#F0F0EE] shadow-[0_-4px_20px_rgba(0,0,0,0.1),inset_0_2px_4px_rgba(255,255,255,0.8)]"
+              : "bg-[#2A2A2C] border-[#333] shadow-[0_-4px_20px_rgba(0,0,0,0.5),inset_0_2px_4px_rgba(255,255,255,0.05)]",
+          )}
         >
+          <Screw className="bottom-2 left-2 w-1.5 h-1.5 sm:w-1.5 sm:h-1.5" />
+          <Screw className="bottom-2 right-2 w-1.5 h-1.5 sm:w-1.5 sm:h-1.5" />
           <div
-            className="flex items-center space-x-2 rounded-lg px-3 py-2"
-            style={{
-              background: activeTheme === "light" ? "#f8f8f8" : "#121928",
-              boxShadow:
-                activeTheme === "light"
-                  ? "inset 0 1px 2px rgba(0,0,0,0.05)"
-                  : "inset 0 1px 2px rgba(0,0,0,0.2)",
-            }}
+            className={cn(
+              "flex items-center space-x-2 rounded-[6px] px-3 py-2 border relative mx-2 mb-1",
+              activeTheme === "light"
+                ? "bg-[#EAEAE8] border-[#C4C4C0] shadow-[inset_0_2px_4px_rgba(0,0,0,0.1),0_1px_2px_rgba(255,255,255,0.8)]"
+                : "bg-[#111] border-[#1C1C1E] shadow-[inset_0_2px_4px_rgba(0,0,0,0.8),0_1px_2px_rgba(255,255,255,0.05)]",
+            )}
           >
-            <MessageCircleMore size={14} className="text-gray-400" />
+            <MessageCircleMore
+              size={14}
+              className={
+                activeTheme === "light" ? "text-gray-500" : "text-gray-400"
+              }
+            />
             <input
               ref={inputRef}
               type="text"
@@ -732,10 +740,15 @@ export function ChatBotUI({
               }}
               placeholder={
                 activeTheme === "light"
-                  ? "What is happening, who am I?"
+                  ? "What's happening, who am I?"
                   : "Type a message..."
               }
-              className="flex-1 bg-transparent border-none outline-none text-xs text-gray-700 dark:text-white placeholder:text-gray-400"
+              className={cn(
+                "flex-1 bg-transparent border-none outline-none text-xs font-mono font-bold tracking-tight",
+                activeTheme === "light"
+                  ? "text-gray-800 placeholder:text-gray-400"
+                  : "text-white placeholder:text-gray-600",
+              )}
               // Remove disabled state completely
               style={{
                 // Prevent zoom on focus in iOS
@@ -747,31 +760,18 @@ export function ChatBotUI({
             <button
               onClick={handleSendClick}
               disabled={!inputMessage?.trim() || isLoading}
-              className={`rounded-md p-2 ${
+              className={cn(
+                "rounded-[4px] p-2 transition-all active:scale-95 border",
                 !inputMessage?.trim() || isLoading
-                  ? "text-gray-400"
+                  ? activeTheme === "light"
+                    ? "bg-[#D4D4D0] border-[#C4C4C0] text-gray-400 shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]"
+                    : "bg-[#2A2A2C] border-[#1C1C1E] text-gray-600 shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)]"
                   : activeTheme === "light"
-                  ? "text-purple-500 hover:text-purple-600"
-                  : "text-purple-400 hover:text-purple-300"
-              } transition-colors`}
-              style={{
-                boxShadow:
-                  !inputMessage?.trim() || isLoading
-                    ? "none"
-                    : activeTheme === "light"
-                    ? "2px 2px 5px #d1d1d1, -2px -2px 5px #ffffff"
-                    : "2px 2px 5px #1a1a1a, -2px -2px 5px #3a3a3a",
-                transform:
-                  !inputMessage?.trim() || isLoading ? "none" : "translateY(0)",
-                transition: "all 0.2s ease",
-                ":active": {
-                  boxShadow:
-                    "inset 2px 2px 5px rgba(0,0,0,0.1), inset -2px -2px 5px rgba(255,255,255,0.1)",
-                  transform: "translateY(1px)",
-                },
-              }}
+                    ? "bg-[#FF5E00] border-[#CC4B00] text-white shadow-[0_2px_4px_rgba(255,94,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.4)] hover:brightness-110"
+                    : "bg-[#FF5E00] border-[#CC4B00] text-white shadow-[0_2px_4px_rgba(255,94,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)] hover:brightness-110",
+              )}
             >
-              <SendHorizontal size={16} />
+              <SendHorizontal size={14} />
             </button>
           </div>
         </div>

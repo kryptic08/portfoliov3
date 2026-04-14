@@ -61,11 +61,27 @@ const UserTail = () => (
 // ==============================
 export default function ChatHeads() {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const isLightweightModeRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const compactQuery = window.matchMedia(
+      "(max-width: 1023px), (pointer: coarse), (prefers-reduced-motion: reduce)",
+    );
+    const sync = () => {
+      isLightweightModeRef.current = compactQuery.matches;
+    };
+
+    sync();
+    compactQuery.addEventListener("change", sync);
+
+    return () => compactQuery.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     let cleanupContext: { revert: () => void } | undefined;
-    let cleanupTriggers: (() => void) | undefined;
 
     const init = async () => {
       if (typeof window === "undefined") return;
@@ -80,6 +96,30 @@ export default function ChatHeads() {
 
       cleanupContext = gsap.context(() => {
         const bubbles = gsap.utils.toArray<HTMLElement>(".chat-bubble");
+
+        if (isLightweightModeRef.current) {
+          gsap.fromTo(
+            bubbles,
+            {
+              opacity: 0,
+              y: 28,
+            },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.4,
+              ease: "power2.out",
+              stagger: 0.08,
+              scrollTrigger: {
+                trigger: containerRef.current,
+                start: "top 90%",
+                once: true,
+              },
+            },
+          );
+
+          return;
+        }
 
         // Animate ALL bubbles with stagger (cleaner + smoother)
         gsap.fromTo(
@@ -121,18 +161,12 @@ export default function ChatHeads() {
           );
         });
       }, containerRef);
-
-      cleanupTriggers = () => {
-        ScrollTrigger.getAll().forEach((t) => t.kill());
-      };
     };
 
     void init();
 
     return () => {
       cancelled = true;
-      // Kill all ScrollTriggers (important for hot reload)
-      cleanupTriggers?.();
       cleanupContext?.revert();
     };
   }, []);
@@ -141,7 +175,7 @@ export default function ChatHeads() {
     <div className="relative font-sans z-30">
       <div
         ref={containerRef}
-        className="max-w-md mx-auto p-4 flex flex-col gap-6 pb-64"
+        className="max-w-md mx-auto p-4 flex flex-col gap-4 lg:gap-6 pb-8 lg:pb-64"
       >
         {CHAT_MESSAGES.map((msg) => {
           const isUser = msg.sender === "user";

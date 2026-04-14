@@ -371,7 +371,7 @@ export function NavbarMenuGlass({
   if (!isClient) return null;
 
   return (
-    <div className="fixed top-0 inset-x-0 z-[100] pointer-events-none flex justify-center w-full max-w-[100vw] overflow-x-hidden">
+    <div className="fixed top-0 inset-x-0 z-[100] pointer-events-none flex justify-center">
       <AnimatePresence mode="wait">
         {isNavbarVisible && forceVisible && (
           <motion.div

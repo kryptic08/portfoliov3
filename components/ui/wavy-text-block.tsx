@@ -7,8 +7,8 @@ import {
   useReducedMotion,
   useScroll,
   useSpring,
-} from 'motion/react';
-import React from 'react';
+} from "motion/react";
+import React from "react";
 
 interface WavyTextsConfig {
   baseOffsetFactor: number;
@@ -20,7 +20,7 @@ interface WavyTextsConfig {
   phaseShiftDeg: number;
   spring: SpringOptions;
 }
-interface WavyBlockItemProps extends HTMLMotionProps<'div'> {
+interface WavyBlockItemProps extends HTMLMotionProps<"div"> {
   index: number;
   config?: WavyTextsConfig;
 }
@@ -36,7 +36,7 @@ const WavyBlockContext = React.createContext<WavyBlockContextValue | undefined>(
 function useWavyBlockContext() {
   const context = React.useContext(WavyBlockContext);
   if (context === undefined) {
-    throw new Error('useWavyBlockContext must be used within a WavyBlock');
+    throw new Error("useWavyBlockContext must be used within a WavyBlock");
   }
   return context;
 }
@@ -55,10 +55,15 @@ export function WavyBlockItem({
     spring: { damping: 22, stiffness: 300 },
   },
   style,
+  initial,
+  whileInView,
+  viewport,
+  transition,
   ...props
 }: WavyBlockItemProps) {
   const { scrollYProgress, maxLen } = useWavyBlockContext();
   const reducedMotion = useReducedMotion();
+  const [isDesktopMotion, setIsDesktopMotion] = React.useState(false);
   const lengthFactor = Math.min(1, Math.max(0, maxLen / (maxLen || 1)));
 
   const [isMounted, setIsMounted] = React.useState<boolean>(false);
@@ -69,7 +74,7 @@ export function WavyBlockItem({
 
       const width =
         windowWidth ??
-        (typeof window !== 'undefined' ? window.innerWidth : 1200);
+        (typeof window !== "undefined" ? window.innerWidth : 1200);
       const baseOffset = config.baseOffsetFactor * width + config.baseExtra;
 
       const amplitudeScale = 1 - config.lengthEffect * lengthFactor;
@@ -88,18 +93,40 @@ export function WavyBlockItem({
   const initialX = calculateX(0, 1200);
   const rawX = useMotionValue(initialX);
   const springX = useSpring(rawX, config.spring);
-  const x = reducedMotion ? rawX : springX;
+  const shouldAnimateWave = !reducedMotion && isDesktopMotion;
+  const shouldUseLightweightReveal = !reducedMotion && !isDesktopMotion;
+  const x = shouldAnimateWave ? springX : 0;
 
   React.useLayoutEffect(() => {
     setIsMounted(true);
   }, []);
 
   React.useEffect(() => {
-    if (!scrollYProgress || !isMounted) return;
+    if (typeof window === "undefined") return;
+
+    const desktopMotionQuery = window.matchMedia(
+      "(min-width: 1024px) and (pointer: fine)",
+    );
+
+    const sync = () => {
+      setIsDesktopMotion(desktopMotionQuery.matches);
+    };
+
+    sync();
+    desktopMotionQuery.addEventListener("change", sync);
+
+    return () => desktopMotionQuery.removeEventListener("change", sync);
+  }, []);
+
+  React.useEffect(() => {
+    if (!scrollYProgress || !isMounted || !shouldAnimateWave) {
+      rawX.set(0);
+      return;
+    }
 
     const unsub = scrollYProgress.onChange((p) => {
       const windowWidth =
-        typeof window !== 'undefined' ? window.innerWidth : 1200;
+        typeof window !== "undefined" ? window.innerWidth : 1200;
       const newX = calculateX(p, windowWidth);
       rawX.set(newX);
     });
@@ -107,17 +134,45 @@ export function WavyBlockItem({
     return () => {
       if (unsub) unsub();
     };
-  }, [scrollYProgress, rawX, calculateX, isMounted]);
+  }, [scrollYProgress, rawX, calculateX, isMounted, shouldAnimateWave]);
+
+  const lightweightInitial = initial ?? { opacity: 0, y: 28 };
+  const lightweightWhileInView = whileInView ?? { opacity: 1, y: 0 };
+  const lightweightViewport = viewport ?? { once: true, amount: 0.8 };
+  const lightweightTransition = transition ?? {
+    duration: 0.4,
+    delay: index * 0.08,
+    ease: "easeOut",
+  };
 
   return (
-    <motion.div style={{ x, ...style }} suppressHydrationWarning {...props} />
+    <motion.div
+      style={{ x, ...style }}
+      suppressHydrationWarning
+      initial={
+        shouldUseLightweightReveal
+          ? lightweightInitial
+          : (initial ?? { opacity: 1, y: 0 })
+      }
+      animate={isDesktopMotion ? { opacity: 1, y: 0 } : undefined}
+      whileInView={
+        shouldUseLightweightReveal ? lightweightWhileInView : whileInView
+      }
+      viewport={shouldUseLightweightReveal ? lightweightViewport : viewport}
+      transition={
+        shouldUseLightweightReveal ? lightweightTransition : transition
+      }
+      {...props}
+    />
   );
 }
 
 export function WavyBlock({
-  offset = ['start end', 'end start'],
+  offset = ["start end", "end start"],
   ...props
-}: React.ComponentPropsWithRef<'div'> & { offset?: [string, string] | string[] }) {
+}: React.ComponentPropsWithRef<"div"> & {
+  offset?: [string, string] | string[];
+}) {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const { current } = containerRef;
 

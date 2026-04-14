@@ -19,21 +19,66 @@ export function useHomeState() {
   }, []);
 
   useEffect(() => {
-    if (!isClient) return;
+    if (!isClient || typeof window === "undefined") return;
 
-    const lenis = new Lenis();
+    let lenis: Lenis | null = null;
     let rafId = 0;
 
-    const raf = (time: number) => {
-      lenis.raf(time);
+    const desktopQuery = window.matchMedia("(min-width: 1024px)");
+    const finePointerQuery = window.matchMedia("(pointer: fine)");
+    const reducedMotionQuery = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    );
+
+    const stopLenis = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+
+      if (lenis) {
+        lenis.destroy();
+        lenis = null;
+      }
+    };
+
+    const startLenis = () => {
+      if (lenis) return;
+
+      lenis = new Lenis();
+
+      const raf = (time: number) => {
+        lenis?.raf(time);
+        rafId = requestAnimationFrame(raf);
+      };
+
       rafId = requestAnimationFrame(raf);
     };
 
-    rafId = requestAnimationFrame(raf);
+    const syncLenis = () => {
+      const shouldUseLenis =
+        desktopQuery.matches &&
+        finePointerQuery.matches &&
+        !reducedMotionQuery.matches;
+
+      if (shouldUseLenis) {
+        startLenis();
+      } else {
+        stopLenis();
+      }
+    };
+
+    syncLenis();
+
+    desktopQuery.addEventListener("change", syncLenis);
+    finePointerQuery.addEventListener("change", syncLenis);
+    reducedMotionQuery.addEventListener("change", syncLenis);
 
     return () => {
-      cancelAnimationFrame(rafId);
-      lenis.destroy();
+      desktopQuery.removeEventListener("change", syncLenis);
+      finePointerQuery.removeEventListener("change", syncLenis);
+      reducedMotionQuery.removeEventListener("change", syncLenis);
+      stopLenis();
     };
   }, [isClient]);
 
