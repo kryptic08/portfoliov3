@@ -110,48 +110,17 @@ export async function getProjectsByTag(tag: string): Promise<Project[]> {
 }
 
 export async function addProject(project: Omit<Project, 'id'>): Promise<Project | null> {
-  console.log('⏳ Attempting to add new project via API:', project.title);
-  try {
-    const newProject = await apiFetch('/api/projects', {
-      method: 'POST',
-      body: JSON.stringify(project),
-    });
-    console.log('✅ Project added successfully:', newProject.title);
-    invalidateProjectsCache();
-    return newProject;
-  } catch (error) {
-    console.error('❌ Exception in addProject:', error);
-    return null;
-  }
+  console.warn('Project writes are now handled in Hygraph, not the local API.');
+  void project;
+  return null;
 }
 
 export async function updateProject(id: number, projectData: Partial<Project>): Promise<boolean> {
-  console.log(`⏳ Attempting to update project ${id} via API`);
-  try {
-    await apiFetch(`/api/projects/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(projectData),
-    });
-    console.log('✅ Update successful');
-    invalidateProjectsCache();
-    return true;
-  } catch (error) {
-    console.error("❌ Update error:", error);
-    return false;
-  }
+  console.warn(`Project updates are now handled in Hygraph, not the local API.`, { id, projectData });
+  return false;
 }
 
 export async function deleteProject(id: number): Promise<boolean> {
-  console.log(`⏳ Attempting to delete project ${id} via API`);
-  try {
-    await apiFetch(`/api/projects/${id}`, {
-      method: 'DELETE',
-    });
-    console.log('✅ Delete successful');
-    invalidateProjectsCache();
-    return true;
-  } catch (error) {
-    console.error('Error deleting project:', error);
-    return false;
-  }
+  console.warn(`Project deletes are now handled in Hygraph, not the local API.`, { id });
+  return false;
 }

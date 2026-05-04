@@ -8,41 +8,25 @@ import {
   Code,
   Film,
   Home,
-  ChevronDown,
-  ChevronUp,
-  ExternalLink,
-  Github,
   Menu,
-  Trash2,
-  Settings,
   PlusCircle,
-  Edit,
   Save,
   X,
   Lock,
   SortAsc,
   Clock,
-  Link,
-  Maximize,
 } from "lucide-react";
 import NavBar, { NavCategory } from "@/components/ui/NavBar";
 import {
   signInWithSupabase,
   signOutFromSupabase,
   getCurrentUser,
-  initializeAdminUser,
   checkAdminStatus,
 } from "@/lib/auth";
-import {
-  getProjects,
-  getProjectsByTag,
-  getFeaturedProjects,
-  addProject,
-  updateProject,
-  deleteProject,
-} from "@/data/projects";
-import ImageWithFallback from "@/components/ImageWithFallback";
+import { updateProject, deleteProject } from "@/data/projects";
 import { useTheme } from "@/context/ThemeProvider";
+import ProjectCard from "@/components/projects/ProjectCard";
+import ProjectDetailModal from "@/components/projects/ProjectDetailModal";
 
 // Define possible categories for filtering
 export type ProjectCategory = "All" | "Design" | "Animation" | "Coding";
@@ -68,96 +52,6 @@ interface EditFormType {
   tags?: ProjectCategory[];
   is_kirbycope_media?: boolean; // Add this field to the edit form
 }
-
-// Super-lenient URL validation - will accept anything that's not strictly empty
-const hasValidUrl = (url: any): boolean => {
-  // Accept any non-empty string, even without http://
-  if (!url) return false;
-  if (typeof url !== "string") return false;
-
-  // More robust check for valid URLs
-  const trimmedUrl = url.trim();
-  if (trimmedUrl.length === 0) return false;
-
-  // Accept data URLs too
-  if (trimmedUrl.startsWith("data:")) return true;
-
-  // Accept relative paths starting with /
-  if (trimmedUrl.startsWith("/")) return true;
-
-  return true;
-};
-
-// Fix URL to ensure it has proper protocol
-const fixUrl = (url: string): string => {
-  if (!url) return url;
-
-  // Leave data URLs as they are
-  if (url.startsWith("data:")) return url;
-
-  // Leave relative paths as they are (for public folder files)
-  if (url.startsWith("/")) return url;
-
-  // Add https if protocol is missing
-  if (!url.startsWith("http://") && !url.startsWith("https://")) {
-    if (url.startsWith("//")) {
-      return `https:${url}`;
-    }
-    return `https://${url}`;
-  }
-
-  return url;
-};
-
-// Debug function for seeing all links
-const logAllLinks = (projects: Project[]) => {
-  console.table(
-    projects.map((p) => ({
-      id: p.id,
-      title: p.title.substring(0, 20) + "...",
-      liveDemo: p.liveDemo || "empty",
-      live_demo: p.live_demo || "empty",
-      hasLiveDemo: Boolean(p.liveDemo),
-      hasLiveDemoSnake: Boolean(p.live_demo),
-      hasValidUrl: hasValidUrl(p.liveDemo || p.live_demo),
-    }))
-  );
-};
-
-// Add missing ProjectsList component
-const ProjectsList = ({ projects }: { projects: Project[] }) => {
-  const { theme } = useTheme();
-
-  return (
-    <div className="space-y-4">
-      {projects.map((project) => (
-        <div
-          key={project.id}
-          className={`p-4 rounded-lg border ${
-            theme === "light"
-              ? "bg-white border-gray-200"
-              : "bg-gray-800 border-gray-700"
-          } transition-colors duration-300`}
-        >
-          <h3
-            className={`text-lg font-semibold ${
-              theme === "light" ? "text-gray-800" : "text-white"
-            }`}
-          >
-            {project.title}
-          </h3>
-          <p
-            className={`text-sm mt-2 ${
-              theme === "light" ? "text-gray-600" : "text-gray-300"
-            }`}
-          >
-            {project.description}
-          </p>
-        </div>
-      ))}
-    </div>
-  );
-};
 
 export default function FilteredProjectsGrid({
   projects,
@@ -186,12 +80,6 @@ export default function FilteredProjectsGrid({
   // Add missing state variables for the old implementation
   const [selectedCategory, setSelectedCategory] =
     useState<ProjectCategory>("All");
-  const [expandedDescriptions, setExpandedDescriptions] = useState<
-    Record<string, boolean>
-  >({});
-  const [expandedTechnologies, setExpandedTechnologies] = useState<
-    Record<string, boolean>
-  >({});
   const [isDeleting, setIsDeleting] = useState<Record<string, boolean>>({});
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [editingProject, setEditingProject] = useState<string | null>(null);
@@ -201,12 +89,8 @@ export default function FilteredProjectsGrid({
   const [isLoading, setIsLoading] = useState(true);
   const [sortOption, setSortOption] = useState<SortOption>("Recent");
   const [adminPressProgress, setAdminPressProgress] = useState(0);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const longPressTimer = useRef<NodeJS.Timeout | null>(null);
-  const longPressStartTime = useRef<number>(0);
-  const LONG_PRESS_DURATION = 5000;
-  const [fullscreenVideo, setFullscreenVideo] = useState<string | null>(null);
-  const [isFullscreenOpen, setIsFullscreenOpen] = useState(false);
-  const [fullscreenImage, setFullscreenImage] = useState<string | null>(null);
 
   // Update filtered projects when projects prop changes
   useEffect(() => {
@@ -298,22 +182,6 @@ export default function FilteredProjectsGrid({
   const clearAllFilters = () => {
     setSearchTerm("");
     setSelectedTechnologies([]);
-  };
-
-  const toggleDescription = (projectId: string | number) => {
-    const key = projectId.toString();
-    setExpandedDescriptions((prev) => ({
-      ...prev,
-      [key]: !prev[key],
-    }));
-  };
-
-  const toggleTechnologies = (projectId: string | number) => {
-    const key = projectId.toString();
-    setExpandedTechnologies((prev) => ({
-      ...prev,
-      [key]: !prev[key],
-    }));
   };
 
   // Add missing handler function
@@ -604,6 +472,12 @@ export default function FilteredProjectsGrid({
       setSaveError(null);
     }
   };
+  const handleOpenProject = (project: Project) => {
+    setSelectedProject(project);
+  };
+  const handleCloseProject = () => {
+    setSelectedProject(null);
+  };
   const categories: NavCategory[] = [
     {
       id: "All",
@@ -619,13 +493,6 @@ export default function FilteredProjectsGrid({
     { id: "Animation", label: "Animation", icon: <Film className="h-4 w-4" /> },
     { id: "Coding", label: "Coding", icon: <Code className="h-4 w-4" /> },
   ];
-
-  // Debug fullscreen state
-  useEffect(() => {
-    if (isFullscreenOpen) {
-      console.log("Fullscreen opened with video:", fullscreenVideo);
-    }
-  }, [isFullscreenOpen, fullscreenVideo]);
 
   // Check for existing admin session on mount
   useEffect(() => {
@@ -1061,305 +928,23 @@ export default function FilteredProjectsGrid({
                   </div>
                 </div>
 
-                {/* Optimized mobile grid layout with less wasted space */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                   {filteredProjects.map((project) => (
-                    <div
+                    <ProjectCard
                       key={project.id || project.title}
-                      className={cn(
-                        "rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] flex flex-col min-h-[500px]",
-                        theme === "light"
-                          ? "bg-gray-50 border border-gray-200"
-                          : "bg-gray-950 border border-white/10"
-                      )}
-                    >
-                      {/* Media section */}
-                      <div
-                        className="relative aspect-video overflow-hidden group"
-                        onClick={() => {
-                          if (project.video) {
-                            console.log(
-                              "Container clicked for video:",
-                              project.video
-                            );
-                            setFullscreenVideo(project.video);
-                            setIsFullscreenOpen(true);
-                          }
-                        }}
-                      >
-                        {project.video ? (
-                          <>
-                            <video
-                              src={project.video}
-                              autoPlay={project.videoAutoplay !== false}
-                              muted
-                              loop
-                              playsInline
-                              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 cursor-pointer"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                console.log("Video clicked:", project.video);
-                                if (project.video) {
-                                  setFullscreenVideo(project.video);
-                                  setIsFullscreenOpen(true);
-                                }
-                              }}
-                              onError={(e) => {
-                                console.error(
-                                  "Video failed to load:",
-                                  project.video,
-                                  e
-                                );
-                              }}
-                            />
-                            {/* Fullscreen indicator */}
-                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100 pointer-events-none">
-                              <div className=" backdrop-blur-lg rounded-full p-4 border border-white/30">
-                                <Maximize className="w-4 h-4 text-white" />
-                              </div>
-                            </div>
-                          </>
-                        ) : project.image ? (
-                          <div
-                            className="relative w-full h-full cursor-pointer group"
-                            onClick={() => {
-                              console.log(
-                                "Image clicked for fullscreen:",
-                                project.image
-                              );
-                              if (project.image) {
-                                setFullscreenImage(project.image);
-                                setIsFullscreenOpen(true);
-                              }
-                            }}
-                          >
-                            <ImageWithFallback
-                              src={project.image}
-                              alt={project.title}
-                              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 pointer-events-none"
-                            />
-                            {/* Fullscreen indicator */}
-                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100 pointer-events-none">
-                              <div className="backdrop-blur-lg rounded-full p-4 border border-white/30">
-                                <Maximize className="w-4 h-4 text-white" />
-                              </div>
-                            </div>
-                          </div>
-                        ) : (
-                          <div
-                            className={cn(
-                              "w-full h-full flex items-center justify-center",
-                              theme === "light" ? "bg-gray-200" : "bg-gray-800"
-                            )}
-                          >
-                            <span
-                              className={cn(
-                                "text-sm",
-                                theme === "light"
-                                  ? "text-gray-500"
-                                  : "text-gray-400"
-                              )}
-                            >
-                              No preview available
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Content section */}
-                      <div className="p-6">
-                        <div className="flex items-start justify-between mb-3">
-                          <h3
-                            className={cn(
-                              "text-2xl font-semibold font-inter-tight line-clamp-2",
-                              theme === "light" ? "text-gray-900" : "text-white"
-                            )}
-                          >
-                            {project.title}
-                          </h3>
-                          {isAdminMode && (
-                            <div className="flex gap-1 ml-2">
-                              <button
-                                onClick={() =>
-                                  handleStartEdit(project.id || project.title)
-                                }
-                                className="p-1 text-gray-400 hover:text-blue-400 transition-colors"
-                                aria-label="Edit project"
-                              >
-                                <Edit className="h-3 w-3" />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteProject(project.id)}
-                                disabled={isDeleting[project.id || 0]}
-                                className="p-1 text-gray-400 hover:text-red-400 transition-colors disabled:opacity-50"
-                                aria-label="Delete project"
-                              >
-                                {isDeleting[project.id || 0] ? (
-                                  <div className="animate-spin h-3 w-3 border border-red-400 border-t-transparent rounded-full"></div>
-                                ) : (
-                                  <Trash2 className="h-3 w-3" />
-                                )}
-                              </button>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="mb-4">
-                          <p
-                            className={cn(
-                              "text-sm leading-relaxed",
-                              theme === "light"
-                                ? "text-gray-600"
-                                : "text-gray-300",
-                              !expandedDescriptions[
-                                project.id?.toString() || project.title
-                              ] && "line-clamp-3"
-                            )}
-                          >
-                            {project.description}
-                          </p>
-                          {project.description &&
-                            project.description.length > 150 && (
-                              <button
-                                onClick={() =>
-                                  toggleDescription(project.id || project.title)
-                                }
-                                className={cn(
-                                  "mt-2 text-xs font-medium transition-colors",
-                                  theme === "light"
-                                    ? "text-blue-600 hover:text-blue-700"
-                                    : "text-blue-400 hover:text-blue-300"
-                                )}
-                              >
-                                {expandedDescriptions[
-                                  project.id?.toString() || project.title
-                                ]
-                                  ? "Read Less"
-                                  : "Read More"}
-                              </button>
-                            )}
-                        </div>
-
-                        {/* Technologies */}
-                        {project.technologies &&
-                          project.technologies.length > 0 && (
-                            <div className="mb-4">
-                              <div className="flex flex-wrap gap-1">
-                                {(expandedTechnologies[
-                                  project.id?.toString() || project.title
-                                ]
-                                  ? project.technologies
-                                  : project.technologies.slice(0, 2)
-                                ).map((tech, techIndex) => (
-                                  <span
-                                    key={techIndex}
-                                    className={cn(
-                                      "px-2 py-1 text-xs rounded-full border transition-colors",
-                                      theme === "light"
-                                        ? "bg-blue-100 text-blue-800 border-blue-200 hover:bg-blue-200"
-                                        : "bg-blue-900/30 text-blue-300 border-blue-800/50 hover:bg-blue-800/50"
-                                    )}
-                                  >
-                                    {tech}
-                                  </span>
-                                ))}
-                                {!expandedTechnologies[
-                                  project.id?.toString() || project.title
-                                ] &&
-                                  project.technologies.length > 2 && (
-                                    <span
-                                      className={cn(
-                                        "px-2 py-1 text-xs rounded-full border",
-                                        theme === "light"
-                                          ? "bg-gray-100 text-gray-600 border-gray-200"
-                                          : "bg-gray-800 text-gray-400 border-gray-700"
-                                      )}
-                                    >
-                                      +{project.technologies.length - 2}
-                                    </span>
-                                  )}
-                              </div>
-                              {project.technologies.length > 2 && (
-                                <button
-                                  onClick={() =>
-                                    toggleTechnologies(
-                                      project.id || project.title
-                                    )
-                                  }
-                                  className={cn(
-                                    "mt-2 text-xs font-medium transition-all duration-200 hover:scale-105",
-                                    theme === "light"
-                                      ? "text-blue-600 hover:text-blue-700"
-                                      : "text-blue-400 hover:text-blue-300"
-                                  )}
-                                >
-                                  {expandedTechnologies[
-                                    project.id?.toString() || project.title
-                                  ]
-                                    ? "Show Less"
-                                    : "Show More"}
-                                </button>
-                              )}
-                            </div>
-                          )}
-
-                        {/* Action buttons */}
-                        <div className="flex gap-2 mt-auto">
-                          {hasValidUrl(
-                            editingProject ===
-                              (project.id?.toString() || project.title)
-                              ? editForm.liveDemo
-                              : project.liveDemo || project.live_demo
-                          ) && (
-                            <a
-                              href={fixUrl(
-                                editingProject ===
-                                  (project.id?.toString() || project.title)
-                                  ? editForm.liveDemo || ""
-                                  : project.liveDemo || project.live_demo || ""
-                              )}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={cn(
-                                "flex items-center gap-1 px-3 py-1.5 text-xs rounded-md transition-colors",
-                                theme === "light"
-                                  ? "bg-blue-600 text-white hover:bg-blue-700"
-                                  : "bg-blue-600 text-white hover:bg-blue-500"
-                              )}
-                            >
-                              <ExternalLink className="h-3 w-3" />
-                              <span>Demo</span>
-                            </a>
-                          )}
-                          {hasValidUrl(
-                            editingProject ===
-                              (project.id?.toString() || project.title)
-                              ? editForm.github
-                              : project.github
-                          ) && (
-                            <a
-                              href={fixUrl(
-                                editingProject ===
-                                  (project.id?.toString() || project.title)
-                                  ? editForm.github || ""
-                                  : project.github || ""
-                              )}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={cn(
-                                "flex items-center gap-1 px-3 py-1.5 text-xs rounded-md transition-colors",
-                                theme === "light"
-                                  ? "bg-gray-800 text-white hover:bg-gray-700"
-                                  : "bg-gray-700 text-white hover:bg-gray-600"
-                              )}
-                            >
-                              <Github className="h-3 w-3" />
-                              <span>Code</span>
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    </div>
+                      project={project}
+                      isAdminMode={isAdminMode}
+                      isDeleting={Boolean(isDeleting[project.id?.toString() || ""])}
+                      onOpen={handleOpenProject}
+                      onEdit={(item) => handleStartEdit(item.id || item.title)}
+                      onDelete={(item) =>
+                        handleDeleteProject(
+                          typeof item.id === "number"
+                            ? item.id
+                            : Number(item.id || 0) || undefined
+                        )
+                      }
+                    />
                   ))}
                 </div>
               </motion.div>
@@ -1767,58 +1352,10 @@ export default function FilteredProjectsGrid({
         </motion.div>
       )}
 
-      {/* Fullscreen Media Modal */}
-      <AnimatePresence>
-        {isFullscreenOpen && (fullscreenVideo || fullscreenImage) && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4"
-            onClick={() => setIsFullscreenOpen(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
-              className="relative max-w-4xl max-h-[90vh] w-full bg-white dark:bg-gray-900 rounded-2xl overflow-hidden shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Close button */}
-              <button
-                onClick={() => {
-                  console.log("Closing fullscreen");
-                  setIsFullscreenOpen(false);
-                  setFullscreenVideo(null);
-                  setFullscreenImage(null);
-                }}
-                className="absolute top-4 right-4 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors z-10 bg-white/90 dark:bg-black/50 rounded-full p-2 shadow-lg"
-                aria-label="Close fullscreen"
-              >
-                <X className="h-6 w-6" />
-              </button>
-
-              {/* Fullscreen content */}
-              {fullscreenVideo ? (
-                <video
-                  src={fullscreenVideo}
-                  autoPlay
-                  controls
-                  className="w-full h-auto max-h-[85vh] object-contain"
-                  onClick={(e) => e.stopPropagation()}
-                />
-              ) : fullscreenImage ? (
-                <img
-                  src={fullscreenImage}
-                  alt="Fullscreen view"
-                  className="w-full h-auto max-h-[85vh] object-contain pointer-events-none"
-                  onClick={(e) => e.stopPropagation()}
-                />
-              ) : null}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <ProjectDetailModal
+        project={selectedProject}
+        onClose={handleCloseProject}
+      />
     </div>
   );
 }

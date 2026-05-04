@@ -46,6 +46,7 @@ import { useTheme } from "@/context/ThemeProvider";
 
 export default function ProjectEditor() {
   const { theme } = useTheme();
+  const projectsAreReadOnly = true;
   const [projects, setProjects] = useState<Project[]>([]);
   const [filteredProjects, setFilteredProjects] = useState<Project[]>([]);
   const [currentProject, setCurrentProject] = useState<Partial<Project>>({
@@ -75,14 +76,14 @@ export default function ProjectEditor() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<number | null>(
-    null
+    null,
   );
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [fileToUpload, setFileToUpload] = useState<File | null>(null);
   const [uploadType, setUploadType] = useState<"image" | "video">("image");
   const [githubToken, setGithubToken] = useState<string>("");
   const [lastEditedProject, setLastEditedProject] = useState<number | null>(
-    null
+    null,
   );
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -140,14 +141,14 @@ export default function ProjectEditor() {
           p.title.toLowerCase().includes(query) ||
           p.description.toLowerCase().includes(query) ||
           (p.technologies &&
-            p.technologies.some((t) => t.toLowerCase().includes(query)))
+            p.technologies.some((t) => t.toLowerCase().includes(query))),
       );
     }
 
     // Filter by category
     if (selectedCategory) {
       filtered = filtered.filter(
-        (p) => p.tags && p.tags.includes(selectedCategory as any)
+        (p) => p.tags && p.tags.includes(selectedCategory as any),
       );
     }
 
@@ -175,6 +176,13 @@ export default function ProjectEditor() {
   }
 
   async function handleDelete(id: number) {
+    if (projectsAreReadOnly) {
+      setUploadError(
+        "Projects are now managed in Hygraph. Delete them there instead.",
+      );
+      return;
+    }
+
     setPendingAction(`deleting-${id}`);
     try {
       const success = await deleteProject(id);
@@ -197,7 +205,7 @@ export default function ProjectEditor() {
     if (isEditing && originalProject && hasUnsavedChanges()) {
       if (
         window.confirm(
-          "You have unsaved changes. Are you sure you want to cancel?"
+          "You have unsaved changes. Are you sure you want to cancel?",
         )
       ) {
         resetForm();
@@ -310,6 +318,13 @@ export default function ProjectEditor() {
   // Enhanced submit handler
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (projectsAreReadOnly) {
+      setUploadError(
+        "Projects are now managed in Hygraph. Use the CMS to add or edit project content.",
+      );
+      return;
+    }
+
     setPendingAction("saving");
 
     if (!currentProject.title || !currentProject.description) {
@@ -324,13 +339,13 @@ export default function ProjectEditor() {
         // Update the local state
         setProjects((prev) =>
           prev.map((p) =>
-            p.id === currentProject.id ? { ...p, ...currentProject } : p
-          )
+            p.id === currentProject.id ? { ...p, ...currentProject } : p,
+          ),
         );
 
         // Show success message for editing
         setSuccessMessage(
-          `Project "${currentProject.title}" updated successfully!`
+          `Project "${currentProject.title}" updated successfully!`,
         );
         setShowSuccessMessage(true);
 
@@ -340,7 +355,7 @@ export default function ProjectEditor() {
         }, 5000);
       } else {
         const newProject = await addProject(
-          currentProject as Omit<Project, "id">
+          currentProject as Omit<Project, "id">,
         );
         // Update the local state
         setProjects((prev) => [...prev, newProject as Project]);
@@ -353,7 +368,7 @@ export default function ProjectEditor() {
         } else {
           // Show regular success message
           setSuccessMessage(
-            `Project "${currentProject.title}" added successfully!`
+            `Project "${currentProject.title}" added successfully!`,
           );
           setShowSuccessMessage(true);
 
@@ -371,7 +386,7 @@ export default function ProjectEditor() {
     } catch (error) {
       console.error("Error saving project:", error);
       setUploadError(
-        error instanceof Error ? error.message : "Failed to save project"
+        error instanceof Error ? error.message : "Failed to save project",
       );
       setPendingAction(null);
     }
@@ -424,7 +439,7 @@ export default function ProjectEditor() {
       const uploadedUrl = await uploadFileToGithub(
         fileToUpload,
         githubToken,
-        onProgress
+        onProgress,
       );
 
       // Update the current project with the file URL based on type
@@ -580,7 +595,7 @@ export default function ProjectEditor() {
               "flex items-center justify-center gap-2",
               activeTab === "list"
                 ? "bg-blue-600/20 text-blue-300 border-b-2 border-blue-500"
-                : "text-gray-400 hover:text-gray-200 hover:bg-gray-700/30"
+                : "text-gray-400 hover:text-gray-200 hover:bg-gray-700/30",
             )}
           >
             <List className="h-4 w-4" />
@@ -601,7 +616,7 @@ export default function ProjectEditor() {
               "flex items-center justify-center gap-2",
               activeTab === "add"
                 ? "bg-blue-600/20 text-blue-300 border-b-2 border-blue-500"
-                : "text-gray-400 hover:text-gray-200 hover:bg-gray-700/30"
+                : "text-gray-400 hover:text-gray-200 hover:bg-gray-700/30",
             )}
           >
             {isEditing ? (
@@ -661,14 +676,14 @@ export default function ProjectEditor() {
               <div
                 className={cn(
                   "relative flex-1 transition-all duration-200",
-                  searchFocused ? "ring-2 ring-blue-500/40 rounded-md" : ""
+                  searchFocused ? "ring-2 ring-blue-500/40 rounded-md" : "",
                 )}
               >
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <Search
                     className={cn(
                       "h-4 w-4 transition-colors",
-                      searchFocused ? "text-blue-400" : "text-gray-400"
+                      searchFocused ? "text-blue-400" : "text-gray-400",
                     )}
                   />
                 </div>
@@ -690,14 +705,14 @@ export default function ProjectEditor() {
                     key={category}
                     onClick={() =>
                       setSelectedCategory(
-                        selectedCategory === category ? null : category
+                        selectedCategory === category ? null : category,
                       )
                     }
                     className={cn(
                       "px-3 py-1.5 text-xs rounded-md transition-colors",
                       selectedCategory === category
                         ? "bg-blue-600/80 text-white"
-                        : "bg-gray-800/70 text-gray-400 hover:text-gray-200 hover:bg-gray-700"
+                        : "bg-gray-800/70 text-gray-400 hover:text-gray-200 hover:bg-gray-700",
                     )}
                   >
                     {category}
@@ -963,7 +978,7 @@ export default function ProjectEditor() {
                                 ...currentProject,
                                 technologies:
                                   currentProject.technologies?.filter(
-                                    (_, i) => i !== index
+                                    (_, i) => i !== index,
                                   ),
                               })
                             }
@@ -1059,9 +1074,9 @@ export default function ProjectEditor() {
                               "bg-green-900/60 text-green-300 border border-green-700/50",
                             typeof tag === "string" &&
                               !["Coding", "Design", "Animation"].includes(
-                                tag
+                                tag,
                               ) &&
-                              "bg-gray-700 text-gray-300"
+                              "bg-gray-700 text-gray-300",
                           )}
                         >
                           <Tag className="h-3 w-3" />
@@ -1073,7 +1088,7 @@ export default function ProjectEditor() {
                               setCurrentProject({
                                 ...currentProject,
                                 tags: currentProject.tags?.filter(
-                                  (_, i) => i !== index
+                                  (_, i) => i !== index,
                                 ),
                               })
                             }
@@ -1093,7 +1108,7 @@ export default function ProjectEditor() {
                             onClick={() => {
                               if (
                                 !currentProject.tags?.includes(
-                                  predefinedTag as any
+                                  predefinedTag as any,
                                 )
                               ) {
                                 setCurrentProject({
@@ -1106,12 +1121,12 @@ export default function ProjectEditor() {
                               }
                             }}
                             disabled={currentProject.tags?.includes(
-                              predefinedTag as any
+                              predefinedTag as any,
                             )}
                             className={cn(
                               "text-xs px-3 py-1.5 rounded-md transition-colors",
                               currentProject.tags?.includes(
-                                predefinedTag as any
+                                predefinedTag as any,
                               )
                                 ? "opacity-50 cursor-not-allowed"
                                 : "hover:bg-gray-700",
@@ -1120,12 +1135,12 @@ export default function ProjectEditor() {
                               predefinedTag === "Design" &&
                                 "bg-purple-900/30 text-purple-300 border border-purple-700/30",
                               predefinedTag === "Animation" &&
-                                "bg-green-900/30 text-green-300 border border-green-700/30"
+                                "bg-green-900/30 text-green-300 border border-green-700/30",
                             )}
                           >
                             + {predefinedTag}
                           </button>
-                        )
+                        ),
                       )}
                     </div>
                   </div>
@@ -1141,7 +1156,7 @@ export default function ProjectEditor() {
                           "flex flex-col items-center justify-center p-3 rounded-md border border-dashed transition-colors cursor-pointer",
                           uploadType === "image"
                             ? "bg-blue-900/20 border-blue-500/40 text-blue-300"
-                            : "bg-gray-800/50 border-gray-700/50 text-gray-400 hover:bg-gray-800 hover:border-gray-600"
+                            : "bg-gray-800/50 border-gray-700/50 text-gray-400 hover:bg-gray-800 hover:border-gray-600",
                         )}
                         onClick={() => setUploadType("image")}
                       >
@@ -1154,7 +1169,7 @@ export default function ProjectEditor() {
                           "flex flex-col items-center justify-center p-3 rounded-md border border-dashed transition-colors cursor-pointer",
                           uploadType === "video"
                             ? "bg-blue-900/20 border-blue-500/40 text-blue-300"
-                            : "bg-gray-800/50 border-gray-700/50 text-gray-400 hover:bg-gray-800 hover:border-gray-600"
+                            : "bg-gray-800/50 border-gray-700/50 text-gray-400 hover:bg-gray-800 hover:border-gray-600",
                         )}
                         onClick={() => setUploadType("video")}
                       >
@@ -1205,7 +1220,7 @@ export default function ProjectEditor() {
                               if (githubToken) {
                                 localStorage.setItem(
                                   "github_token",
-                                  githubToken
+                                  githubToken,
                                 );
                               }
                             }}
@@ -1234,7 +1249,7 @@ export default function ProjectEditor() {
                               "px-3 py-1.5 rounded-md text-sm flex items-center gap-1 transition-colors",
                               isUploading || !fileToUpload
                                 ? "bg-gray-700 text-gray-400 cursor-not-allowed"
-                                : "bg-blue-600 hover:bg-blue-500 text-white"
+                                : "bg-blue-600 hover:bg-blue-500 text-white",
                             )}
                           >
                             {isUploading ? (
@@ -1339,7 +1354,7 @@ export default function ProjectEditor() {
                     "px-6 py-2 rounded-md text-white font-medium transition-colors flex items-center gap-2",
                     pendingAction === "saving"
                       ? "bg-green-700/70 cursor-not-allowed"
-                      : "bg-green-600 hover:bg-green-500"
+                      : "bg-green-600 hover:bg-green-500",
                   )}
                 >
                   {pendingAction === "saving" ? (

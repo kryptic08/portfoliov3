@@ -1,9 +1,12 @@
 export interface Project {
-  id?: number;
+  id?: string | number;
+  legacySupabaseId?: string;
   title: string;
   description: string;
   image?: string;
   video?: string;
+  imageUrl?: string;
+  videoUrl?: string;
   videoAutoplay?: boolean;
   technologies: string[];
   github?: string;
