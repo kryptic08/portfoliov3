@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import DraggableStar from "@/components/ui/DraggableStar";
 import WeatherCompact from "@/components/ui/WeatherCompact";
 import ScrollReveal from "@/components/ScrollReveal";
+import { ArrowDownIcon, ArrowRightIcon } from "lucide-react";
 
 const CircularText = nextDynamic(
   () => import("@/components/CircularText/CircularText"),
@@ -210,6 +211,22 @@ export default function HeroSection() {
               </span>
             </span>
           </p>
+        </TextReveal>
+          <p className="font-instrument-sans text-left text-sm font-semibold text-white drop-shadow-lg sm:text-base md:text-lg">
+            Trying to not get replaced by AI, just moving faster than it.
+          </p>
+        <TextReveal delay={0.5} duration={1}>
+          <button className="flex items-center font-instrument-serif italic text-left text-10 text-white drop-shadow-lg px-3 py-1 bg-green-800 hover:bg-green-600 rounded-full">
+            <a
+              href="/Kirby_O._Cope-Resume.pdf"
+              download="Kirby_O._Cope-Resume.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+             Download CV here!
+            </a>
+            <ArrowDownIcon className="ml-2 h-5 w-5  hover:translate-y-2 transition-transform" />
+          </button>
         </TextReveal>
       </div>
 

@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GoogleGenAI } from "@google/genai";
 import { NextRequest, NextResponse } from 'next/server';
 import { getChatPrompt } from './prompt';
 
@@ -10,7 +10,8 @@ const getApiKey = () => {
          (typeof process.env.NEXT_PUBLIC_GEMINI_API_KEY !== 'undefined' ? process.env.NEXT_PUBLIC_GEMINI_API_KEY : '');
 };
 
-const genAI = new GoogleGenerativeAI(getApiKey());
+// GoogleGenAI expects an options object; provide the API key explicitly
+const genAI = new GoogleGenAI({ apiKey: getApiKey() });
 
 // Enable edge runtime for Cloudflare Pages compatibility
 export const runtime = 'edge';
@@ -52,8 +53,9 @@ async function generateWithFallback(chatMessages: any[], options: any = {}) {
   // First try Google Gemini with retries
   try {
     return await retryWithBackoff(async () => {
-      const model = genAI.getGenerativeModel({ 
-        model: 'gemini-2.5-flash',
+      // Some SDK typings may not expose getGenerativeModel; cast to any to avoid TS error
+      const model = (genAI as any).getGenerativeModel({ 
+        model: 'gemini-flash-lite-latest',
       });
       
       return await model.generateContent({

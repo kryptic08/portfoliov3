@@ -19,6 +19,7 @@
   "dependencies": {
     "@cloudflare/next-on-pages": "^1.13.10",
     "@dotlottie/react-player": "^1.6.19",
+    "@google/genai": "^2.9.0",
     "@google/generative-ai": "^0.2.1",
     "@hygraph/management-sdk": "^1.5.2",
     "@lottiefiles/dotlottie-react": "^0.13.2",

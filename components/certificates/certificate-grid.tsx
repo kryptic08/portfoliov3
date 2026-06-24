@@ -107,7 +107,7 @@ export const CertificateCard = ({ certificate }: CertificateCardProps) => {
             {certificate.tags.slice(0, 2).map((tag, i) => (
               <span
                 key={i}
-                className={`text-xs px-2 py-1 rounded ${
+                className={`text-xs px-2 py-1 rounded-2xl ${
                   theme === "light"
                     ? "bg-blue-100 text-blue-700"
                     : "bg-blue-900/30 text-blue-300"
