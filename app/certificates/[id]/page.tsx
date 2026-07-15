@@ -18,7 +18,7 @@ import {
   ExternalLink,
   XIcon,
 } from "lucide-react";
-import { getCertificateById, getCertificates } from "@/data/certificates";
+import { getCertificateById, getCertificates } from "@/lib/certificates";
 import { useTheme } from "@/context/ThemeProvider";
 
 // Define proper Certificate interface
@@ -346,7 +346,7 @@ export default function CertificateDetailPage() {
                                   </div>
                                   <div
                                     className={cn(
-                                      "text-sm",
+                                      "text-sm italic ",
                                       theme === "light"
                                         ? "text-gray-500"
                                         : "text-gray-400",
@@ -490,7 +490,7 @@ export default function CertificateDetailPage() {
                                             : "bg-blue-700 hover:bg-blue-600 text-white",
                                         )}
                                       >
-                                        <span>Take the course as well!</span>
+                                        <span>Verify Credential</span>
                                         <ExternalLink size={18} />
                                       </a>
                                     </div>
@@ -622,6 +622,8 @@ export default function CertificateDetailPage() {
                                           ))}
                                       </div>
                                     )}
+
+                                    
                                 </div>
                               </div>
                             </div>

@@ -11,6 +11,8 @@
     "test-build": "node test-build.js",
     "hygraph:provision-projects": "node scripts/provision-hygraph-project.js",
     "hygraph:migrate-projects": "node scripts/migrate-supabase-projects-to-hygraph.js",
+    "hygraph:provision-certificates": "node scripts/provision-hygraph-certificate.js",
+    "hygraph:migrate-certificates": "node scripts/migrate-static-certificates-to-hygraph.js",
     "cloudflare-build": "npx @cloudflare/next-on-pages@1",
     "pages:build": "npx @cloudflare/next-on-pages@1",
     "pages:dev": "npx @cloudflare/next-on-pages@1 --dev",

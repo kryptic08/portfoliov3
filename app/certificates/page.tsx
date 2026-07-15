@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import PageTransition from "@/components/page-transition";
 import { CertificateGrid } from "@/components/certificates/certificate-grid";
 import { Certificate } from "@/components/certificates/certificate-grid";
-import { getCertificates } from "@/data/certificates";
+import { getCertificates } from "@/lib/certificates";
 import { useTheme } from "@/context/ThemeProvider";
 import { GlowingButton } from "@/components/ui/glowing-button";
 import { ArrowUpCircleIcon } from "lucide-react";
