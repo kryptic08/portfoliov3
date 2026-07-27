@@ -24,7 +24,7 @@ import { useTheme } from "../../context/ThemeProvider"; // Import useTheme hook
 
 // Remove direct imports and use string paths instead
 const darkCardGLBPath = "/models/HA.glb";
-const lightCardGLBPath = "/models/HALight.glb";
+const lightCardGLBPath = "/models/lantern.glb";
 const lanyardPath = "/models/right.png";
 
 // Make sure meshline components are properly extended
@@ -41,11 +41,11 @@ interface LanyardProps {
 
 export default function Lanyard({
   position = [0, 10, 23], // Reverted to original Z position
-  gravity = [0, -40, 0],
-  fov = 25, // Reverted to original FOV
+  gravity = [0, -10, 5],
+  fov = 15, // Reverted to original FOV
   transparent = true,
-  shouldAnimate = false, // Default to false so it doesn't animate right away
-  navbarHeight = 70, // Default height if not provided
+  shouldAnimate = true,
+  navbarHeight = 60, // Default height if not provided
 }: LanyardProps) {
   // Get current theme from context
   const { theme } = useTheme();
@@ -189,7 +189,7 @@ export default function Lanyard({
           onCreated={({ gl, camera }) => {
             gl.setClearColor(new THREE.Color(0x000000), 0); // Force transparent background (alpha = 0)
             if (typeof window !== "undefined") {
-              gl.pixelRatio = Math.min(window.devicePixelRatio, 2); // Limit pixel ratio for performance
+              gl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             }
             camera.updateProjectionMatrix();
           }}
@@ -386,8 +386,8 @@ function Band({
     type: "dynamic" as RigidBodyProps["type"],
     canSleep: true,
     colliders: false,
-    angularDamping: 4,
-    linearDamping: 4,
+    angularDamping: 0.5,
+    linearDamping: 0.5,
   };
 
   // Use dynamic model path that changes with theme
@@ -806,7 +806,7 @@ function Band({
                 transparent={true}
               />
             </mesh>
-            <mesh geometry={nodes.card.geometry}>
+            {/* <mesh geometry={nodes.card.geometry}>
               <meshPhysicalMaterial
                 map={materials.base.map}
                 map-anisotropy={16}
@@ -817,15 +817,15 @@ function Band({
                 reflectivity={0.6}
                 envMapIntensity={0.7}
               />
-            </mesh>
-            <mesh
+            </mesh> */}
+            {/* <mesh
               geometry={nodes.clip.geometry}
               material={materials.metal}
               material-roughness={0.3}
               material-metalness={0.7}
               material-envMapIntensity={1}
             />
-            <mesh geometry={nodes.clamp.geometry} material={materials.metal} />
+            <mesh geometry={nodes.clamp.geometry} material={materials.metal} /> */}
           </group>
         </RigidBody>
       </group>

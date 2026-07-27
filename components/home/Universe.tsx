@@ -24,6 +24,7 @@ const Universe = () => {
   return (
     <div className="relative inset-0 h-fit w-full overflow-hidden bg-gradient-to-b from-[#f5f5f5]/10 via-[#f5f5f5]/10 to-[#581c87] dark:bg-gradient-to-b dark:from-[#040813fa] dark:via-[#040813] dark:to-[#253d6c]">
       {/* Background Video */}
+
       <div className="absolute inset-0 w-full h-full pointer-events-none z-0">
         <WhaleVideo />
       </div>

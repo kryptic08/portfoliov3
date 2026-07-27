@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useEffect } from "react";
+import Image from "next/image";
 import nextDynamic from "next/dynamic";
 import { motion, useInView, useScroll, useTransform } from "framer-motion";
 import { usePathname } from "next/navigation";
@@ -54,7 +55,7 @@ const DotGrid = nextDynamic(() => import("@/components/DotGrid"), {
   loading: () => <div className="fixed z-[45] h-[100vh] w-[100vw]" />,
 });
 
-function ParallaxFallingVideo() {
+function ParallaxFallingVideo({ showStillImage }: { showStillImage: boolean }) {
   const { scrollYProgress } = useScroll();
   const videoRef = useRef<HTMLVideoElement>(null);
   const isInView = useInView(videoRef, { margin: "100px" });
@@ -85,14 +86,8 @@ function ParallaxFallingVideo() {
   }, [isInView]);
 
   return (
-    <motion.video
-      ref={videoRef}
-      className="max-h-[85vh] w-[180vw] max-w-[1200px] rounded-xl object-contain drop-shadow-2xl sm:max-h-[80vh] sm:w-[120vw] md:w-[100vw] lg:w-[960px]"
-      autoPlay
-      loop
-      muted
-      playsInline
-      preload="auto"
+    <motion.div
+      className="relative h-[45vh] w-[180vw] max-w-[1200px] overflow-hidden rounded-xl drop-shadow-2xl sm:h-[50vh] sm:w-[120vw] md:h-[58vh] md:w-[100vw] lg:h-[62vh] lg:w-[960px]"
       initial={{ y: "-100vh", opacity: 0 }}
       animate={{ y: "0vh", opacity: 1 }}
       transition={{
@@ -111,12 +106,46 @@ function ParallaxFallingVideo() {
         willChange: "transform, opacity, z-index",
       }}
     >
-      <source src="/lottie-scroll/Solo 3 seconds.webm" type="video/webm" />
-      <source
-        src="https://video.kirbycope.com/Public/Mefall.webm"
-        type="video/webm"
-      />
-    </motion.video>
+      <motion.video
+        ref={videoRef}
+        className="absolute inset-0 h-full w-full object-contain"
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="auto"
+        style={{ opacity: showStillImage ? 0 : 1 }}
+      >
+        <source src="/lottie-scroll/Solo 3 seconds.webm" type="video/webm" />
+        <source
+          src="https://video.kirbycope.com/Public/Mefall.webm"
+          type="video/webm"
+        />
+      </motion.video>
+      <motion.div
+        className="absolute inset-0"
+        style={{ opacity: showStillImage ? 1 : 0 }}
+        animate={{
+          y: [0, -8, 0],
+          rotate: [0, -1.5, 0.5, 0],
+          scale: [1, 1.015, 1],
+        }}
+        transition={{
+          duration: 5.5,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+      >
+        <Image
+          src="/mefall.png"
+          alt="Me fall"
+          fill
+          priority
+          sizes="(max-width: 768px) 180vw, (max-width: 1024px) 120vw, 100vw"
+          className="object-contain"
+        />
+      </motion.div>
+    </motion.div>
   );
 }
 

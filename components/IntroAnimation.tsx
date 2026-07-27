@@ -5,6 +5,8 @@ import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "@/context/ThemeProvider";
 import { cn } from "@/lib/utils";
+import MetallicPaint from "./MetalicGradient";
+import logo from "@/public/kirby-icon-logo.svg";
 
 const CloudShaderOverlay = dynamic(
   () =>
@@ -216,10 +218,42 @@ export default function IntroAnimation({
         </div>
 
         <motion.div
+          className="relative w-[min(78vw,420px)] h-[min(24vh,240px)] sm:w-[min(62vw,460px)] sm:h-[min(28vh,280px)] rounded-[24px] overflow-hidden"
+          initial={{ opacity: 0, y: 20, scale: 1.05 }}
+          animate={{ opacity: isDone ? 0 : 1, y: isDone ? 22 : 0, scale: isDone ? 0.72 : 0.9 }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1], delay: 0.08 }}
+        >
+          <MetallicPaint
+            imageSrc={typeof logo === "string" ? logo : logo.src}
+            seed={25.18}
+            scale={4}
+            patternSharpness={1.3}
+            noiseScale={0.5}
+            speed={0.3}
+            liquid={0.75}
+            mouseAnimation={false}
+            brightness={2}
+            contrast={0.6}
+            refraction={0.01}
+            blur={0.055}
+            chromaticSpread={2}
+            fresnel={1}
+            angle={0}
+            waveAmplitude={1}
+            distortion={1}
+            contour={0.2}
+            lightColor="#d104db"
+            darkColor="#910c0c"
+            tintColor="#263fbf"
+          />
+        </motion.div>
+
+        <motion.div
           className="flex items-center gap-4 sm:gap-7"
           animate={{ opacity: isDone ? 0 : 1, y: isDone ? 24 : 0 }}
           transition={{ duration: 0.5, ease: [0.76, 0, 0.24, 1] }}
         >
+          
           <Bracket
             className={cn(
               "h-10 sm:h-14",
@@ -228,6 +262,7 @@ export default function IntroAnimation({
           />
 
           <div className="flex flex-col items-center min-w-[7rem] sm:min-w-[9rem] gap-2">
+            
             <span
               className={cn(
                 "font-instrument-sans tabular-nums leading-none font-bold tracking-tighter drop-shadow-2xl",

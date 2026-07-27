@@ -77,8 +77,8 @@ export const CertificateCard = ({ certificate }: CertificateCardProps) => {
                 alt={certificate.title}
                 className="absolute inset-0 w-full h-full object-cover"
                 style={{
-                  filter: "blur(8px)",
-                  transform: "scale(1.1)",
+                  filter: "blur(10px) contrast(2.8)",
+                  transform: "scale(2)",
                 }}
               />
               {/* Main image */}
@@ -102,7 +102,7 @@ export const CertificateCard = ({ certificate }: CertificateCardProps) => {
           )}
         </div>
 
-        <div className="p-4">
+        <div className="p-6">
           <div className="flex items-center gap-2 mb-2">
             {certificate.tags.slice(0, 2).map((tag, i) => (
               <span
@@ -150,8 +150,9 @@ export const CertificateCard = ({ certificate }: CertificateCardProps) => {
           >
             <CalendarIcon size={14} className="mr-1" />
             {new Date(certificate.issueDate).toLocaleDateString("en-US", {
+              day: "numeric",
               year: "numeric",
-              month: "short",
+              month: "long",
             })}
           </div>
         </div>

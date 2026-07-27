@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import IntroAnimation from "@/components/IntroAnimation";
@@ -9,6 +10,7 @@ import AboutSection from "@/components/home/AboutSection";
 import TechStackSection from "@/components/home/TechStackSection";
 import QuoteSection from "@/components/home/QuoteSection";
 import HeroDrop from "@/components/home/Hero+Drop";
+import LineSidebar from "@/components/ui/line-sidebar";
 import { useHomeState } from "@/hooks/useHomeState";
 
 const ChatBot = dynamic(() => import("@/components/Chatbot/ChatBot"), {
@@ -24,6 +26,14 @@ const RadialMenu = dynamic(
   },
 );
 
+const SECTIONS = [
+  { id: "hero", label: "Hero" },
+  { id: "about", label: "About" },
+  { id: "tech-stack", label: "Tech Stack" },
+  { id: "quote", label: "Quote" },
+  { id: "footer", label: "Footer" },
+];
+
 export default function HomePageClient() {
   const {
     isIntroAnimationFinished,
@@ -34,6 +44,43 @@ export default function HomePageClient() {
     handleMenuToggle,
   } = useHomeState();
 
+  const [activeSectionIndex, setActiveSectionIndex] = useState<number | null>(0);
+
+  // Scroll observer to update active section in LineSidebar
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const idx = SECTIONS.findIndex((s) => s.id === entry.target.id);
+            if (idx !== -1) {
+              setActiveSectionIndex(idx);
+            }
+          }
+        });
+      },
+      { threshold: 0.3 }
+    );
+
+    SECTIONS.forEach((s) => {
+      const el = document.getElementById(s.id);
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  const handleSidebarClick = (index: number) => {
+    const targetSection = SECTIONS[index];
+    if (!targetSection) return;
+    const el = document.getElementById(targetSection.id);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
   return (
     <main className="relative min-h-screen w-full overflow-x-clip bg-gray-100 transition-colors duration-300 dark:bg-gray-950 flex flex-col">
       <IntroAnimation
@@ -41,12 +88,46 @@ export default function HomePageClient() {
         onSeventyFivePercent={handleIntroSeventyFive}
       />
 
+      {/* Floating LineSidebar navigation for each homepage section */}
+      <AnimatePresence>
+        {isIntroAnimationFinished && (
+          <motion.div
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.6, delay: 0.4 }}
+            className="fixed left-6 top-1/2 -translate-y-1/2 z-40 hidden xl:block"
+          >
+            <LineSidebar
+              items={SECTIONS.map((s) => s.label)}
+              defaultActive={activeSectionIndex}
+              onItemClick={handleSidebarClick}
+              accentColor="#A855F7"
+              textColor="#9CA3AF"
+              markerColor="#4B5563"
+              fontSize={0.95}
+              itemGap={18}
+              maxShift={20}
+              showIndex={true}
+              showMarker={true}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <div className="flex flex-col w-full">
-        <HeroDrop />
-        <AboutSection />
-        <TechStackSection />
-        <QuoteSection />
-        <div id="footer" className="relative z-50 pt-10">
+        <div id="hero" className="w-full">
+          <HeroDrop />
+        </div>
+        <div id="about" className="w-full">
+          <AboutSection />
+        </div>
+        <div id="tech-stack" className="w-full">
+          <TechStackSection />
+        </div>
+        <div id="quote" className="w-full">
+          <QuoteSection />
+        </div>
+        <div id="footer" className="relative z-50 pt-10 w-full">
           <Footer />
         </div>
       </div>

@@ -1,14 +1,29 @@
 "use client";
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useScroll } from "framer-motion";
 import HeroSection from "./HeroSection";
 import Drop from "./Drop";
 import Universe from "./Universe";
 
 const HeroDrop = () => {
+  const heroDropRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: heroDropRef,
+    offset: ["start start", "end start"],
+  });
+  const [showStillImage, setShowStillImage] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = scrollYProgress.on("change", (value) => {
+      setShowStillImage(value < 0.28);
+    });
+    return () => unsubscribe();
+  }, [scrollYProgress]);
+
   return (
     <>
-      <div className="relative ">
-        <HeroSection />
+      <div ref={heroDropRef} className="relative ">
+        <HeroSection showStillImage={showStillImage} />
         <img
           src="/Sky/Transi.webp"
           alt="skytrans"
