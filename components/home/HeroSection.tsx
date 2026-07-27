@@ -167,7 +167,7 @@ function getAcademicStatus() {
   return "Graduate";
 }
 
-export default function HeroSection() {
+export default function HeroSection({ showStillImage = true }: HeroSectionProps) {
   const pathname = usePathname();
 
   return (
@@ -205,7 +205,7 @@ export default function HeroSection() {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.4, ease: "easeOut" }}
         >
-          <ParallaxFallingVideo />
+          <ParallaxFallingVideo showStillImage={showStillImage} />
         </motion.div>
       </div>
 

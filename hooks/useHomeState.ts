@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import Lenis from "lenis";
 import { useTheme } from "@/context/ThemeProvider";
 import { useLottie } from "@/context/LottieProvider";
 import { useNavigation } from "@/context/NavigationProvider";
@@ -21,7 +20,7 @@ export function useHomeState() {
   useEffect(() => {
     if (!isClient || typeof window === "undefined") return;
 
-    let lenis: Lenis | null = null;
+    let lenis: any = null;
     let rafId = 0;
 
     const desktopQuery = window.matchMedia("(min-width: 1024px)");
@@ -42,9 +41,10 @@ export function useHomeState() {
       }
     };
 
-    const startLenis = () => {
+    const startLenis = async () => {
       if (lenis) return;
 
+      const { default: Lenis } = await import("lenis");
       lenis = new Lenis();
 
       const raf = (time: number) => {
