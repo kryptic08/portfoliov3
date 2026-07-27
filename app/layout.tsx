@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Inter_Tight, Instrument_Sans, Instrument_Serif } from "next/font/google";
 import "./globals.css";
-import "@/lib/globalPolyfill"; // Global polyfills for SSG and Edge Runtime
 import { CriticalPreload } from "./critical-preload";
 
 import { ThemeProvider } from "@/context/ThemeProvider";

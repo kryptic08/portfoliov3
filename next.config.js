@@ -1,10 +1,4 @@
-// Import polyfill FIRST before any other code
-require('./polyfill-first.js');
-
 /** @type {import('next').NextConfig} */
-
-// Load polyfill before anything else
-require('./polyfill.js');
 
 const nextConfig = {
   reactStrictMode: true,

@@ -39,7 +39,35 @@
       createElement: function() { 
         return { 
           addEventListener: function() {}, 
-          removeEventListener: function() {} 
+          removeEventListener: function() {},
+          appendChild: function() {},
+          removeChild: function() {},
+          insertBefore: function() {},
+          setAttribute: function() {},
+          removeAttribute: function() {},
+          getAttribute: function() { return null; },
+          style: {},
+          classList: { add: function() {}, remove: function() {}, contains: function() { return false; } },
+          childNodes: [],
+          firstChild: null,
+          lastChild: null,
+          parentNode: null,
+          nextSibling: null,
+          previousSibling: null,
+          nodeType: 1,
+          nodeName: 'DIV',
+          tagName: 'DIV',
+          innerHTML: '',
+          textContent: '',
+          documentElement: null,
+          ownerDocument: null,
+          children: [],
+          querySelector: function() { return null; },
+          querySelectorAll: function() { return []; },
+          getBoundingClientRect: function() { return { top: 0, left: 0, width: 0, height: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: function() {} }; },
+          getContext: function() { return null; },
+          toDataURL: function() { return ''; },
+          createElement: arguments.callee
         }; 
       },
       readyState: 'complete'
