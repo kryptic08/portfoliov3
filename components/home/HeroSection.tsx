@@ -3,7 +3,7 @@
 import { useRef, useEffect } from "react";
 import Image from "next/image";
 import nextDynamic from "next/dynamic";
-import { motion, useInView, useScroll, useTransform } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import DraggableStar from "@/components/ui/DraggableStar";
@@ -55,10 +55,9 @@ const DotGrid = nextDynamic(() => import("@/components/DotGrid"), {
   loading: () => <div className="fixed z-[45] h-[100vh] w-[100vw]" />,
 });
 
-function ParallaxFallingVideo({ showStillImage }: { showStillImage: boolean }) {
+function ParallaxFallingVideo({ heroMediaPhase }: { heroMediaPhase: "video" | "still" }) {
   const { scrollYProgress } = useScroll();
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const isInView = useInView(videoRef, { margin: "100px" });
+  const mainVideoRef = useRef<HTMLVideoElement>(null);
 
   const y = useTransform(
     scrollYProgress,
@@ -74,16 +73,12 @@ function ParallaxFallingVideo({ showStillImage }: { showStillImage: boolean }) {
   const opacity = useTransform(scrollYProgress, [0, 0.8, 1], [1, 1, 0.3]);
 
   useEffect(() => {
-    const node = videoRef.current;
-    if (!node) return;
-
-    if (isInView) {
-      node.play().catch(() => {});
-      return;
+    if (heroMediaPhase === "video") {
+      mainVideoRef.current?.play().catch(() => {});
+    } else {
+      mainVideoRef.current?.pause();
     }
-
-    node.pause();
-  }, [isInView]);
+  }, [heroMediaPhase]);
 
   return (
     <motion.div
@@ -106,30 +101,31 @@ function ParallaxFallingVideo({ showStillImage }: { showStillImage: boolean }) {
         willChange: "transform, opacity, z-index",
       }}
     >
-      <motion.video
-        ref={videoRef}
+      <video
+        ref={mainVideoRef}
         className="absolute inset-0 h-full w-full object-contain"
         autoPlay
         loop
         muted
         playsInline
         preload="auto"
-        style={{ opacity: showStillImage ? 0 : 1 }}
+        style={{ opacity: heroMediaPhase === "video" ? 1 : 0 }}
       >
         <source src="/lottie-scroll/Solo 3 seconds.webm" type="video/webm" />
         <source
           src="https://video.kirbycope.com/Public/Mefall.webm"
           type="video/webm"
         />
-      </motion.video>
+      </video>
+
       <motion.div
         className="absolute inset-0"
-        style={{ opacity: showStillImage ? 1 : 0 }}
-        animate={{
-          y: [0, -8, 0],
-          rotate: [0, -1.5, 0.5, 0],
-          scale: [1, 1.015, 1],
-        }}
+        style={{ opacity: heroMediaPhase === "still" ? 1 : 0 }}
+        animate={
+          heroMediaPhase === "still"
+            ? { y: [0, -8, 0], rotate: [0, -1.5, 0.5, 0], scale: [1, 1.015, 1] }
+            : {}
+        }
         transition={{
           duration: 5.5,
           repeat: Infinity,
@@ -167,7 +163,9 @@ function getAcademicStatus() {
   return "Graduate";
 }
 
-export default function HeroSection({ showStillImage = true }: HeroSectionProps) {
+type HeroMediaPhase = "video" | "still";
+
+export default function HeroSection({ heroMediaPhase = "still" }: { heroMediaPhase?: HeroMediaPhase }) {
   const pathname = usePathname();
 
   return (
@@ -205,7 +203,7 @@ export default function HeroSection({ showStillImage = true }: HeroSectionProps)
           animate={{ opacity: 1 }}
           transition={{ duration: 0.4, ease: "easeOut" }}
         >
-          <ParallaxFallingVideo showStillImage={showStillImage} />
+          <ParallaxFallingVideo heroMediaPhase={heroMediaPhase} />
         </motion.div>
       </div>
 
