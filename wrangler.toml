@@ -3,25 +3,11 @@ compatibility_date = "2025-08-15"
 compatibility_flags = ["nodejs_compat"]
 pages_build_output_dir = ".vercel/output/static"
 
-# Build configuration for Cloudflare Pages
-[build]
-command = "npx @cloudflare/next-on-pages@1"
-
-[[env.production.bindings]]
-name = "AI"
-type = "ai"
-
-[[env.preview.bindings]]
-name = "AI"
-type = "ai"
+[ai]
+binding = "AI"
 
 [env.production.vars]
 ENVIRONMENT = "production"
 
 [env.preview.vars]
 ENVIRONMENT = "preview"
-
-[dev]
-ip = "127.0.0.1"
-port = 8787
-local_protocol = "http"
