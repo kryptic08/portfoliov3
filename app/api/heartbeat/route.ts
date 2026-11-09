@@ -7,10 +7,16 @@ export const runtime = 'edge';
 // Revalidate every 6 days to ensure regular pings
 export const revalidate = 518400;
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
+function getSupabase() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return null;
+  }
+
+  return createClient(supabaseUrl, supabaseAnonKey);
+}
 
 /**
  * Heartbeat endpoint to keep Supabase database awake
@@ -27,6 +33,18 @@ const supabase = createClient(supabaseUrl, supabaseAnonKey);
  */
 export async function GET() {
   const startTime = Date.now();
+
+  const supabase = getSupabase();
+  if (!supabase) {
+    return NextResponse.json(
+      {
+        status: 'skipped',
+        message: 'Supabase credentials not configured',
+        timestamp: new Date().toISOString(),
+      },
+      { status: 200 }
+    );
+  }
 
   try {
     // Perform a lightweight query to wake up the database
@@ -83,6 +101,11 @@ export async function GET() {
 // HEAD request for minimal bandwidth heartbeat checks
 export async function HEAD() {
   try {
+    const supabase = getSupabase();
+    if (!supabase) {
+      return new Response(null, { status: 200 });
+    }
+
     const { error } = await supabase
       .from('projects')
       .select('id', { count: 'exact', head: true });

@@ -1,9 +1,7 @@
 name = "portfoliov3"
 compatibility_date = "2025-08-15"
 compatibility_flags = ["nodejs_compat"]
-
-# Cloudflare Pages configuration for Next.js with @cloudflare/next-on-pages
-# No pages_build_output_dir needed - @cloudflare/next-on-pages handles output automatically
+pages_build_output_dir = ".vercel/output/static"
 
 # Build configuration for Cloudflare Pages
 [build]
