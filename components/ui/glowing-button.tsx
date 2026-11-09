@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { cn } from "@/lib/utils";
-import { animate } from "motion/react";
+import { animate } from "framer-motion";
 
 interface GlowingButtonProps {
   title: string;

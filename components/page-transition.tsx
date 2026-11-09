@@ -1,165 +1,279 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  createContext,
+  useContext,
+} from "react";
 import { useTheme } from "@/context/ThemeProvider";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useNavigation } from "@/context/NavigationProvider";
-import dynamic from "next/dynamic";
-import type { CloudShaderOverlayProps } from "@/components/ui/cloud-shader";
-
-// ⚠️ CRITICAL: Must be ssr:false — @react-three/fiber's Canvas uses ResizeObserver
-// which does NOT exist in Node.js (SSR). Rendering it server-side crashes with:
-// "This browser does not support ResizeObserver out of the box."
-const CloudShaderOverlay = dynamic<CloudShaderOverlayProps>(
-  () =>
-    import("@/components/ui/cloud-shader").then((mod) => mod.CloudShaderOverlay),
-  { ssr: false, loading: () => null }
-);
-
+import { CloudShaderOverlay } from "@/components/ui/cloud-shader";
 
 interface PageTransitionProps {
   children: React.ReactNode;
   onComplete?: () => void;
 }
 
+interface PageTransitionContextType {
+  isRoot: boolean;
+  phase: "idle" | "covering" | "covered" | "uncovering";
+  triggerTransition: (href: string) => void;
+}
+
+const PageTransitionContext = createContext<PageTransitionContextType | null>(
+  null,
+);
+
+export const usePageTransition = () => useContext(PageTransitionContext);
+
 /**
  * Cloud Page Transition
- * ─────────────────────
- * CRITICAL DESIGN: The CloudShaderOverlay is ALWAYS MOUNTED.
- * We never unmount/remount the WebGL canvas. Instead we just toggle `fade`
- * between 0 (transparent) and 1 (opaque clouds). This means:
- *   - Canvas & shaders are compiled ONCE on first page load
- *   - When navigation fires, the clouds appear INSTANTLY (no init delay)
- *   - When idle (fade=0), the shader outputs fully transparent pixels = negligible cost
- *
- * Phase timeline:
- *   "idle"       → fade=0, clouds invisible, canvas still running but transparent
- *   "covering"   → fade=1, clouds billow in fast
- *   "covered"    → fade=1, holds briefly while Next.js swaps the route DOM
- *   "uncovering" → fade=0, clouds tear apart from center
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Provides an Awwwards-style volumetric cloud transition across all page changes:
+ * 1. Global Link Interception: Clicking any internal route link initiates a fast
+ *    cloud billow-in (~380ms) that blankets the viewport.
+ * 2. Route Swap: Next.js swaps the page while covered.
+ * 3. Radial Dispersal Reveal: The volumetric clouds part from the center outward
+ *    over ~1.4s, revealing the new page with soft, wispy cumulus edges.
+ * 4. Browser History Fallback: Back/Forward buttons and programmatic navigations
+ *    automatically trigger the central cloud parting reveal.
+ * 5. Single Global Instance: Uses context nesting detection so child pages
+ *    never duplicate canvas overlays.
  */
-export default function PageTransition({ children, onComplete }: PageTransitionProps) {
+export default function PageTransition({
+  children,
+  onComplete,
+}: PageTransitionProps) {
+  const parentContext = useContext(PageTransitionContext);
+
+  // If already wrapped by a parent PageTransition (e.g. from app/layout.tsx),
+  // act as a transparent passthrough and trigger onComplete when uncovering finishes.
+  if (parentContext) {
+    return <ChildPageTransition onComplete={onComplete}>{children}</ChildPageTransition>;
+  }
+
+  return <RootPageTransition onComplete={onComplete}>{children}</RootPageTransition>;
+}
+
+function ChildPageTransition({
+  children,
+  onComplete,
+}: {
+  children: React.ReactNode;
+  onComplete?: () => void;
+}) {
+  const context = usePageTransition();
+  const onCompleteRef = useRef(onComplete);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
+
+  // When mounted or when parent is uncovering/idle, immediately trigger onComplete
+  // so the underlying page content is rendered and visible behind the parting clouds.
+  useEffect(() => {
+    if (!context || context.phase === "uncovering" || context.phase === "idle") {
+      onCompleteRef.current?.();
+    }
+  }, [context?.phase]);
+
+  // Also invoke on initial mount as a fail-safe
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      onCompleteRef.current?.();
+    }, 150);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return <>{children}</>;
+}
+
+function RootPageTransition({
+  children,
+  onComplete,
+}: {
+  children: React.ReactNode;
+  onComplete?: () => void;
+}) {
   const { theme } = useTheme();
-  const { navigationSource, shouldTriggerTransition } = useNavigation();
-  const [phase, setPhase] = useState<"idle" | "covering" | "covered" | "uncovering">("idle");
-  const [shouldMountOverlay, setShouldMountOverlay] = useState(false);
+  const router = useRouter();
   const pathname = usePathname();
+  const { shouldTriggerTransition } = useNavigation();
+
+  const [phase, setPhase] = useState<"idle" | "covering" | "covered" | "uncovering">("idle");
+  const [mounted, setMounted] = useState(false);
+
+  const phaseRef = useRef(phase);
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+
   const prevPathnameRef = useRef<string | null>(null);
-  const isInitialLoad = useRef(true);
+  const isInitialLoadRef = useRef(true);
+  const targetHrefRef = useRef<string | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const onCompleteRef = useRef(onComplete);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   const clearTimers = () => {
     timers.current.forEach(clearTimeout);
     timers.current = [];
   };
 
-  // Timing constants
-  const COVER_WAIT_MS = 900;    // Wait for clouds to fully cover
-  const STAY_COVERED_MS = 80;   // Brief hold while DOM swaps
-  const UNCOVER_WAIT_MS = 2400; // Wait for clouds to fully evaporate
-
   useEffect(() => {
-    if (shouldMountOverlay || typeof window === "undefined") return;
-
-    const warmOverlay = () => {
-      setShouldMountOverlay(true);
-      window.removeEventListener("pointerdown", warmOverlay);
-      window.removeEventListener("keydown", warmOverlay);
-      window.removeEventListener("touchstart", warmOverlay);
-    };
-
-    window.addEventListener("pointerdown", warmOverlay, { once: true });
-    window.addEventListener("keydown", warmOverlay, { once: true });
-    window.addEventListener("touchstart", warmOverlay, { once: true });
-
+    setMounted(true);
     return () => {
-      window.removeEventListener("pointerdown", warmOverlay);
-      window.removeEventListener("keydown", warmOverlay);
-      window.removeEventListener("touchstart", warmOverlay);
+      timers.current.forEach(clearTimeout);
+      timers.current = [];
     };
-  }, [shouldMountOverlay]);
+  }, []);
 
+  // Timing constants (ms)
+  const COVER_DURATION = 380;   // Fast cloud billow inward to cover screen
+  const HOLD_DURATION = 80;     // Brief hold while route DOM hydrates
+  const UNCOVER_DURATION = 1400; // Radial parting reveal from center outward
+
+  const triggerUncover = useCallback(() => {
+    setPhase("uncovering");
+    const t = setTimeout(() => {
+      setPhase("idle");
+      onCompleteRef.current?.();
+    }, UNCOVER_DURATION);
+    timers.current.push(t);
+  }, [UNCOVER_DURATION]);
+
+  const startTransitionTo = useCallback(
+    (href: string) => {
+      if (phaseRef.current === "covering" || phaseRef.current === "covered") return;
+      setPhase("covering");
+
+      const t1 = setTimeout(() => {
+        setPhase("covered");
+        router.push(href);
+        window.scrollTo(0, 0);
+
+        const t2 = setTimeout(() => {
+          triggerUncover();
+        }, HOLD_DURATION);
+        timers.current.push(t2);
+      }, COVER_DURATION);
+      timers.current.push(t1);
+    },
+    [router, triggerUncover, COVER_DURATION, HOLD_DURATION],
+  );
+
+  // Global click interceptor for internal links
   useEffect(() => {
-    const isRouteChange =
-      prevPathnameRef.current !== null &&
-      prevPathnameRef.current !== pathname &&
-      !isInitialLoad.current &&
-      navigationSource === "route-change" &&
-      shouldTriggerTransition;
+    if (typeof window === "undefined") return;
 
-    if (isRouteChange) {
-      clearTimers();
-      setShouldMountOverlay(true);
+    const handleClick = (e: MouseEvent) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const anchor = (e.target as HTMLElement).closest("a");
+      if (!anchor) return;
+      const href = anchor.getAttribute("href");
+      if (!href) return;
+      if (
+        href.startsWith("#") ||
+        href.startsWith("mailto:") ||
+        href.startsWith("tel:") ||
+        anchor.target === "_blank" ||
+        anchor.hasAttribute("download")
+      ) {
+        return;
+      }
+
+      try {
+        const destUrl = new URL(anchor.href, window.location.href);
+        const currentUrl = new URL(window.location.href);
+        if (destUrl.origin === currentUrl.origin && destUrl.pathname !== currentUrl.pathname) {
+          e.preventDefault();
+          e.stopPropagation();
+          startTransitionTo(destUrl.pathname + destUrl.search + destUrl.hash);
+        }
+      } catch {}
+    };
+
+    document.addEventListener("click", handleClick, { capture: true });
+    return () => document.removeEventListener("click", handleClick, { capture: true });
+  }, [startTransitionTo]);
+
+  // Route change listener (for browser Back/Forward or unintercepted router.push)
+  useEffect(() => {
+    if (!mounted) return;
+    const prev = prevPathnameRef.current;
+    if (prev === pathname) return;
+    prevPathnameRef.current = pathname;
+
+    if (isInitialLoadRef.current) {
+      isInitialLoadRef.current = false;
+      return;
+    }
+
+    // If pathname changed while idle (e.g. browser back/forward buttons)
+    if (phaseRef.current === "idle") {
       window.scrollTo(0, 0);
       setPhase("covering");
 
       const t1 = setTimeout(() => {
         setPhase("covered");
         const t2 = setTimeout(() => {
-          setPhase("uncovering");
-          const t3 = setTimeout(() => {
-            setPhase("idle");
-            onComplete?.();
-          }, UNCOVER_WAIT_MS);
-          timers.current.push(t3);
-        }, STAY_COVERED_MS);
+          triggerUncover();
+        }, 50);
         timers.current.push(t2);
-      }, COVER_WAIT_MS);
+      }, 180);
       timers.current.push(t1);
-
-    } else if (isInitialLoad.current) {
-      setPhase("idle");
-      onComplete?.();
     }
-
-    prevPathnameRef.current = pathname;
-    isInitialLoad.current = false;
-    return clearTimers;
-  }, [pathname, navigationSource, shouldTriggerTransition]);
+  }, [pathname, mounted, triggerUncover]);
 
   const isDark = theme === "dark";
   const skyColor = isDark ? "#0d1117" : "#9bbbe1";
 
-  // Map phases to fade value
-  const fade =
-    phase === "idle"       ? 0 :
-    phase === "covering"   ? 1 :
-    phase === "covered"    ? 1 :
-    /* uncovering */         0;
-
-  const transitionSpeed =
-    phase === "covering"   ? 3.5 :  // Fast billow-in
-    phase === "uncovering" ? 1.5 :  // Slow cinematic tear
-    3.5;
-
-  // Block pointer events only while actively transitioning
+  const fade = phase === "covering" || phase === "covered" ? 1.0 : 0.0;
+  const transitionSpeed = phase === "covering" ? 7.5 : 1.0;
   const isActive = phase !== "idle";
 
+  const contextValue: PageTransitionContextType = {
+    isRoot: true,
+    phase,
+    triggerTransition: startTransitionTo,
+  };
+
   return (
-    <>
-      {/* ── WebGL Cloud Overlay — ALWAYS MOUNTED, never unmounted ──────── */}
-      {/* pointer-events is ALWAYS none — clouds are purely visual, never   */}
-      {/* block interaction. The Canvas stays warm so transitions are instant.*/}
-      {shouldMountOverlay && (
+    <PageTransitionContext.Provider value={contextValue}>
+      {/* ── Global WebGL Cloud Page Transition Overlay ───────────────────────── */}
+      {mounted && (
         <div
-          className="fixed inset-0 z-[9990] pointer-events-none"
+          aria-hidden="true"
+          className="fixed inset-0 z-[9990] overflow-hidden pointer-events-none transition-opacity duration-300"
           style={{
             opacity: isActive ? 1 : 0,
+            pointerEvents: phase === "covering" || phase === "covered" ? "auto" : "none",
           }}
         >
           <CloudShaderOverlay
             fade={fade}
             transitionSpeed={transitionSpeed}
             skyColor={skyColor}
-            zIndex={1}
+            zIndex={10}
           />
         </div>
       )}
 
-      {/* ── Page Content ────────────────────────────────────────── */}
-      <div className={`relative min-h-screen transition-colors duration-300 ${isDark ? "bg-gray-950" : "bg-gray-50"}`}>
+      {/* ── Page Content ────────────────────────────────────────────────────── */}
+      <div
+        className={`relative min-h-screen transition-colors duration-300 ${
+          isDark ? "bg-gray-950" : "bg-gray-50"
+        }`}
+      >
         {children}
       </div>
-    </>
+    </PageTransitionContext.Provider>
   );
 }

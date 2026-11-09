@@ -2,13 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 // This middleware is guaranteed to run on the Edge Runtime
-export function middleware(request: NextRequest) {
-  // Log details for debugging API calls
-  if (request.nextUrl.pathname.startsWith('/api/')) {
-    console.log(`[MIDDLEWARE] ${request.method} ${request.nextUrl.pathname}`);
-    console.log('[MIDDLEWARE] Headers:', Object.fromEntries(request.headers.entries()));
-  }
-  
+export function middleware(_request: NextRequest) {
   return NextResponse.next();
 }
 

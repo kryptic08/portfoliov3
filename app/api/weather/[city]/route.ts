@@ -15,16 +15,14 @@ export async function GET(
     return NextResponse.json({ error: 'City is required' }, { status: 400 });
   }
 
-  // --- Caching logic for development ---
-  if (process.env.NODE_ENV === 'development') {
-    const cachedEntry = weatherCache.get(city);
-    if (cachedEntry && (Date.now() - cachedEntry.timestamp < CACHE_DURATION_MS)) {
-      console.log(`[Weather Cache] HIT for "${city}"`);
-      return NextResponse.json(cachedEntry.data);
-    }
-    console.log(`[Weather Cache] MISS for "${city}"`);
+  const cachedEntry = weatherCache.get(city);
+  if (cachedEntry && (Date.now() - cachedEntry.timestamp < CACHE_DURATION_MS)) {
+    return NextResponse.json(cachedEntry.data, {
+      headers: {
+        'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=1800',
+      },
+    });
   }
-  // --- End of caching logic ---
 
   try {
     const response = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1`);
@@ -60,12 +58,13 @@ export async function GET(
         forecast: forecast,
     };
 
-    // If in development, store the new data in the cache
-    if (process.env.NODE_ENV === 'development') {
-      weatherCache.set(city, { data: formattedData, timestamp: Date.now() });
-    }
+    weatherCache.set(city, { data: formattedData, timestamp: Date.now() });
 
-    return NextResponse.json(formattedData);
+    return NextResponse.json(formattedData, {
+      headers: {
+        'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=1800',
+      },
+    });
   } catch (error: any) {
     console.error('Error fetching weather:', error);
     return NextResponse.json({ error: 'Internal server error while fetching weather.' }, { status: 500 });

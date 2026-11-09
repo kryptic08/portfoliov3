@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, useAnimation } from "framer-motion";
 import { useTheme } from "@/context/ThemeProvider";
 
@@ -40,10 +40,11 @@ const CircularText: React.FC<CircularTextProps> = ({
   const { theme } = useTheme();
   const letters = Array.from(text);
   const controls = useAnimation();
-  const [currentRotation, setCurrentRotation] = useState(0);
+  const rotationRef = useRef(0);
   const [isHovering, setIsHovering] = useState(false);
 
   useEffect(() => {
+    const currentRotation = rotationRef.current;
     // Handle animation state changes based on hover interactions
     if (isHovering) {
       switch (onHover) {
@@ -88,7 +89,7 @@ const CircularText: React.FC<CircularTextProps> = ({
         transition: getTransition(spinDuration, currentRotation),
       });
     }
-  }, [isHovering, onHover, spinDuration, currentRotation, controls]); // Added controls as dependency
+  }, [isHovering, onHover, spinDuration, controls]);
 
   const handleHoverStart = () => {
     setIsHovering(true);
@@ -106,7 +107,9 @@ const CircularText: React.FC<CircularTextProps> = ({
       className={`mx-auto rounded-full w-[70px] h-[70px] sm:w-[150px] sm:h-[150px] ${
         theme === "light" ? "text-purple-800" : "text-white"
       } font-inter-tight uppercase scale-20 text-center cursor-pointer origin-center ${className} transition-colors duration-300`}
-      onUpdate={(latest) => setCurrentRotation(Number(latest.rotate))}
+      onUpdate={(latest) => {
+        rotationRef.current = Number(latest.rotate) || 0;
+      }}
       onMouseEnter={handleHoverStart} // Trigger hover start
       onMouseLeave={handleHoverEnd} // Trigger hover end
     >

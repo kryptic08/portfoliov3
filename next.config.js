@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 
 const nextConfig = {
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   reactStrictMode: true,
   eslint: {
     ignoreDuringBuilds: true,
@@ -25,11 +26,21 @@ const nextConfig = {
   // Move skipTrailingSlashRedirect to root level (out of experimental)
   skipTrailingSlashRedirect: true,
   
+  async redirects() {
+    return [
+      {
+        source: '/certificate',
+        destination: '/certificates',
+        permanent: true,
+      },
+    ];
+  },
+  
   experimental: {
     // Enable optimizations for faster loading
     optimizeCss: true,
     scrollRestoration: true,
-    optimizePackageImports: ['framer-motion', '@react-three/drei'],
+    optimizePackageImports: ['framer-motion', '@react-three/drei', 'react-icons', 'lucide-react', 'gsap'],
     serverComponentsExternalPackages: ['@google/generative-ai'],
   },
   
@@ -84,7 +95,5 @@ const nextConfig = {
     return config;
   },
 };
-
-
 
 module.exports = nextConfig;

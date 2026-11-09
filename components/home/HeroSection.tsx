@@ -1,15 +1,23 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import React, { useRef, useEffect, useState } from "react";
 import Image from "next/image";
 import nextDynamic from "next/dynamic";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { usePathname } from "next/navigation";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
-import DraggableStar from "@/components/ui/DraggableStar";
 import WeatherCompact from "@/components/ui/WeatherCompact";
 import ScrollReveal from "@/components/ScrollReveal";
-import { ArrowDownIcon, ArrowRightIcon } from "lucide-react";
+import TextReveal from "@/components/TextReveal";
+import { ArrowDownIcon } from "lucide-react";
+import { shouldPlayHomeIntro } from "@/lib/intro";
+
+const DraggableStar = nextDynamic(
+  () => import("@/components/ui/DraggableStar"),
+  {
+    ssr: false,
+    loading: () => <div className="h-[40px] w-[40px]" />,
+  },
+);
 
 const CircularText = nextDynamic(
   () => import("@/components/CircularText/CircularText"),
@@ -45,17 +53,11 @@ const SkyForeground = nextDynamic(
   },
 );
 
-const TextReveal = nextDynamic(() => import("@/components/TextReveal"), {
-  ssr: false,
-  loading: () => <div className="opacity-0" />,
-});
-
-const DotGrid = nextDynamic(() => import("@/components/DotGrid"), {
-  ssr: false,
-  loading: () => <div className="fixed z-[45] h-[100vh] w-[100vw]" />,
-});
-
-function ParallaxFallingVideo({ heroMediaPhase }: { heroMediaPhase: "video" | "still" }) {
+function ParallaxFallingVideo({
+  heroMediaPhase,
+}: {
+  heroMediaPhase: "video" | "still";
+}) {
   const { scrollYProgress } = useScroll();
   const mainVideoRef = useRef<HTMLVideoElement>(null);
 
@@ -80,10 +82,14 @@ function ParallaxFallingVideo({ heroMediaPhase }: { heroMediaPhase: "video" | "s
     }
   }, [heroMediaPhase]);
 
+  const [hasSeenIntro] = useState(() => {
+    return !shouldPlayHomeIntro();
+  });
+
   return (
     <motion.div
       className="relative h-[45vh] w-[180vw] max-w-[1200px] overflow-hidden rounded-xl drop-shadow-2xl sm:h-[50vh] sm:w-[120vw] md:h-[58vh] md:w-[100vw] lg:h-[62vh] lg:w-[960px]"
-      initial={{ y: "-100vh", opacity: 0 }}
+      initial={hasSeenIntro ? false : { y: "-100vh", opacity: 0 }}
       animate={{ y: "0vh", opacity: 1 }}
       transition={{
         y: {
@@ -165,15 +171,24 @@ function getAcademicStatus() {
 
 type HeroMediaPhase = "video" | "still";
 
-export default function HeroSection({ heroMediaPhase = "still" }: { heroMediaPhase?: HeroMediaPhase }) {
+export default function HeroSection({
+  heroMediaPhase = "still",
+}: {
+  heroMediaPhase?: HeroMediaPhase;
+}) {
   const pathname = usePathname();
+  const [mountBackgroundEffects, setMountBackgroundEffects] = useState(true);
 
   return (
     <section id="hero" className="relative min-h-screen w-full overflow-hidden">
-      <SkyBackground
-        className="pointer-events-auto absolute inset-0 z-0"
-        distortion={true}
-      />
+      {mountBackgroundEffects ? (
+        <SkyBackground
+          className="pointer-events-auto absolute inset-0 z-0"
+          distortion={true}
+        />
+      ) : (
+        <div className="absolute inset-0 z-0 bg-gradient-to-b from-blue-200 to-blue-100" />
+      )}
 
       {/* <div className="pointer-events-none fixed inset-0 z-10">
         <DotGrid
@@ -194,12 +209,12 @@ export default function HeroSection({ heroMediaPhase = "still" }: { heroMediaPha
           className="pointer-events-auto absolute left-1/2 top-[30vh] z-50 -translate-x-1/2"
           aria-label="Scroll trigger"
         >
-          <DraggableStar size={40} maxDragDistance={10} />
+          {mountBackgroundEffects && <DraggableStar size={40} maxDragDistance={10} />}
         </div>
 
         <motion.div
           className="pointer-events-none fixed top-[16vh] flex w-full justify-center px-3 sm:px-6 md:top-[18vh] lg:top-[20vh]"
-          initial={{ opacity: 1 }}
+          initial={false}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.4, ease: "easeOut" }}
         >
@@ -207,26 +222,32 @@ export default function HeroSection({ heroMediaPhase = "still" }: { heroMediaPha
         </motion.div>
       </div>
 
-      <SkyForeground
-        className="pointer-events-none absolute inset-0 z-30"
-        distortion={true}
-      />
+      {mountBackgroundEffects ? (
+        <SkyForeground
+          className="pointer-events-none absolute inset-0 z-30"
+          distortion={true}
+        />
+      ) : (
+        <div className="pointer-events-none absolute inset-0 z-30" />
+      )}
 
       <div className="pointer-events-none fixed right-20 top-1/2 z-10 -translate-y-1/2 ">
-        <ScrollReveal variant="scale" delay={0.2}>
-          <CircularText
-            className="font-inter-tight scale-120 "
-            text="Scroll Down For More -"
-            spinDuration={5}
-          />
-        </ScrollReveal>
+        {mountBackgroundEffects && (
+          <ScrollReveal variant="scale" delay={0.2}>
+            <CircularText
+              className="font-inter-tight scale-120 "
+              text="Scroll Down For More -"
+              spinDuration={5}
+            />
+          </ScrollReveal>
+        )}
       </div>
 
       <div className="absolute left-0 top-5 z-50 p-10">
         <TextReveal key={`portfolio-${pathname}`} delay={0.3} duration={1}>
-          <h1 className="font-instrument-serif italic text-left text-[clamp(2.5rem,12vw,5rem)] text-white drop-shadow-lg">
+          <h2 className="font-instrument-serif italic text-left text-[clamp(2.5rem,12vw,5rem)] text-white drop-shadow-lg">
             PORTFOLIO
-          </h1>
+          </h2>
           <p className="font-instrument-sans text-left text-sm font-semibold text-white drop-shadow-lg">
             <span className="italic">V3, Redesigned.</span>
             <br className="hidden" />
@@ -243,17 +264,16 @@ export default function HeroSection({ heroMediaPhase = "still" }: { heroMediaPha
             Trying to not get replaced by AI, just moving faster than it.
           </p>
         <TextReveal delay={0.5} duration={1}>
-          <button className="flex items-center font-instrument-serif italic text-left text-10 text-white drop-shadow-lg px-3 py-1 bg-green-800 hover:bg-green-600 rounded-full">
-            <a
-              href="/Kirby_O._Cope-Resume.pdf"
-              download="Kirby_O._Cope-Resume.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-             Download CV here!
-            </a>
+          <a
+            href="/Kirby_O._Cope-Resume.pdf"
+            download="Kirby_O._Cope-Resume.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex w-fit items-center font-instrument-serif italic text-left text-10 text-white drop-shadow-lg px-3 py-1 bg-green-800 hover:bg-green-600 rounded-full"
+          >
+            <span>Download CV here!</span>
             <ArrowDownIcon className="ml-2 h-5 w-5  hover:translate-y-2 transition-transform" />
-          </button>
+          </a>
         </TextReveal>
       </div>
 

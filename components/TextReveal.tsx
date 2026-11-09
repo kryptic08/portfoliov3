@@ -86,9 +86,10 @@ const TextReveal: React.FC<TextRevealProps> = ({
       };
     };
 
-    initAnimation();
+    const timer = setTimeout(initAnimation, 2900);
 
     return () => {
+      clearTimeout(timer);
       if (cleanup) cleanup();
     };
   }, [delay, duration, threshold]); // Re-run effect when these change

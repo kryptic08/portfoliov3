@@ -4,8 +4,6 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import React, { useRef } from "react";
 import { cn } from "@/lib/utils";
 import TechMarquee from "@/components/TechMarquee";
-import BlobTextReveal from "@/components/BlobTextReveal";
-import ScrollReveal from "@/components/ScrollReveal";
 
 import {
   SiNextdotjs,
@@ -31,9 +29,9 @@ import {
   SiBlender,
   SiCloudflarepages,
   SiGooglegemini,
-} from "react-icons/si";
-import { VscVscode } from "react-icons/vsc";
-import { FaJava } from "react-icons/fa";
+  VscVscode,
+  FaJava,
+} from "@/components/ui/tech-icons";
 
 type CharacterProps = {
   char: React.ReactNode;

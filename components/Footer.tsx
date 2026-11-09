@@ -157,7 +157,7 @@ export default function Footer() {
           </div>
 
           {/* Mechanical Back to Top Eject Button */}
-          <Link href="/" className="outline-none group">
+          <Link href="/" aria-label="Back to top" className="outline-none group">
             <motion.div
               whileHover={{ scale: 1.05 }}
               whileTap={{ y: 4, scale: 0.95 }}
@@ -299,6 +299,8 @@ export default function Footer() {
                   <img
                     src="/b1.png"
                     alt="Kirby Cope"
+                    loading="lazy"
+                    decoding="async"
                     className="h-20 w-20 sm:h-24 sm:w-24 rounded-sm object-cover filter contrast-125 saturate-50 pointer-events-none"
                   />
                 </div>
@@ -334,14 +336,14 @@ export default function Footer() {
             <nav className="flex-1">
               <div className="flex items-center gap-2 mb-6 border-b-2 pb-2 border-dashed border-gray-400/30">
                 <div className="w-2 h-2 rounded-full bg-[#00FF66] shadow-[0_0_5px_#00FF66]" />
-                <h4
+                <h3
                   className={cn(
                     "font-mono text-xs uppercase font-bold tracking-widest",
                     isLight ? "text-black" : "text-white",
                   )}
                 >
                   Site Map
-                </h4>
+                </h3>
               </div>
               <ul className="grid grid-cols-2 gap-x-4 gap-y-3">
                 {[
@@ -386,14 +388,14 @@ export default function Footer() {
             <div className="flex flex-col gap-4">
               <div className="flex items-center gap-2 mb-2 border-b-2 pb-2 border-dashed border-gray-400/30">
                 <div className="w-2 h-2 rounded-full bg-[#FF5E00] shadow-[0_0_5px_#FF5E00]" />
-                <h4
+                <h3
                   className={cn(
                     "font-mono text-xs uppercase font-bold tracking-widest",
                     isLight ? "text-black" : "text-white",
                   )}
                 >
                   I/O Socials
-                </h4>
+                </h3>
               </div>
 
               <div className="flex items-center gap-3">
@@ -473,14 +475,14 @@ export default function Footer() {
                   {email}
                 </Link>
                 <div className="relative w-max mt-4">
-                  <h1
+                  <p
                     className={cn(
                       "font-mono text-[9px] uppercase tracking-widest mt-2 opacity-60",
                       isLight ? "text-black" : "text-white",
                     )}
                   >
                     &gt; If you see this, hello hehe 👋
-                  </h1>
+                  </p>
                 </div>
               </div>
             </div>
@@ -548,6 +550,7 @@ function SocialIcon({ href, icon, label, theme }: SocialIconProps) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      aria-label={label}
       className="outline-none"
     >
       <motion.div

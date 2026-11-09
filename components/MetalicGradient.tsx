@@ -165,11 +165,17 @@ interface MetallicPaintProps {
   tintColor?: string;
 }
 
-function processImage(img: HTMLImageElement): ImageData {
-  const MAX_SIZE = 1000;
-  const MIN_SIZE = 500;
-  let width = img.naturalWidth || img.width;
-  let height = img.naturalHeight || img.height;
+const processedImageCache = new Map<string, ImageData>();
+
+function processImage(img: HTMLImageElement, cacheKey?: string): ImageData {
+  if (cacheKey && processedImageCache.has(cacheKey)) {
+    return processedImageCache.get(cacheKey)!;
+  }
+
+  const MAX_SIZE = 192;
+  const MIN_SIZE = 144;
+  let width = img.naturalWidth || img.width || 300;
+  let height = img.naturalHeight || img.height || 300;
 
   if (width > MAX_SIZE || height > MAX_SIZE || width < MIN_SIZE || height < MIN_SIZE) {
     const scale =
@@ -212,6 +218,9 @@ function processImage(img: HTMLImageElement): ImageData {
     shapeMask[i] = alphaValues[i] > 0.1 ? 1 : 0;
   }
 
+  const interiorIndices = new Int32Array(size);
+  let interiorCount = 0;
+
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const idx = y * width + x;
@@ -227,33 +236,32 @@ function processImage(img: HTMLImageElement): ImageData {
         !shapeMask[idx + width]
       ) {
         boundaryMask[idx] = 1;
+      } else {
+        interiorIndices[interiorCount++] = idx;
       }
     }
   }
 
   const u = new Float32Array(size);
-  const ITERATIONS = 200;
+  const ITERATIONS = 30;
   const C = 0.01;
   const omega = 1.85;
+  const oneMinusOmega = 1 - omega;
 
   for (let iter = 0; iter < ITERATIONS; iter++) {
-    for (let y = 1; y < height - 1; y++) {
-      for (let x = 1; x < width - 1; x++) {
-        const idx = y * width + x;
-        if (!shapeMask[idx] || boundaryMask[idx]) continue;
-        const sum =
-          (shapeMask[idx + 1] ? u[idx + 1] : 0) +
-          (shapeMask[idx - 1] ? u[idx - 1] : 0) +
-          (shapeMask[idx + width] ? u[idx + width] : 0) +
-          (shapeMask[idx - width] ? u[idx - width] : 0);
-        const newVal = (C + sum) / 4;
-        u[idx] = omega * newVal + (1 - omega) * u[idx];
-      }
+    for (let k = 0; k < interiorCount; k++) {
+      const idx = interiorIndices[k];
+      const sum = u[idx + 1] + u[idx - 1] + u[idx + width] + u[idx - width];
+      const newVal = (C + sum) * 0.25;
+      u[idx] = omega * newVal + oneMinusOmega * u[idx];
     }
   }
 
   let maxVal = 0;
-  for (let i = 0; i < size; i++) if (u[i] > maxVal) maxVal = u[i];
+  for (let k = 0; k < interiorCount; k++) {
+    const val = u[interiorIndices[k]];
+    if (val > maxVal) maxVal = val;
+  }
   if (maxVal === 0) maxVal = 1;
 
   const outData = ctx.createImageData(width, height);
@@ -265,6 +273,9 @@ function processImage(img: HTMLImageElement): ImageData {
     outData.data[px + 3] = Math.round(alphaValues[i] * 255);
   }
 
+  if (cacheKey) {
+    processedImageCache.set(cacheKey, outData);
+  }
   return outData;
 }
 
@@ -410,7 +421,9 @@ export default function MetallicPaint({
     const gl = glRef.current;
     if (!canvas || !gl) return;
 
-    const side = 1000 * devicePixelRatio;
+    const isMobile = window.innerWidth < 768;
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.25);
+    const side = Math.round((isMobile ? 320 : 480) * dpr);
     canvas.width = side;
     canvas.height = side;
     gl.viewport(0, 0, side, side);
@@ -428,11 +441,17 @@ export default function MetallicPaint({
   useEffect(() => {
     if (!ready || !imageSrc) return;
 
+    if (processedImageCache.has(imageSrc)) {
+      uploadTexture(processedImageCache.get(imageSrc)!);
+      setTextureReady(true);
+      return;
+    }
+
     setTextureReady(false);
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      const imgData = processImage(img);
+      const imgData = processImage(img, imageSrc);
       uploadTexture(imgData);
       setTextureReady(true);
     };
@@ -506,6 +525,10 @@ export default function MetallicPaint({
     canvas.addEventListener('mousemove', handleMouseMove);
 
     const render = (time: number) => {
+      if (time - lastTimeRef.current < 50) {
+        rafRef.current = requestAnimationFrame(render);
+        return;
+      }
       const delta = time - lastTimeRef.current;
       lastTimeRef.current = time;
 

@@ -4,14 +4,15 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import IntroAnimation from "@/components/IntroAnimation";
-import Footer from "@/components/Footer";
 import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
-import AboutSection from "@/components/home/AboutSection";
-import TechStackSection from "@/components/home/TechStackSection";
-import QuoteSection from "@/components/home/QuoteSection";
 import HeroDrop from "@/components/home/Hero+Drop";
 import LineSidebar from "@/components/ui/line-sidebar";
 import { useHomeState } from "@/hooks/useHomeState";
+
+const AboutSection = dynamic(() => import("@/components/home/AboutSection"));
+const TechStackSection = dynamic(() => import("@/components/home/TechStackSection"));
+const QuoteSection = dynamic(() => import("@/components/home/QuoteSection"));
+const Footer = dynamic(() => import("@/components/Footer"));
 
 const ChatBot = dynamic(() => import("@/components/Chatbot/ChatBot"), {
   ssr: false,
@@ -46,9 +47,34 @@ export default function HomePageClient() {
 
   const [activeSectionIndex, setActiveSectionIndex] = useState<number | null>(0);
 
-  // Scroll observer to update active section in LineSidebar
+  const [mountBelowFold, setMountBelowFold] = useState(false);
+
+  // Mount below-the-fold sections after intro reaches 75%, first scroll/interaction, or idle fallback
   useEffect(() => {
     if (typeof window === "undefined") return;
+    if (isIntroAnimationFinished) {
+      setMountBelowFold(true);
+      return;
+    }
+
+    const triggerMount = () => setMountBelowFold(true);
+
+    window.addEventListener("scroll", triggerMount, { passive: true, once: true });
+    window.addEventListener("wheel", triggerMount, { passive: true, once: true });
+    window.addEventListener("touchmove", triggerMount, { passive: true, once: true });
+    window.addEventListener("keydown", triggerMount, { passive: true, once: true });
+
+    return () => {
+      window.removeEventListener("scroll", triggerMount);
+      window.removeEventListener("wheel", triggerMount);
+      window.removeEventListener("touchmove", triggerMount);
+      window.removeEventListener("keydown", triggerMount);
+    };
+  }, [isIntroAnimationFinished]);
+
+  // Scroll observer to update active section in LineSidebar
+  useEffect(() => {
+    if (typeof window === "undefined" || !mountBelowFold) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -70,7 +96,7 @@ export default function HomePageClient() {
     });
 
     return () => observer.disconnect();
-  }, []);
+  }, [mountBelowFold]);
 
   const handleSidebarClick = (index: number) => {
     const targetSection = SECTIONS[index];
@@ -118,17 +144,17 @@ export default function HomePageClient() {
         <div id="hero" className="w-full">
           <HeroDrop />
         </div>
-        <div id="about" className="w-full">
-          <AboutSection />
+        <div id="about" className="w-full min-h-[70vh]">
+          {mountBelowFold && <AboutSection />}
         </div>
-        <div id="tech-stack" className="w-full">
-          <TechStackSection />
+        <div id="tech-stack" className="w-full min-h-[200vh]">
+          {mountBelowFold && <TechStackSection />}
         </div>
-        <div id="quote" className="w-full">
-          <QuoteSection />
+        <div id="quote" className="w-full min-h-[50vh]">
+          {mountBelowFold && <QuoteSection />}
         </div>
-        <div id="footer" className="relative z-50 pt-10 w-full">
-          <Footer />
+        <div id="footer" className="relative z-50 pt-10 w-full min-h-[40vh]">
+          {mountBelowFold && <Footer />}
         </div>
       </div>
 
@@ -139,7 +165,7 @@ export default function HomePageClient() {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.6, delay: 0.2 }}
           >
-            <div className="pointer-events-none fixed top- left-0 right-0 z-[9999] flex items-center justify-center">
+            <div className="pointer-events-none fixed top-0 left-0 right-0 z-[9999] flex items-center justify-center">
               <div className="pointer-events-auto">
                 <NavbarMenuGlass onMenuToggle={handleMenuToggle} />
               </div>

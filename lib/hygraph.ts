@@ -223,7 +223,13 @@ function getNamedTypeName(type: HygraphFieldType | null | undefined): string {
   return type.name ?? getNamedTypeName(type.ofType);
 }
 
+const modelFieldsCache = new Map<string, Map<string, HygraphModelField & { name: string }>>();
+
 async function fetchHygraphModelFields(modelName: string) {
+  if (modelFieldsCache.has(modelName)) {
+    return modelFieldsCache.get(modelName)!;
+  }
+
   const { contentApiUrl } = getHygraphRuntimeConfig();
 
   const response = await fetch(contentApiUrl, {
@@ -266,7 +272,7 @@ async function fetchHygraphModelFields(modelName: string) {
 
   const fields = result?.data?.__type?.fields;
 
-  return new Map(
+  const fieldMap = new Map(
     Array.isArray(fields)
       ? fields
           .filter(
@@ -276,6 +282,12 @@ async function fetchHygraphModelFields(modelName: string) {
           .map((field: HygraphModelField & { name: string }) => [field.name, field])
       : [],
   );
+
+  if (fieldMap.size > 0) {
+    modelFieldsCache.set(modelName, fieldMap);
+  }
+
+  return fieldMap;
 }
 
 function buildHeaders() {

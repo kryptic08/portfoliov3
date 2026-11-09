@@ -15,8 +15,8 @@ import {
   SiAdobeindesign,
   SiAdobepremierepro,
   SiBlender,
-} from "react-icons/si";
-import { FaJava } from "react-icons/fa";
+} from "@/components/ui/tech-icons";
+import { FaJava } from "@/components/ui/tech-icons";
 import { useTheme } from "@/context/ThemeProvider";
 
 // Define the Tech item interface

@@ -1,495 +1,350 @@
-import { GoogleGenAI } from "@google/genai";
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { getChatPrompt } from './prompt';
 
-// Initialize the Google AI with your API key
-// Enhanced environment variable handling for Cloudflare
-const getApiKey = () => {
-  // For Cloudflare Pages, sometimes env vars need to be accessed differently
-  return process.env.GEMINI_API_KEY || 
-         (typeof process.env.NEXT_PUBLIC_GEMINI_API_KEY !== 'undefined' ? process.env.NEXT_PUBLIC_GEMINI_API_KEY : '');
-};
-
-// GoogleGenAI expects an options object; provide the API key explicitly
-const genAI = new GoogleGenAI({ apiKey: getApiKey() });
-
-// Enable edge runtime for Cloudflare Pages compatibility
+// Enable edge runtime for Cloudflare Pages / Vercel Edge compatibility
 export const runtime = 'edge';
 
-// Try multiple regions in order of proximity to Philippines
-// This helps route around regional network restrictions
-export const preferredRegion = ['sin1', 'hkg1', 'syd1', 'iad1']; 
+// Try multiple edge regions in order of proximity to Philippines
+export const preferredRegion = ['sin1', 'hkg1', 'syd1', 'iad1'];
 
-// Add this variable to track failed regions for dynamic failover
-let failedRegions = new Set();
+// Active Google Gemini models in priority order for automatic failover cycling
+export const ACTIVE_GEMINI_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-flash-latest',
+  'gemini-flash-lite-latest',
+  'gemini-3.5-flash',
+  'gemini-3.8-flash',
+  'gemini-2.5-pro',
+  'gemini-pro-latest',
+];
+
+// Enhanced API key retrieval supporting multiple deployment platforms
+const getApiKey = () => {
+  return (
+    process.env.GEMINI_API_KEY ||
+    (typeof process.env.NEXT_PUBLIC_GEMINI_API_KEY !== 'undefined'
+      ? process.env.NEXT_PUBLIC_GEMINI_API_KEY
+      : '')
+  );
+};
 
 // Better Cloudflare environment detection
 const isCloudflareEnv = () => {
-  return typeof process.env.CF_PAGES !== 'undefined' || 
-         typeof process.env.CLOUDFLARE_PAGES !== 'undefined' ||
-         typeof process.env.CF_WORKER !== 'undefined';
+  return (
+    typeof process.env.CF_PAGES !== 'undefined' ||
+    typeof process.env.CLOUDFLARE_PAGES !== 'undefined' ||
+    typeof process.env.CF_WORKER !== 'undefined'
+  );
 };
 
-// Implements exponential backoff retry logic for API calls
-async function retryWithBackoff(fn: () => Promise<any>, maxRetries = 2) {
-  let retries = 0;
-  while (retries <= maxRetries) {
-    try {
-      return await fn();
-    } catch (error: any) {
-      if (retries === maxRetries) throw error;
-      
-      // Exponential backoff with jitter
-      const delay = Math.min(1000 * Math.pow(2, retries) + Math.random() * 500, 3000);
-      console.log(`Retry ${retries + 1} after ${delay}ms due to:`, error?.message || 'Unknown error');
-      await new Promise(resolve => setTimeout(resolve, delay));
-      retries++;
-    }
-  }
+interface GeminiResult {
+  text: string;
+  modelUsed: string;
 }
 
-// Modified to add fallback to Cloudflare's AI when Google Gemini fails
-async function generateWithFallback(chatMessages: any[], options: any = {}) {
-  // First try Google Gemini with retries
-  try {
-    return await retryWithBackoff(async () => {
-      // Some SDK typings may not expose getGenerativeModel; cast to any to avoid TS error
-      const model = (genAI as any).getGenerativeModel({ 
-        model: 'gemini-flash-lite-latest',
-      });
-      
-      return await model.generateContent({
-        contents: chatMessages,
+/**
+ * Cycles through active Gemini models when one returns high demand (503),
+ * rate limits (429), not found (404), or empty response.
+ */
+async function generateWithActiveGeminiCycle(
+  contents: Array<{ role: string; parts: Array<{ text: string }> }>,
+  systemPrompt: string,
+  apiKey: string,
+  requestId: string
+): Promise<GeminiResult> {
+  let lastError: Error | null = null;
+
+  for (const model of ACTIVE_GEMINI_MODELS) {
+    try {
+      console.log(`[${requestId}] [Gemini Cycle] Trying model: ${model}`);
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+      const payload = {
+        contents,
+        systemInstruction: {
+          parts: [{ text: systemPrompt }],
+        },
         generationConfig: {
-          maxOutputTokens: 250,
+          maxOutputTokens: 400,
           temperature: 0.7,
         },
-      });
-    });
-  } catch (geminiError: any) {
-    console.error('Gemini API failed, trying Cloudflare Workers AI fallback:', geminiError);
-    
-    // Record the region as failed for future reference
-    if (typeof process.env.CF_PAGES_BRANCH !== 'undefined') {
-      const region = process.env.CF_PAGES_BRANCH.split('-')[0] || 'unknown';
-      failedRegions.add(region);
-    }
-    
-    // Fallback to Cloudflare Workers AI
-    try {
-      // Convert the format for Cloudflare Workers AI
-      const lastUserMessage = chatMessages.findLast((msg: any) => msg.role === 'user')?.parts[0]?.text || '';
-      const systemMessage = chatMessages[0]?.parts[0]?.text || '';
-      
-      // Connect to Cloudflare Workers AI model
-      const response = await fetch('https://api.cloudflare.com/client/v4/accounts/YOUR_ACCOUNT_ID/ai/run/@cf/google/gemma-7b-it', {
+      };
+
+      const controller = new AbortController();
+      const timeoutMs = isCloudflareEnv() ? 12000 : 9000;
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+      const response = await fetch(url, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          messages: [
-            { role: 'system', content: systemMessage },
-            { role: 'user', content: lastUserMessage }
-          ]
-        }),
+        body: JSON.stringify(payload),
+        signal: controller.signal,
       });
-      
+
+      clearTimeout(timeoutId);
+
       if (!response.ok) {
-        throw new Error(`Cloudflare AI API failed with status: ${response.status}`);
+        const errorData = await response.json().catch(() => ({}));
+        const errorMsg =
+          errorData?.error?.message || `HTTP ${response.status} ${response.statusText}`;
+        console.warn(
+          `[${requestId}] [Gemini Cycle] Model '${model}' failed with status ${response.status}: ${errorMsg}. Cycling to next active model...`
+        );
+        lastError = new Error(`Model ${model} failed (${response.status}): ${errorMsg}`);
+        continue;
       }
-      
-      const cfResult = await response.json();
-      
-      // Format the response to match Gemini's structure
+
+      const data = await response.json();
+      const replyText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+      if (!replyText || typeof replyText !== 'string' || replyText.trim() === '') {
+        console.warn(
+          `[${requestId}] [Gemini Cycle] Model '${model}' returned empty candidate. Cycling to next active model...`
+        );
+        lastError = new Error(`Model ${model} returned empty content`);
+        continue;
+      }
+
+      console.log(`[${requestId}] [Gemini Cycle] Success with model: ${model}`);
       return {
-        response: {
-          text: () => cfResult.result.response
-        }
+        text: replyText.trim(),
+        modelUsed: model,
       };
-    } catch (cloudflareError: any) {
-      console.error('Cloudflare Workers AI fallback also failed:', cloudflareError);
-      throw new Error('Both primary and fallback AI services failed to respond');
+    } catch (err: any) {
+      console.warn(
+        `[${requestId}] [Gemini Cycle] Error on model '${model}': ${err.message}. Cycling to next active model...`
+      );
+      lastError = err;
     }
   }
+
+  // Optional: Cloudflare Workers AI fallback if credentials exist
+  const cfToken = process.env.CLOUDFLARE_API_TOKEN;
+  const cfAccountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  if (cfToken && cfAccountId && cfAccountId !== 'YOUR_ACCOUNT_ID') {
+    try {
+      console.log(`[${requestId}] Trying Cloudflare Workers AI fallback...`);
+      const lastUserText =
+        contents.findLast((msg) => msg.role === 'user')?.parts[0]?.text || '';
+      const cfRes = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${cfAccountId}/ai/run/@cf/google/gemma-7b-it`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${cfToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: lastUserText },
+            ],
+          }),
+        }
+      );
+
+      if (cfRes.ok) {
+        const cfResult = await cfRes.json();
+        const cfResponse = cfResult?.result?.response;
+        if (cfResponse) {
+          return {
+            text: cfResponse,
+            modelUsed: 'cloudflare-gemma-7b-it',
+          };
+        }
+      }
+    } catch (cfErr: any) {
+      console.error(`[${requestId}] Cloudflare AI fallback failed:`, cfErr.message);
+    }
+  }
+
+  throw new Error(
+    `All active Gemini models failed to generate content. Last error: ${lastError?.message}`
+  );
 }
 
 /**
  * Adds CORS and cache control headers to the response
  */
 function addResponseHeaders(response: Response): Response {
-  // Add CORS headers to support all browsing contexts including Incognito
   response.headers.set('Access-Control-Allow-Origin', '*');
   response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
-  response.headers.set('Access-Control-Max-Age', '86400'); // 24 hours
-  
-  // Enhanced cache control for all browsing contexts including Incognito
-  response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, private');
+  response.headers.set(
+    'Access-Control-Allow-Headers',
+    'Content-Type, Authorization, X-Requested-With'
+  );
+  response.headers.set('Access-Control-Max-Age', '86400');
+  response.headers.set(
+    'Cache-Control',
+    'no-store, no-cache, must-revalidate, proxy-revalidate, private'
+  );
   response.headers.set('Pragma', 'no-cache');
   response.headers.set('Expires', '0');
-  response.headers.set('Surrogate-Control', 'no-store');
-  
-  // Add a unique timestamp to prevent browser caching
   response.headers.set('X-Response-Time', Date.now().toString());
-  
+
   return response;
 }
 
-// Enhanced OPTIONS handling for CORS preflight requests
-export async function OPTIONS(req: NextRequest) {
-  const requestHeaders = req.headers.get('Access-Control-Request-Headers');
-  const response = new Response(null, { 
-    status: 204,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': requestHeaders || 'Content-Type, Authorization, X-Requested-With',
-      'Access-Control-Max-Age': '86400', // 24 hours
-      'Vary': 'Origin'
-    }
-  });
-  
-  return response;
+// OPTIONS handling for CORS preflights
+export async function OPTIONS() {
+  return addResponseHeaders(new Response(null, { status: 204 }));
 }
 
-// Cloudflare Pages Functions handler for OPTIONS
-export function onRequestOptions(context) {
-  const requestHeaders = context.request.headers.get('Access-Control-Request-Headers');
-  const response = new Response(null, { 
-    status: 204,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': requestHeaders || 'Content-Type, Authorization, X-Requested-With',
-      'Access-Control-Max-Age': '86400', // 24 hours
-      'Vary': 'Origin'
-    }
-  });
-  
-  return response;
-}
-
-// Handle POST requests for Next.js environments
+// Next.js POST handler
 export async function POST(req: NextRequest) {
   return handleRequest(req);
 }
 
-// Handle POST requests for Cloudflare Pages
-export async function onRequestPost(context) {
-  return handleRequest(context.request);
-}
+// Main request handler
+async function handleRequest(req: NextRequest | Request) {
+  const requestId = Math.random().toString(36).substring(2, 9);
 
-// Function to send consistent error responses
-function sendErrorResponse(message: string, status = 500) {
-  console.error('API Error:', message);
-  return new Response(
-    JSON.stringify({
-      role: "assistant",
-      error: typeof message === 'string' ? message : 'An unknown error occurred',
-      content: "Sorry, I couldn't process your request. Please try again later.",
-      timestamp: new Date().toISOString()
-    }),
-    { 
-      status: status,
-      headers: {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
-        'Cache-Control': 'no-store, no-cache'
-      }
-    }
-  );
-}
-
-// Unified request handler for both environments
-async function handleRequest(req: NextRequest) {
   try {
-    // Log environment info for debugging in Cloudflare
-    if (isCloudflareEnv()) {
-      console.log('Running in Cloudflare environment');
-    }
-    
-    // API key validation (critical for Cloudflare)
     const apiKey = getApiKey();
     if (!apiKey) {
-      console.error('API key is missing');
-      return sendErrorResponse('API key is missing', 500);
-    } else {
-      console.log('API key available with length:', apiKey.length);
-    }
-    
-    // Create a request ID for tracing across log entries
-    const requestId = Math.random().toString(36).substring(2, 15);
-    
-    // Extract client information for debugging
-    const userAgent = req.headers.get('user-agent') || 'unknown';
-    const clientIP = req.headers.get('x-forwarded-for') || 
-                     req.headers.get('cf-connecting-ip') || 
-                     'unknown';
-    
-    console.log(`[${requestId}] Request from: ${userAgent.substring(0, 50)}... | IP: ${clientIP.toString().split(',')[0]}`);
-    
-    // Parse request body with enhanced error handling
-    let requestData: any;
-    try {
-      const contentType = req.headers.get('content-type') || '';
-      if (contentType.includes('application/json')) {
-        requestData = await req.json();
-      } else {
-        // Handle form data or other content types
-        const text = await req.text();
-        try {
-          requestData = JSON.parse(text);
-        } catch (e) {
-          throw new Error('Unsupported content type');
-        }
-      }
-    } catch (parseError: any) {
-      console.error(`[${requestId}] Error parsing request:`, parseError);
-      const errorResponse = new Response(
-        JSON.stringify({ 
-          role: "assistant", 
-          error: "Invalid request format",
-          content: "Sorry, I couldn't understand your request. Please try again.",
-          timestamp: new Date().toISOString()
-        }),
-        { 
-          status: 400,
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        }
+      console.error(`[${requestId}] GEMINI_API_KEY is not configured`);
+      return addResponseHeaders(
+        new Response(
+          JSON.stringify({
+            role: 'assistant',
+            error: 'Missing GEMINI_API_KEY',
+            content: "Sorry, I couldn't connect to my AI brain right now. Please try again soon!",
+            timestamp: new Date().toISOString(),
+          }),
+          { status: 500, headers: { 'Content-Type': 'application/json' } }
+        )
       );
-      return addResponseHeaders(errorResponse);
     }
-    
+
+    let requestData: any = {};
+    try {
+      requestData = await req.json();
+    } catch {
+      return addResponseHeaders(
+        new Response(
+          JSON.stringify({
+            role: 'assistant',
+            error: 'Invalid JSON request format',
+            content: "Sorry, I couldn't read that message properly. Please try again!",
+            timestamp: new Date().toISOString(),
+          }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } }
+        )
+      );
+    }
+
     const { messages, needsResearch, theme, themeChanged } = requestData;
 
-    // Enhanced validation for messages
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
-      console.error(`[${requestId}] Invalid messages format`);
-      const errorResponse = new Response(
-        JSON.stringify({ 
-          role: "assistant", 
-          error: "Invalid request format",
-          content: "Sorry, something went wrong. Please refresh and try again.",
-          timestamp: new Date().toISOString()
-        }),
-        { 
-          status: 400,
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        }
-      );
-      return addResponseHeaders(errorResponse);
-    }
-    
-    // Validate and normalize theme
-    const validatedTheme = theme === 'light' ? 'light' : 'dark';
-    
-    console.log(`[${requestId}] Chat request: ${messages.length} messages, theme: ${validatedTheme}`);
-    
-    // Handle research simulation if needed
+    // Handle research simulation message
     if (needsResearch) {
-      const researchResponse = new Response(
-        JSON.stringify({ 
-          role: "assistant", 
-          content: "Let me look it up on google real quick...",
-          isResearching: true,
-          timestamp: new Date().toISOString()
-        }),
-        {
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        }
+      return addResponseHeaders(
+        new Response(
+          JSON.stringify({
+            role: 'assistant',
+            content: 'Let me look it up on google real quick...',
+            isResearching: true,
+            timestamp: new Date().toISOString(),
+          }),
+          { headers: { 'Content-Type': 'application/json' } }
+        )
       );
-      return addResponseHeaders(researchResponse);
     }
 
-    // Get the full prompt with current theme
-    const promptTemplate = getChatPrompt(validatedTheme);
-
-    // Use only essential messages to reduce payload size
-    const recentMessages = messages.slice(-3); // Increased from 2 to 3 for better context
-    
-    // Prepare conversation with system prompt
-    let chatMessages = [
-      {
-        role: 'user',
-        parts: [{ text: promptTemplate }]
-      },
-      {
-        role: 'model',
-        parts: [{ text: "I understand! I'll act as Kirby Cope and follow these guidelines when responding." }]
-      }
-    ];
-    
-    // Add theme change notification if needed
-    if (themeChanged) {
-      chatMessages.push({
-        role: 'user',
-        parts: [{ text: `I just switched to ${validatedTheme} mode. Please adjust accordingly.` }]
-      });
+    if (!messages || !Array.isArray(messages) || messages.length === 0) {
+      return addResponseHeaders(
+        new Response(
+          JSON.stringify({
+            role: 'assistant',
+            error: 'No messages provided',
+            content: 'Yo! Send me a message and let’s talk!',
+            timestamp: new Date().toISOString(),
+          }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } }
+        )
+      );
     }
-    
-    // Convert the messages to the format expected by Gemini
-    recentMessages.forEach((msg) => {
-      if (msg && typeof msg.content === 'string') {
-        chatMessages.push({
-          role: msg.role === 'user' ? 'user' : 'model',
-          parts: [{ text: msg.content }]
+
+    const validatedTheme = theme === 'light' ? 'light' : 'dark';
+    const systemPrompt = getChatPrompt(validatedTheme);
+
+    // Keep up to 6 recent messages for good context while staying fast
+    const recentMessages = messages.slice(-6);
+
+    const formattedContents: Array<{ role: string; parts: Array<{ text: string }> }> = [];
+
+    recentMessages.forEach((msg: any) => {
+      if (msg && typeof msg.content === 'string' && msg.content.trim()) {
+        formattedContents.push({
+          role: msg.role === 'assistant' || msg.role === 'model' ? 'model' : 'user',
+          parts: [{ text: msg.content.trim() }],
         });
       }
     });
 
-    // Improved timeout handling with AbortController
-    const controller = new AbortController();
-    const signal = controller.signal;
-    // Increase timeout for Cloudflare edge environment
-    const timeoutId = setTimeout(() => controller.abort(), isCloudflareEnv() ? 18000 : 12000); // 18s in Cloudflare
-
-    try {
-      console.log(`[${requestId}] Calling AI service with ${chatMessages.length} messages`);
-      
-      // Use our enhanced generator with fallback instead of direct model call
-      const result = await generateWithFallback(chatMessages, {});
-      
-      clearTimeout(timeoutId);
-      
-      if (!result || !result.response) {
-        console.error(`[${requestId}] Empty response from AI service`);
-        throw new Error('Empty response from AI service');
-      }
-      
-      const text = result.response.text();
-      console.log(`[${requestId}] Response generated successfully with length: ${text.length}`);
-
-      // Return successful response with all headers
-      const successResponse = new Response(
-        JSON.stringify({ 
-          role: "assistant", 
-          content: text,
-          timestamp: new Date().toISOString()
-        }),
-        {
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        }
-      );
-      
-      return addResponseHeaders(successResponse);
-    } catch (genError: any) {
-      clearTimeout(timeoutId);
-      console.error(`[${requestId}] AI service error:`, genError);
-      
-      // Enhanced error routing based on error type
-      const errorMsg = genError?.message || '';
-      
-      if (errorMsg.includes('Both primary and fallback AI services failed')) {
-        // Special case when all AI providers failed
-        return new Response(
-          JSON.stringify({
-            role: "assistant",
-            content: "I am unable to respond, I am currently having issue in my end, Its not you, its me!😔",
-            timestamp: new Date().toISOString(),
-            error: "all_services_failed"
-          }),
-          {
-            status: 503,
-            headers: {
-              'Content-Type': 'application/json',
-              'Access-Control-Allow-Origin': '*',
-              'Cache-Control': 'no-store',
-              'Retry-After': '30'
-            }
-          }
-        );
-      }
-      
-      throw genError; // Pass to outer catch block for standard error handling
+    if (themeChanged) {
+      formattedContents.push({
+        role: 'user',
+        parts: [{ text: `[System Note: User switched to ${validatedTheme} theme mode]` }],
+      });
     }
-  } catch (error: any) {
-    console.error('Error in chat API:', error);
-    
-    // Enhanced error handling for different environments
-    let errorMessage = error?.message || 'An error occurred during the request.';
-    let statusCode = 500;
-    let userFriendlyMessage = "My fault gang, I couldn't process your request. Please try again later.";
-    
-    // Classify errors with more precise detection
-    if (error?.name === 'AbortError' || errorMessage.includes('timeout') || errorMessage.includes('abort')) {
-      errorMessage = 'The request timed out.';
-      statusCode = 408;
-      userFriendlyMessage = "The response took too long. Please try a shorter message or try again later.";
-    } else if (errorMessage.includes('fetch') || errorMessage.includes('network') || errorMessage.includes('connection')) {
-      statusCode = 503;
-      userFriendlyMessage = "There seems to be a connection issue. It's not you, it's me! Please try again later.";
-    } else if (errorMessage.includes('rate') || errorMessage.includes('quota') || errorMessage.includes('limit')) {
-      statusCode = 429;
-      userFriendlyMessage = "I've been chatting too much lately. Please try again in a minute.";
-    } else if (errorMessage.includes('permission') || errorMessage.includes('blocked') || errorMessage.includes('access')) {
-      statusCode = 403;
-      userFriendlyMessage = "Your browser might be blocking the request. Try disabling privacy extensions or try a different browser.";
+
+    // Ensure contents start with a 'user' turn for Gemini API compliance
+    const firstUserIdx = formattedContents.findIndex((m) => m.role === 'user');
+    const validContents =
+      firstUserIdx !== -1 ? formattedContents.slice(firstUserIdx) : formattedContents;
+
+    if (validContents.length === 0) {
+      validContents.push({
+        role: 'user',
+        parts: [{ text: 'Hello!' }],
+      });
     }
-    
-    // Create error response with enhanced headers
-    const errorResponse = new Response(
-      JSON.stringify({ 
-        role: "assistant",
-        error: errorMessage,
-        content: userFriendlyMessage,
-        timestamp: new Date().toISOString(),
-        id: Math.random().toString(36).substring(7) // Add random ID to prevent caching
-      }),
-      { 
-        status: statusCode,
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      }
+
+    // Generate response using active Gemini model failover cycling
+    const result = await generateWithActiveGeminiCycle(
+      validContents,
+      systemPrompt,
+      apiKey,
+      requestId
     );
-    
-    return addResponseHeaders(errorResponse);
+
+    return addResponseHeaders(
+      new Response(
+        JSON.stringify({
+          role: 'assistant',
+          content: result.text,
+          modelUsed: result.modelUsed,
+          timestamp: new Date().toISOString(),
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+  } catch (error: any) {
+    console.error(`[${requestId}] Chat API error:`, error.message);
+
+    return addResponseHeaders(
+      new Response(
+        JSON.stringify({
+          role: 'assistant',
+          content:
+            "My fault gang, nagka-issue saglit sa AI engine. Subukan mo ulit maya-maya o magtanong ulit!",
+          error: error?.message || 'Chat generation failed',
+          timestamp: new Date().toISOString(),
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
   }
 }
 
-// Handle GET requests that might be used for health checks (Next.js)
+// Health check endpoints
 export async function GET() {
-  return new Response(JSON.stringify({ status: 'ok' }), {
-    headers: {
-      'Content-Type': 'application/json'
-    }
-  });
-}
-
-// Handle GET requests that might be used for health checks (Cloudflare)
-export function onRequestGet() {
-  return new Response(JSON.stringify({ status: 'ok' }), {
-    headers: {
-      'Content-Type': 'application/json'
-    }
-  });
-}
-
-// Handle any other method with a method not allowed response (Cloudflare)
-export function onRequest(context: any) {
-  const method = context.request.method;
-  if (method === 'OPTIONS') {
-    return onRequestOptions(context);
-  } else if (method === 'POST') {
-    return onRequestPost(context);
-  } else if (method === 'GET') {
-    return onRequestGet();
-  }
-  
-  return new Response('Method Not Allowed', {
-    status: 405,
-    headers: {
-      'Allow': 'GET, POST, OPTIONS',
-    }
-  });
+  return addResponseHeaders(
+    new Response(JSON.stringify({ status: 'ok', activeModels: ACTIVE_GEMINI_MODELS }), {
+      headers: { 'Content-Type': 'application/json' },
+    })
+  );
 }

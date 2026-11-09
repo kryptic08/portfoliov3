@@ -22,13 +22,34 @@ export default function WhaleVideo({ delay = 2000 }: WhaleVideoProps) {
     return () => mobileQuery.removeEventListener("change", sync);
   }, []);
 
+  useEffect(() => {
+    const node = videoRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        if (entry.isIntersecting) {
+          node.play().catch(() => {});
+        } else {
+          node.pause();
+        }
+      },
+      { rootMargin: "200px 0px", threshold: 0 },
+    );
+
+    io.observe(node);
+    return () => io.disconnect();
+  }, []);
+
   const handleEnded = () => {
     if (isMobile) return;
 
     setTimeout(() => {
       if (videoRef.current) {
         videoRef.current.currentTime = 0;
-        videoRef.current.play();
+        videoRef.current.play().catch(() => {});
       }
     }, delay);
   };
@@ -37,11 +58,10 @@ export default function WhaleVideo({ delay = 2000 }: WhaleVideoProps) {
     <video
       ref={videoRef}
       className="absolute inset-0 w-full h-full object-cover -z-10 pointer-events-none opacity-80"
-      autoPlay
       loop={isMobile}
       muted
       playsInline
-      preload={isMobile ? "none" : "metadata"}
+      preload="none"
       onEnded={handleEnded}
     >
       <source src="/Whale.webm" type="video/webm" />

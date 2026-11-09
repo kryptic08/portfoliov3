@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { useTheme } from "@/context/ThemeProvider";
 import { useLottie } from "@/context/LottieProvider";
 import { useNavigation } from "@/context/NavigationProvider";
+import { shouldPlayHomeIntro } from "@/lib/intro";
 
 export function useHomeState() {
   const [isClient, setIsClient] = useState(false);
-  const [isIntroAnimationFinished, setIsIntroAnimationFinished] = useState(false);
+  const [isIntroAnimationFinished, setIsIntroAnimationFinished] = useState(() => {
+    return !shouldPlayHomeIntro();
+  });
   const [isRadialMenuOpen, setIsRadialMenuOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
 

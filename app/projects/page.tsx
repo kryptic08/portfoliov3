@@ -17,6 +17,7 @@ import { RadialMenu } from "@/components/ui/radial-menu";
 import { useSound } from "@/hooks/useSound";
 import { useNavigation } from "@/context/NavigationProvider";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { markHomeIntroConsumed } from "@/lib/intro";
 
 export default function ProjectsPage() {
   const { theme } = useTheme();
@@ -30,7 +31,12 @@ export default function ProjectsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isRadialMenuOpen, setIsRadialMenuOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
-  const [navbarVisible, setNavbarVisible] = useState(false);
+  const [navbarVisible, setNavbarVisible] = useState(true);
+
+  // Mark intro as consumed so navigating home from here treats it like a normal page transition
+  useEffect(() => {
+    markHomeIntroConsumed();
+  }, []);
 
   // Function to handle transition completion
   const handleTransitionComplete = () => {

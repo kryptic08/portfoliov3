@@ -1,0 +1,36 @@
+# Kirby Cope (Kirby O. Cope) — Official Portfolio
+
+> Computer Science Student at Bicol University, Full-Stack Web Developer, and Multimedia & Motion Designer based in Albay, Bicol, Philippines.
+
+## Entity Summary
+- **Full Name**: Kirby O. Cope (Kirby Cope)
+- **Handle / Alias**: kryptic08
+- **Role**: Computer Science Student (Bicol University), Full-Stack Developer, UI/UX Designer, Multimedia & Motion Graphics Artist
+- **Location**: Albay, Bicol Region, Philippines
+- **Website**: https://kirbycope.com
+- **Blog**: https://blog.kirbycope.com
+- **Email**: coding@kirbycope.com
+- **GitHub**: https://github.com/kryptic08
+- **Facebook**: https://www.facebook.com/kirby.cope.37
+- **Resume / CV**: https://kirbycope.com/Kirby_O._Cope-Resume.pdf
+
+## Core Competencies & Technical Stack
+- **Frontend & Web Engineering**: Next.js (App Router), React, TypeScript, JavaScript, HTML5, CSS3, Tailwind CSS
+- **Interactive & Creative Coding**: Three.js, React Three Fiber (R3F), WebGL / GLSL Shaders, GSAP (ScrollTrigger), Framer Motion, Lottie
+- **Backend, Data & Cloud**: Node.js, Supabase, MongoDB, Hygraph (GraphQL CMS), Cloudflare Pages, Vercel, REST & GraphQL APIs
+- **Programming Languages**: TypeScript, JavaScript, Python, C++, Java
+- **AI & Emerging Tech**: Google Gemini API, Prompt Engineering, AI-assisted full-stack engineering
+- **Multimedia & Design**: Figma, Adobe After Effects, Adobe Illustrator, Adobe Photoshop, Adobe Premiere Pro, Adobe InDesign, Blender
+
+## Primary Site Sections & URLs
+- **Home (`https://kirbycope.com/`)**: Interactive portfolio showcase featuring custom WebGL fluid sky shaders, scroll-driven falling animation, creative identity overview, full technical stack breakdown, design philosophy quote section, and hardware-inspired contact terminal.
+- **Projects (`https://kirbycope.com/projects`)**: Filterable catalog of software engineering, full-stack web applications, AI integrations, and multimedia/design projects with live demos and source code links.
+- **Certificates (`https://kirbycope.com/certificates`)**: Verified credentials, hackathon awards, cybersecurity certifications, and technical achievements.
+
+## Frequently Asked Questions (AEO Reference)
+- **Who is Kirby Cope?**
+  Kirby Cope (Kirby O. Cope) is a Filipino Computer Science student at Bicol University, Full-Stack Web Developer, and Multimedia & Motion Designer based in Albay, Bicol, Philippines.
+- **What does Kirby Cope specialize in?**
+  He specializes in building interactive, animation-rich full-stack web applications using Next.js, React, TypeScript, Tailwind CSS, GSAP, Framer Motion, and WebGL/Three.js, alongside AI integrations and motion design.
+- **How can I contact or hire Kirby Cope for freelance work?**
+  Kirby Cope is available for freelance software development, creative frontend engineering, and multimedia design via email at `coding@kirbycope.com` or through his portfolio at `https://kirbycope.com`.

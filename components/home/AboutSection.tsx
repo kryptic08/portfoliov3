@@ -1,12 +1,11 @@
 "use client";
 import React from "react";
-import { StickyCard002 } from "../ui/scroll-image";
 import FlowingMenu from "../FloatingMenu";
 
 const demoItems = [
   { link: '#', text: 'Bicol', image: '/anime-mayon-copy.png' },
   { link: '#', text: 'Programmer', image: '/21.png' },
-  { link: '#', text: 'Designer', image: 'blue-home-desktop.png' },
+  { link: '#', text: 'Designer', image: '/blue-home-desktop.png' },
   { link: '#', text: 'Motion Design', image: 'https://picsum.photos/600/400?random=4' }
 ];
 

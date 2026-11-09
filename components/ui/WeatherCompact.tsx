@@ -72,9 +72,10 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
         if (mounted) setLoading(false);
       }
     };
-    fetchWeather();
+    const timer = setTimeout(fetchWeather, 2500);
     return () => {
       mounted = false;
+      clearTimeout(timer);
     };
   }, [city]);
 

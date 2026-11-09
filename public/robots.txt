@@ -1,6 +1,41 @@
-# Allow all web crawlers to access all content
+# Allow all web and AI search crawlers to index public pages
 User-agent: *
 Allow: /
-Allow: /projects/
+Allow: /projects
+Allow: /certificates
+Allow: /llms.txt
+Disallow: /admin/
+Disallow: /api/auth/
+
+User-agent: GPTBot
+Allow: /
+Allow: /projects
+Allow: /certificates
+Allow: /llms.txt
+
+User-agent: OAI-SearchBot
+Allow: /
+Allow: /projects
+Allow: /certificates
+Allow: /llms.txt
+
+User-agent: ClaudeBot
+Allow: /
+Allow: /projects
+Allow: /certificates
+Allow: /llms.txt
+
+User-agent: PerplexityBot
+Allow: /
+Allow: /projects
+Allow: /certificates
+Allow: /llms.txt
+
+User-agent: Google-Extended
+Allow: /
+Allow: /projects
+Allow: /certificates
+Allow: /llms.txt
+
 # Sitemap location
 Sitemap: https://kirbycope.com/sitemap.xml

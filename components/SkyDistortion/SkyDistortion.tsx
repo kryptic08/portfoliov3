@@ -193,24 +193,24 @@ function useFluid(
 
     const fmtRGBA = isWebGL2
       ? getSupportedFormat(
-          (gl as WebGL2RenderingContext).RGBA16F,
-          gl.RGBA,
-          halfFloatTexType
-        ) || { internalFormat: gl.RGBA, format: gl.RGBA }
+        (gl as WebGL2RenderingContext).RGBA16F,
+        gl.RGBA,
+        halfFloatTexType
+      ) || { internalFormat: gl.RGBA, format: gl.RGBA }
       : { internalFormat: gl.RGBA, format: gl.RGBA };
     const fmtRG = isWebGL2
       ? getSupportedFormat(
-          (gl as WebGL2RenderingContext).RG16F,
-          (gl as WebGL2RenderingContext).RG,
-          halfFloatTexType
-        ) || { internalFormat: gl.RGBA, format: gl.RGBA }
+        (gl as WebGL2RenderingContext).RG16F,
+        (gl as WebGL2RenderingContext).RG,
+        halfFloatTexType
+      ) || { internalFormat: gl.RGBA, format: gl.RGBA }
       : { internalFormat: gl.RGBA, format: gl.RGBA };
     const fmtR = isWebGL2
       ? getSupportedFormat(
-          (gl as WebGL2RenderingContext).R16F,
-          (gl as WebGL2RenderingContext).RED,
-          halfFloatTexType
-        ) || { internalFormat: gl.RGBA, format: gl.RGBA }
+        (gl as WebGL2RenderingContext).R16F,
+        (gl as WebGL2RenderingContext).RED,
+        halfFloatTexType
+      ) || { internalFormat: gl.RGBA, format: gl.RGBA }
       : { internalFormat: gl.RGBA, format: gl.RGBA };
 
     function addKeywords(src: string, kws: string[] | null) {
@@ -874,18 +874,43 @@ function useFluid(
 
     let last = performance.now();
     let active = true;
+    let isVisible = true;
+    let rafId: number | null = null;
+    let lastInteractionTime = 0;
+    const IDLE_SLEEP_MS = 4500; // Wait until dye & velocity have completely dissipated
+
+    function startLoop() {
+      if (!active || !isVisible || rafId !== null) return;
+      last = performance.now();
+      rafId = requestAnimationFrame(frame);
+    }
+
+    function stopLoop() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
 
     function frame(now: number) {
+      rafId = null;
+      if (!active || !isVisible) return;
+      if (now - lastInteractionTime > IDLE_SLEEP_MS && !pointer.moved) {
+        return;
+      }
       const dt = Math.min(0.016, (now - last) / 1000);
       last = now;
       applyInputs();
       step(dt);
       render();
-      requestAnimationFrame(frame);
+      rafId = requestAnimationFrame(frame);
     }
-    requestAnimationFrame(frame);
+
+    // Clear initial canvas once and sleep until pointer moves
+    render();
 
     function onMove(e: MouseEvent) {
+      lastInteractionTime = performance.now();
       const p = localPos(e);
       const wispColor = mixColor(from, to, 0.4 + Math.random() * 0.3); // Slightly varied cloud color
       updatePointerMoveData(
@@ -893,20 +918,45 @@ function useFluid(
         scaleByPixelRatio(p.y),
         wispColor
       );
+      startLoop();
     }
 
-    function onEnter() {}
-    function onLeave() {}
+    function onEnter() { }
+    function onLeave() { }
     function onResize() {
       resizeCanvasToContainer();
+      if (active && isVisible) {
+        render();
+      }
     }
 
-    container.addEventListener("mousemove", onMove);
-    container.addEventListener("mouseenter", onEnter);
-    container.addEventListener("mouseleave", onLeave);
-    window.addEventListener("resize", onResize);
+    let io: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined") {
+      io = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          isVisible = entry.isIntersecting;
+          if (!isVisible) {
+            stopLoop();
+          } else if (performance.now() - lastInteractionTime <= IDLE_SLEEP_MS) {
+            startLoop();
+          }
+        },
+        { threshold: 0 }
+      );
+      io.observe(container);
+    }
+
+    container.addEventListener("mousemove", onMove, { passive: true });
+    container.addEventListener("mouseenter", onEnter, { passive: true });
+    container.addEventListener("mouseleave", onLeave, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
 
     return () => {
+      active = false;
+      stopLoop();
+      io?.disconnect();
       container.removeEventListener("mousemove", onMove);
       container.removeEventListener("mouseenter", onEnter);
       container.removeEventListener("mouseleave", onLeave);
@@ -925,12 +975,44 @@ const SkyImage: React.FC<SkyImageProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  useFluid(canvasRef.current, containerRef.current, distortion, {
+  const [fluidMounted, setFluidMounted] = useState(false);
+
+  // If the container disables pointer-events, mousemove can never fire on it,
+  // so creating a WebGL fluid simulation canvas would only waste a WebGL context.
+  const effectiveDistortion =
+    distortion && !className.includes("pointer-events-none");
+
+  useEffect(() => {
+    if (!effectiveDistortion || typeof window === "undefined") return;
+    let activated = false;
+    const activate = () => {
+      if (activated) return;
+      activated = true;
+      setFluidMounted(true);
+      window.removeEventListener("mousemove", activate);
+      window.removeEventListener("pointermove", activate);
+    };
+    window.addEventListener("mousemove", activate, { passive: true, once: true });
+    window.addEventListener("pointermove", activate, { passive: true, once: true });
+    return () => {
+      window.removeEventListener("mousemove", activate);
+      window.removeEventListener("pointermove", activate);
+    };
+  }, [effectiveDistortion]);
+
+  useFluid(canvasRef.current, containerRef.current, effectiveDistortion && fluidMounted, {
     from: "#757e97", // Darker sky blue-grey
     to: "#b3bacf", // Lighter, almost white for cloud effect
   });
+
+  useEffect(() => {
+    if (imgRef.current?.complete) {
+      setIsLoaded(true);
+    }
+  }, []);
 
   const handleLoad = () => {
     setIsLoaded(true);
@@ -944,26 +1026,23 @@ const SkyImage: React.FC<SkyImageProps> = ({
     >
       {/* Blurred placeholder that shows immediately */}
       <div
-        className={`absolute inset-0 w-full h-full transition-opacity duration-700 ease-out ${
-          isLoaded ? "opacity-0" : "opacity-100"
-        }`}
+        className={`absolute inset-0 w-full h-full transition-opacity duration-700 ease-out ${isLoaded ? "opacity-0" : "opacity-100"
+          }`}
         style={{
           background: "linear-gradient(to bottom, #a8c0d4, #d4e0ec)",
         }}
       />
       <img
+        ref={imgRef}
         src={src}
         alt={alt}
-        className={`w-full h-full object-cover pointer-events-none transition-all duration-700 ease-out ${
-          isLoaded
-            ? "blur-0 opacity-100 scale-100"
-            : "blur-md opacity-0 scale-105"
-        }`}
+        decoding="async"
+        className="w-full h-full object-cover pointer-events-none"
         style={{ display: "block", minWidth: "100%", minHeight: "100%" }}
         onLoad={handleLoad}
         onError={onError}
       />
-      {distortion && (
+      {effectiveDistortion && fluidMounted && (
         <canvas
           ref={canvasRef}
           className="absolute inset-0 w-full h-full block pointer-events-none"
@@ -984,7 +1063,7 @@ export const SkyBackground: React.FC<SkyBackgroundProps> = ({
 }) => {
   const [loaded, setLoaded] = useState(false);
 
-  const primarySrc = "/Sky/SkyBackground.png";
+  const primarySrc = "/Sky/skyu.png";
   const fallbackSrc =
     "https://cdn.jsdelivr.net/gh/kryptic08/videoreposite@main/Public/SkyBackground.png";
   const [imageSrc, setImageSrc] = useState(primarySrc);

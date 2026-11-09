@@ -31,6 +31,7 @@ export function ThemeToggle({ className = "", minimal = false }: ThemeToggleProp
   return (
     <motion.button
       onClick={toggleTheme}
+      aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
       whileTap={{ scale: 0.95 }}
       className={cn(
         "relative flex items-center p-1 rounded-full transition-all duration-500 group overflow-hidden",

@@ -25,7 +25,7 @@ const TextScroll: React.FC<TextScrollProps> = ({
   rotationEnd = "bottom bottom",
   wordAnimationEnd = "bottom bottom",
 }) => {
-  const containerRef = useRef<HTMLHeadingElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const splitText = useMemo(() => {
     const text = typeof children === "string" ? children : "";
@@ -43,61 +43,47 @@ const TextScroll: React.FC<TextScrollProps> = ({
     const el = containerRef.current;
     if (!el) return;
 
-    let ScrollTrigger: any;
+    let ctx: any;
+    let isCancelled = false;
 
     const initGsap = async () => {
       const { gsap } = await import("gsap");
       const scrollTriggerModule = await import("gsap/ScrollTrigger");
-      ScrollTrigger = scrollTriggerModule.ScrollTrigger;
+      const ScrollTrigger = scrollTriggerModule.ScrollTrigger;
       gsap.registerPlugin(ScrollTrigger);
+
+      if (isCancelled || !containerRef.current) return;
 
       const scroller =
         scrollContainerRef && scrollContainerRef.current
           ? scrollContainerRef.current
           : window;
 
-      gsap.fromTo(
-        el,
-        { transformOrigin: "0% 50%", rotate: baseRotation },
-        {
-          ease: "none",
-          rotate: 0,
-          scrollTrigger: {
-            trigger: el,
-            scroller,
-            start: "top bottom",
-            end: rotationEnd,
-            scrub: true,
-          },
-        }
-      );
-
-      const wordElements = el.querySelectorAll<HTMLElement>(".word");
-
-      gsap.fromTo(
-        wordElements,
-        { opacity: baseOpacity, willChange: "opacity" },
-        {
-          ease: "none",
-          opacity: 1,
-          stagger: 0.05,
-          scrollTrigger: {
-            trigger: el,
-            scroller,
-            start: "top bottom-=20%",
-            end: wordAnimationEnd,
-            scrub: true,
-          },
-        }
-      );
-
-      if (enableBlur) {
+      ctx = gsap.context(() => {
         gsap.fromTo(
-          wordElements,
-          { filter: `blur(${blurStrength}px)` },
+          el,
+          { transformOrigin: "0% 50%", rotate: baseRotation },
           {
             ease: "none",
-            filter: "blur(0px)",
+            rotate: 0,
+            scrollTrigger: {
+              trigger: el,
+              scroller,
+              start: "top bottom",
+              end: rotationEnd,
+              scrub: true,
+            },
+          }
+        );
+
+        const wordElements = el.querySelectorAll<HTMLElement>(".word");
+
+        gsap.fromTo(
+          wordElements,
+          { opacity: baseOpacity, willChange: "opacity" },
+          {
+            ease: "none",
+            opacity: 1,
             stagger: 0.05,
             scrollTrigger: {
               trigger: el,
@@ -108,14 +94,34 @@ const TextScroll: React.FC<TextScrollProps> = ({
             },
           }
         );
-      }
+
+        if (enableBlur) {
+          gsap.fromTo(
+            wordElements,
+            { filter: `blur(${blurStrength}px)` },
+            {
+              ease: "none",
+              filter: "blur(0px)",
+              stagger: 0.05,
+              scrollTrigger: {
+                trigger: el,
+                scroller,
+                start: "top bottom-=20%",
+                end: wordAnimationEnd,
+                scrub: true,
+              },
+            }
+          );
+        }
+      }, el);
     };
 
     initGsap();
 
     return () => {
-      if (ScrollTrigger) {
-        ScrollTrigger.getAll().forEach((trigger: any) => trigger.kill());
+      isCancelled = true;
+      if (ctx) {
+        ctx.revert();
       }
     };
   }, [
@@ -129,13 +135,13 @@ const TextScroll: React.FC<TextScrollProps> = ({
   ]);
 
   return (
-    <h2 ref={containerRef} className={`my-5 ${containerClassName}`}>
+    <div ref={containerRef} className={`my-5 ${containerClassName}`}>
       <p
         className={`text-[clamp(1.6rem,4vw,3rem)] leading-[1.5] font-semibold ${textClassName}`}
       >
         {splitText}
       </p>
-    </h2>
+    </div>
   );
 };
 
