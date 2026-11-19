@@ -1,213 +1,135 @@
 "use client";
-import React, { useState, useEffect } from "react";
 
+import React, { useState, useEffect, useCallback } from "react";
+import { MotionConfig } from "framer-motion";
 import PageTransition from "@/components/page-transition";
-import { CertificateGrid } from "@/components/certificates/certificate-grid";
-import { Certificate } from "@/components/certificates/certificate-grid";
+import {
+  CertificateGrid,
+  Certificate,
+} from "@/components/certificates/certificate-grid";
 import { getCertificates } from "@/lib/certificates";
-import { useTheme } from "@/context/ThemeProvider";
-import { GlowingButton } from "@/components/ui/glowing-button";
-import { ArrowUpCircleIcon } from "lucide-react";
-import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
-import { RadialMenu } from "@/components/ui/radial-menu";
-import { motion } from "framer-motion";
-import { useSound } from "@/hooks/useSound";
-import { useNavigation } from "@/context/NavigationProvider";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { AlertTriangle, RotateCw } from "lucide-react";
+import { EraNavbar } from "@/components/home/EraNavbar";
+import { SkyPageBackdrop } from "@/components/ui/SkyPageBackdrop";
+import { ArchivePageHeader } from "@/components/ui/ArchivePageHeader";
+import GrassFooter from "@/components/GrassFooter";
 import { markHomeIntroConsumed } from "@/lib/intro";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function CertificatesPage() {
-  const { theme } = useTheme();
-  const { play } = useSound();
-  const { setNavigationSource, setShouldTriggerTransition } = useNavigation();
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [contentVisible, setContentVisible] = useState(false);
-  const [isRadialMenuOpen, setIsRadialMenuOpen] = useState(false);
-  const [isDesktop, setIsDesktop] = useState(false);
-  const [navbarVisible, setNavbarVisible] = useState(true);
 
-  // Mark intro as consumed so navigating home from here treats it like a normal page transition
   useEffect(() => {
     markHomeIntroConsumed();
   }, []);
 
-  // Function to handle transition completion
   const handleTransitionComplete = () => {
     setContentVisible(true);
   };
 
   useEffect(() => {
-    async function loadCertificates() {
-      setLoading(true);
-      try {
-        const data = await getCertificates();
-        setCertificates(data);
-      } catch (error) {
-        console.error("Failed to load certificates:", error);
-      } finally {
-        setLoading(false);
-      }
+    const t = setTimeout(() => setContentVisible(true), 120);
+    return () => clearTimeout(t);
+  }, []);
+
+  const loadCertificates = useCallback(async (forceRefresh = false) => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const data = await getCertificates(forceRefresh);
+      setCertificates(data);
+    } catch (error) {
+      console.error("Failed to load certificates:", error);
+      setLoadError(
+        "Unable to load certificates right now. Please try again.",
+      );
+    } finally {
+      setLoading(false);
     }
+  }, []);
 
+  useEffect(() => {
     loadCertificates();
-  }, []);
-
-  // Handle window resize to determine if desktop
-  useEffect(() => {
-    const handleResize = () => {
-      setIsDesktop(window.innerWidth >= 768);
-    };
-
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  // Show navbar after delay
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setNavbarVisible(true);
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  // ESC key listener for desktop radial menu only
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isDesktop) {
-        setIsRadialMenuOpen(!isRadialMenuOpen);
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isRadialMenuOpen, isDesktop]);
-
-  const handleMenuToggle = () => {
-    // Set navigation source to modal toggle to prevent transitions
-    setNavigationSource("modal-toggle");
-    setShouldTriggerTransition(false);
-    setIsRadialMenuOpen(!isRadialMenuOpen);
-  };
+  }, [loadCertificates]);
 
   return (
-    <>
-      {/* Fixed navbar outside PageTransition - always visible with highest z-index */}
-      {navbarVisible && (
-        <div
-          className="fixed top-0 inset-x-0 z-[9999] flex justify-center pointer-events-none"
-          style={{
-            position: "fixed",
-            willChange: "auto",
-            transform: "translateZ(0)", // Force hardware acceleration and new stacking context
-            backfaceVisibility: "hidden", // Ensure stability
-          }}
-        >
-          <div className="pointer-events-auto">
-            <NavbarMenuGlass onMenuToggle={handleMenuToggle} />
-          </div>
-        </div>
-      )}
+    <MotionConfig reducedMotion="user">
+      <EraNavbar />
 
       <PageTransition onComplete={handleTransitionComplete}>
-        <main
-          className={`font-instrument-sans relative min-h-screen w-full ${
-            theme === "light" ? "bg-gray-50" : "bg-gray-950"
-          } flex flex-col transition-colors duration-300 pb-24`}
-        >
-          {/* Main content */}
-          <div className="container mx-auto px-0 sm:px-4">
+        <main className="font-inter-tight relative min-h-screen w-full flex flex-col bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] transition-colors duration-300">
+          <SkyPageBackdrop />
+
+          <div className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6 lg:px-8 pb-20">
             <div id="top" className="flex-1">
               <div
-                className={`transition-opacity duration-500 ${
+                className={`transition-opacity duration-300 ${
                   contentVisible ? "opacity-100" : "opacity-0"
                 }`}
               >
-                <div className="transition-opacity duration-500 opacity-100">
-                  {/* Title section with updated padding */}
-                  <div className="pt-24 pb-12 px-6 sm:px-8">
-                    <div
-                      className={`inline-block px-3 py-1 rounded-full text-xs font-semibold mb-4 ${
-                        theme === "light"
-                          ? "bg-[#22C55E]/10 text-[#22C55E]"
-                          : "bg-[#22C55E]/10 text-[#22C55E]"
-                      }`}
-                    >
-                      ACHIEVEMENTS
-                    </div>
-                    <h1
-                      className={`font-inter-tight text-5xl md:text-6xl lg:text-7xl font-bold mb-6 ${
-                        theme === "light" ? "text-gray-800" : "text-gray-100"
-                      } transition-colors duration-300`}
-                    >
-                      Certificates
-                    </h1>
-                    <p
-                      className={`font-instrument-sans text-lg ${
-                        theme === "light" ? "text-gray-600" : "text-gray-300"
-                      } transition-colors duration-300 max-w-2xl leading-relaxed`}
-                    >
-                      Showcasing my certificates from various fields of the tech
-                      Industry
-                    </p>
-                    <div
-                      className={`w-full h-px mt-8 bg-gradient-to-r ${
-                        theme === "light"
-                          ? "from-gray-300/20 via-gray-500/30 to-gray-300/20"
-                          : "from-gray-700/20 via-[#22C55E]/20 to-gray-700/20"
-                      }`}
-                    />
-                    <ThemeToggle className="mt-4" />
-                  </div>
+                <ArchivePageHeader
+                  title="Certificates"
+                  description="Industry certifications, technical workshops, and academic credentials earned across software engineering, AI, and cybersecurity."
+                />
 
-                  {/* Certificates grid */}
-                  <div className="relative px-4 pb-16">
-                    {loading ? (
-                      <div className="flex justify-center items-center min-h-[50vh]">
-                        <div
-                          className={`animate-spin rounded-full h-16 w-16 border-4 ${
-                            theme === "light"
-                              ? "border-gray-200 border-t-[#22C55E]"
-                              : "border-gray-700 border-t-[#22C55E]"
-                          } transition-colors duration-300`}
-                        ></div>
+                {loadError && (
+                  <Alert
+                    variant="destructive"
+                    className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-[16px] border-0 bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+                      <div>
+                        <AlertTitle>Loading issue</AlertTitle>
+                        <AlertDescription>{loadError}</AlertDescription>
                       </div>
-                    ) : (
-                      <CertificateGrid certificates={certificates} />
-                    )}
-                  </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => loadCertificates(true)}
+                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--md-sys-color-surface)] px-4 text-xs font-medium text-[var(--md-sys-color-on-surface)] transition-opacity hover:opacity-90 cursor-pointer"
+                    >
+                      <RotateCw className="h-3.5 w-3.5" />
+                      Retry
+                    </button>
+                  </Alert>
+                )}
 
-                  {/* Back to top button - adjusted for navbar */}
-                  <div className="fixed bottom-24 right-5 z-40">
-                    <GlowingButton
-                      title="Top"
-                      icon={<ArrowUpCircleIcon className="h-5 w-5" />}
-                      href="#top"
-                      variant="default"
-                      className={`w-auto inline-flex ${
-                        theme === "light"
-                          ? "bg-white border-gray-200/50"
-                          : "bg-gray-950 border-white/10"
-                      } transition-colors duration-300`}
-                      borderWidth={1}
-                      blur={0}
-                    />
-                  </div>
+                <div className="relative pb-6">
+                  {loading ? (
+                    <div className="space-y-6">
+                      <Skeleton className="h-10 w-64 rounded-full" />
+                      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                        {Array.from({ length: 6 }).map((_, index) => (
+                          <div
+                            key={index}
+                            className="overflow-hidden rounded-[28px] bg-[var(--md-sys-color-surface-container-low)] p-3"
+                          >
+                            <Skeleton className="aspect-[16/10] w-full rounded-[20px]" />
+                            <div className="p-3 pt-4 space-y-3">
+                              <Skeleton className="h-5 w-4/5" />
+                              <Skeleton className="h-4 w-1/2" />
+                              <Skeleton className="h-3.5 w-28" />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <CertificateGrid certificates={certificates} />
+                  )}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Radial Menu */}
-          <RadialMenu
-            isOpen={isRadialMenuOpen}
-            onClose={() => setIsRadialMenuOpen(false)}
-            isMobile={!isDesktop}
-          />
+          <GrassFooter />
         </main>
       </PageTransition>
-    </>
+    </MotionConfig>
   );
 }

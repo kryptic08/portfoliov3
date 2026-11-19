@@ -115,8 +115,8 @@ export default function SyncProjectsButton({
           className={cn(
             "px-4 py-2 rounded-lg text-sm animate-in fade-in slide-in-from-bottom-2",
             syncResult.failed === 0
-              ? "bg-green-900/80 text-green-200 border border-green-700"
-              : "bg-amber-900/80 text-amber-200 border border-amber-700"
+              ? "bg-[#061D33] text-white border border-white/15"
+              : "bg-[#C1121F] text-white border border-white/15"
           )}
         >
           {syncResult.failed === 0 ? (
@@ -139,8 +139,8 @@ export default function SyncProjectsButton({
         onClick={syncProjects}
         disabled={isSyncing}
         className={cn(
-          "px-4 py-2 flex items-center gap-2 rounded-lg shadow-lg text-sm font-medium",
-          "bg-blue-600 hover:bg-blue-500 transition-colors border border-blue-500",
+          "px-4 py-2 flex items-center gap-2 rounded-[8px] shadow-sm text-xs font-inter-tight font-bold uppercase tracking-[0.1em] text-white cursor-pointer",
+          "bg-[#C1121F] hover:bg-[#9E0E19] dark:hover:bg-[#D61A28] transition-colors",
           isSyncing ? "opacity-70 cursor-not-allowed" : ""
         )}
       >

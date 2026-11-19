@@ -46,13 +46,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.classList.add(theme);
     localStorage.setItem("theme", theme);
 
-    // Force re-application of background color
+    // Force re-application of unified #001427 / cloud-white background color
     if (theme === "light") {
-      document.body.classList.add("bg-gray-50");
-      document.body.classList.remove("bg-gray-950");
+      document.documentElement.style.backgroundColor = "#F4F7FA";
+      document.documentElement.style.color = "#001427";
+      document.body.style.backgroundColor = "#F4F7FA";
+      document.body.style.color = "#001427";
     } else {
-      document.body.classList.add("bg-gray-950");
-      document.body.classList.remove("bg-gray-50");
+      document.documentElement.style.backgroundColor = "#001427";
+      document.documentElement.style.color = "#F5F7FA";
+      document.body.style.backgroundColor = "#001427";
+      document.body.style.color = "#F5F7FA";
     }
 
     const cleanup = setTimeout(() => {

@@ -1,22 +1,28 @@
 "use client";
-import React, { useState, useEffect, useRef, useCallback } from "react";
+
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+} from "react";
 import type { Project } from "@/types/project";
 import { motion, AnimatePresence } from "framer-motion";
-import { cn } from "@/lib/utils";
 import {
   Palette,
   Code,
   Film,
-  Home,
-  Menu,
+  Layers,
   PlusCircle,
   Save,
-  X,
-  Lock,
   SortAsc,
+  SortDesc,
   Clock,
+  ChevronDown,
+  Check,
+  RotateCcw,
 } from "lucide-react";
-import NavBar, { NavCategory } from "@/components/ui/NavBar";
 import {
   signInWithSupabase,
   signOutFromSupabase,
@@ -24,13 +30,32 @@ import {
   checkAdminStatus,
 } from "@/lib/auth";
 import { updateProject, deleteProject } from "@/data/projects";
-import { useTheme } from "@/context/ThemeProvider";
 import ProjectCard from "@/components/projects/ProjectCard";
 import ProjectDetailModal from "@/components/projects/ProjectDetailModal";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
-// Define possible categories for filtering
 export type ProjectCategory = "All" | "Design" | "Animation" | "Coding";
-export type SortOption = "A-Z" | "Recent";
+export type SortOption = "Recent" | "A-Z" | "Z-A";
 
 interface FilteredProjectsGridProps {
   projects: Project[];
@@ -38,7 +63,6 @@ interface FilteredProjectsGridProps {
   onSidebarStateChange?: (collapsed: boolean) => void;
 }
 
-// Define an interface for the edit form to properly type technologies
 interface EditFormType {
   title?: string;
   description?: string;
@@ -50,25 +74,24 @@ interface EditFormType {
   liveDemo?: string;
   featured?: boolean;
   tags?: ProjectCategory[];
-  is_kirbycope_media?: boolean; // Add this field to the edit form
+  is_kirbycope_media?: boolean;
 }
+
+const CATEGORIES: Array<{
+  id: ProjectCategory;
+  label: string;
+  icon: React.ReactNode;
+}> = [
+  { id: "All", label: "All", icon: <Layers className="h-3.5 w-3.5" /> },
+  { id: "Coding", label: "Coding", icon: <Code className="h-3.5 w-3.5" /> },
+  { id: "Design", label: "Design", icon: <Palette className="h-3.5 w-3.5" /> },
+  { id: "Animation", label: "Animation", icon: <Film className="h-3.5 w-3.5" /> },
+];
 
 export default function FilteredProjectsGrid({
   projects,
-  initialSidebarState = false,
-  onSidebarStateChange,
 }: FilteredProjectsGridProps) {
-  const { theme } = useTheme();
-  const [collapsed, setSidebarCollapsed] = useState(initialSidebarState);
-  const [filteredProjects, setFilteredProjects] = useState<Project[]>(projects);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedTechnologies, setSelectedTechnologies] = useState<string[]>(
-    []
-  );
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-
-  // Add missing state variables
-  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [localProjects, setLocalProjects] = useState<Project[]>(projects);
   const [isAdminMode, setIsAdminMode] = useState(false);
   const [showAdminForm, setShowAdminForm] = useState(false);
   const [adminUsername, setAdminUsername] = useState("");
@@ -76,10 +99,12 @@ export default function FilteredProjectsGrid({
   const [adminError, setAdminError] = useState<string | null>(null);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [adminLongPress, setAdminLongPress] = useState(false);
+  const [adminPressProgress, setAdminPressProgress] = useState(0);
 
-  // Add missing state variables for the old implementation
   const [selectedCategory, setSelectedCategory] =
     useState<ProjectCategory>("All");
+  const [sortOption, setSortOption] = useState<SortOption>("Recent");
+
   const [isDeleting, setIsDeleting] = useState<Record<string, boolean>>({});
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [editingProject, setEditingProject] = useState<string | null>(null);
@@ -87,104 +112,111 @@ export default function FilteredProjectsGrid({
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [sortOption, setSortOption] = useState<SortOption>("Recent");
-  const [adminPressProgress, setAdminPressProgress] = useState(0);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const longPressTimer = useRef<NodeJS.Timeout | null>(null);
 
-  // Update filtered projects when projects prop changes
+  const pressTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const pressStartRef = useRef<number>(0);
+
   useEffect(() => {
-    setFilteredProjects(projects);
+    setLocalProjects(projects);
   }, [projects]);
 
-  // Set loading to false when projects are received
   useEffect(() => {
     if (projects && projects.length >= 0) {
       setIsLoading(false);
     }
   }, [projects]);
 
-  // Filter projects based on search and technologies
-  useEffect(() => {
-    let filtered = projects;
-
-    // Apply category filter first
-    if (selectedCategory !== "All") {
-      filtered = filtered.filter((project) => {
-        // Check if project has tags and if selectedCategory is in the tags
-        return (
-          project.tags?.includes(selectedCategory as ProjectCategory) || false
-        );
-      });
+  const categoryCounts = useMemo(() => {
+    const counts: Record<ProjectCategory, number> = {
+      All: localProjects.length,
+      Design: 0,
+      Animation: 0,
+      Coding: 0,
+    };
+    for (const p of localProjects) {
+      if (p.tags?.includes("Design")) counts.Design++;
+      if (p.tags?.includes("Animation")) counts.Animation++;
+      if (p.tags?.includes("Coding")) counts.Coding++;
     }
+    return counts;
+  }, [localProjects]);
 
-    if (searchTerm) {
-      filtered = filtered.filter(
-        (project) =>
-          project.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          project.description.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
+  const filteredProjects = useMemo(() => {
+    const filtered = localProjects.filter((project) => {
+      if (
+        selectedCategory !== "All" &&
+        !(project.tags?.includes(selectedCategory) || false)
+      ) {
+        return false;
+      }
 
-    if (selectedTechnologies.length > 0) {
-      filtered = filtered.filter((project) =>
-        project.technologies?.some((tech) =>
-          selectedTechnologies.includes(tech)
-        )
-      );
-    }
+      return true;
+    });
 
-    // Apply sorting
     if (sortOption === "A-Z") {
-      filtered = [...filtered].sort((a, b) =>
-        a.title.toLowerCase().localeCompare(b.title.toLowerCase())
+      return [...filtered].sort((a, b) =>
+        a.title.toLowerCase().localeCompare(b.title.toLowerCase()),
       );
-    } else if (sortOption === "Recent") {
-      // Sort by ID (assuming higher IDs are more recent)
-      // If ID is not available, fall back to title length or reverse alphabetical
-      filtered = [...filtered].sort((a, b) => {
-        const aId = a.id || 0;
-        const bId = b.id || 0;
-        if (aId && bId) {
-          return bId - aId; // Higher ID first (more recent)
-        }
-        // Fallback: sort by title length (shorter titles first, assuming newer)
-        return a.title.length - b.title.length;
-      });
     }
 
-    setFilteredProjects(filtered);
-  }, [
-    projects,
-    searchTerm,
-    selectedTechnologies,
-    sortOption,
-    selectedCategory,
-  ]);
+    if (sortOption === "Z-A") {
+      return [...filtered].sort((a, b) =>
+        b.title.toLowerCase().localeCompare(a.title.toLowerCase()),
+      );
+    }
 
-  const toggleSidebar = () => {
-    const newState = !collapsed;
-    setSidebarCollapsed(newState);
-    onSidebarStateChange?.(newState);
+    return [...filtered].sort((a, b) => {
+      const aTime = a.created_at ? Date.parse(a.created_at) : NaN;
+      const bTime = b.created_at ? Date.parse(b.created_at) : NaN;
+      if (!Number.isNaN(aTime) && !Number.isNaN(bTime) && aTime !== bTime) {
+        return bTime - aTime;
+      }
+      const aId = Number(a.id) || 0;
+      const bId = Number(b.id) || 0;
+      if (aId && bId && aId !== bId) {
+        return bId - aId;
+      }
+      return 0;
+    });
+  }, [localProjects, selectedCategory, sortOption]);
+
+  const hasActiveFilters = selectedCategory !== "All";
+
+  const resetFilters = () => {
+    setSelectedCategory("All");
   };
 
-  const toggleTechnology = (tech: string) => {
-    setSelectedTechnologies((prev) =>
-      prev.includes(tech) ? prev.filter((t) => t !== tech) : [...prev, tech]
-    );
-  };
+  // Hidden 5s long-press on "All" segment opens admin login dialog
+  const clearAllLongPress = useCallback(() => {
+    if (pressTimerRef.current) {
+      clearInterval(pressTimerRef.current);
+      pressTimerRef.current = null;
+    }
+    setAdminPressProgress(0);
+    setAdminLongPress(false);
+  }, []);
 
-  const getTechnologyCount = (tech: string) => {
-    return projects.filter((project) => project.technologies?.includes(tech))
-      .length;
-  };
+  const startAllLongPress = useCallback(() => {
+    if (isAdminMode || showAdminForm) return;
+    pressStartRef.current = Date.now();
+    clearAllLongPress();
+    pressTimerRef.current = setInterval(() => {
+      const elapsed = Date.now() - pressStartRef.current;
+      if (elapsed >= 5000) {
+        clearAllLongPress();
+        setAdminLongPress(true);
+        setShowAdminForm(true);
+      } else {
+        setAdminPressProgress(Math.min((elapsed / 5000) * 100, 100));
+      }
+    }, 50);
+  }, [clearAllLongPress, isAdminMode, showAdminForm]);
 
-  const clearAllFilters = () => {
-    setSearchTerm("");
-    setSelectedTechnologies([]);
-  };
+  useEffect(() => {
+    return () => clearAllLongPress();
+  }, [clearAllLongPress]);
 
-  // Add missing handler function
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsAuthenticating(true);
@@ -192,73 +224,31 @@ export default function FilteredProjectsGrid({
 
     try {
       const { user } = await signInWithSupabase(adminUsername, adminPassword);
-
-      // If we get here, the user is successfully authenticated and is the admin
       setIsAdminMode(true);
       try {
         sessionStorage.setItem("isAdminMode", "true");
         sessionStorage.setItem("adminUserId", user.id);
-      } catch (e) {
-        console.error("Failed to save admin status:", e);
+      } catch (err) {
+        console.error("Failed to save admin status:", err);
       }
       setAdminError(null);
       setShowAdminForm(false);
-    } catch (error: any) {
-      // Handle different error cases
-      if (error.message?.includes("Access denied")) {
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "Failed to authenticate";
+      if (message.includes("Access denied")) {
         setAdminError("Access denied. Only the original admin can log in.");
-      } else if (error.message?.includes("Invalid login credentials")) {
+      } else if (message.includes("Invalid login credentials")) {
         setAdminError("Invalid email or password.");
-      } else if (error.message?.includes("Email not confirmed")) {
+      } else if (message.includes("Email not confirmed")) {
         setAdminError("Please confirm your email before logging in.");
       } else {
-        setAdminError(error.message || "Failed to authenticate");
+        setAdminError(message);
       }
       console.error(error);
     } finally {
       setIsAuthenticating(false);
     }
-  };
-
-  // Add missing handler functions
-  const handleSidebarToggle = () => {
-    // On mobile: toggle visibility
-    if (window.innerWidth < 768) {
-      setIsMobileNavOpen(!isMobileNavOpen);
-    }
-    // On desktop: toggle collapse
-    else {
-      const newState = !collapsed;
-      setSidebarCollapsed(newState);
-      onSidebarStateChange?.(newState);
-    }
-  };
-
-  const handleCategoryLongPressStart = useCallback(() => {
-    if (adminLongPress || showAdminForm) return;
-    setAdminLongPress(true);
-    setShowAdminForm(true);
-    setAdminPressProgress(0);
-
-    setTimeout(() => {
-      const loginForm = document.querySelector(".admin-login-form");
-      if (loginForm) {
-        loginForm.classList.add("scale-100", "opacity-100");
-      }
-    }, 100);
-  }, [adminLongPress, showAdminForm]);
-
-  const handleLongPressProgress = useCallback((progress: number) => {
-    setAdminPressProgress(progress);
-  }, []);
-
-  const handleCategoryLongPressEnd = () => {
-    if (longPressTimer.current) {
-      clearInterval(longPressTimer.current);
-      longPressTimer.current = null;
-    }
-    setAdminLongPress(false);
-    setAdminPressProgress(0);
   };
 
   const handleDeleteProject = async (id?: number) => {
@@ -272,7 +262,7 @@ export default function FilteredProjectsGrid({
       return;
     }
 
-    if (!confirm(`Are you sure you want to delete this project?`)) {
+    if (!confirm("Are you sure you want to delete this project?")) {
       return;
     }
 
@@ -283,15 +273,14 @@ export default function FilteredProjectsGrid({
       const success = await deleteProject(id);
 
       if (success) {
-        setFilteredProjects((prev) => prev.filter((p) => p.id !== id));
-        console.log(`Project with ID ${id} deleted successfully`);
+        setLocalProjects((prev) => prev.filter((p) => p.id !== id));
       } else {
         throw new Error(`Failed to delete project with ID ${id}`);
       }
     } catch (error) {
       console.error("Error deleting project:", error);
       setDeleteError(
-        error instanceof Error ? error.message : "An unknown error occurred"
+        error instanceof Error ? error.message : "An unknown error occurred",
       );
     } finally {
       setIsDeleting((prev) => ({ ...prev, [id]: false }));
@@ -305,21 +294,18 @@ export default function FilteredProjectsGrid({
     setSaveError(null);
 
     try {
-      // Find the original project
-      const originalProject = filteredProjects.find(
-        (p) => (p.id?.toString() || p.title) === editingProject
+      const originalProject = localProjects.find(
+        (p) => (p.id?.toString() || p.title) === editingProject,
       );
 
       if (!originalProject || !originalProject.id) {
         throw new Error("Original project not found or missing ID");
       }
 
-      // Prepare the updated project data - only include changed fields
       const updatedProject: Partial<Project> = {
         id: originalProject.id,
       };
 
-      // Only include fields that have been modified
       if (
         editForm.title !== undefined &&
         editForm.title !== originalProject.title
@@ -336,13 +322,13 @@ export default function FilteredProjectsGrid({
         editForm.image !== undefined &&
         editForm.image !== originalProject.image
       ) {
-        updatedProject.image = editForm.image || null;
+        updatedProject.image = editForm.image || undefined;
       }
       if (
         editForm.video !== undefined &&
         editForm.video !== originalProject.video
       ) {
-        updatedProject.video = editForm.video || null;
+        updatedProject.video = editForm.video || undefined;
       }
       if (
         editForm.videoAutoplay !== undefined &&
@@ -354,8 +340,8 @@ export default function FilteredProjectsGrid({
         const newTech = Array.isArray(editForm.technologies)
           ? editForm.technologies
           : editForm.technologies
-          ? editForm.technologies.split(",").map((t: string) => t.trim())
-          : [];
+            ? editForm.technologies.split(",").map((t: string) => t.trim())
+            : [];
         if (
           JSON.stringify(newTech) !==
           JSON.stringify(originalProject.technologies)
@@ -367,13 +353,13 @@ export default function FilteredProjectsGrid({
         editForm.github !== undefined &&
         editForm.github !== originalProject.github
       ) {
-        updatedProject.github = editForm.github || null;
+        updatedProject.github = editForm.github || undefined;
       }
       if (
         editForm.liveDemo !== undefined &&
         editForm.liveDemo !== originalProject.liveDemo
       ) {
-        updatedProject.liveDemo = editForm.liveDemo || null;
+        updatedProject.liveDemo = editForm.liveDemo || undefined;
       }
       if (
         editForm.featured !== undefined &&
@@ -394,35 +380,32 @@ export default function FilteredProjectsGrid({
         updatedProject.is_kirbycope_media = editForm.is_kirbycope_media;
       }
 
-      console.log("Updating project with data:", updatedProject);
-
-      // Use the updateProject function from the data layer
-      const success = await updateProject(originalProject.id, updatedProject);
+      const success = await updateProject(
+        Number(originalProject.id),
+        updatedProject,
+      );
 
       if (!success) {
         throw new Error("Failed to update project in database");
       }
 
-      console.log("Project updated successfully");
-
-      // Create the fully updated project for local state
       const fullyUpdatedProject = {
         ...originalProject,
         ...updatedProject,
       };
 
-      // Update the local state
-      setFilteredProjects((prev) =>
-        prev.map((p) => (p.id === originalProject.id ? fullyUpdatedProject : p))
+      setLocalProjects((prev) =>
+        prev.map((p) =>
+          p.id === originalProject.id ? fullyUpdatedProject : p,
+        ),
       );
 
-      // Close the edit form
       setEditingProject(null);
       setEditForm({});
     } catch (error) {
       console.error("Error saving project:", error);
       setSaveError(
-        error instanceof Error ? error.message : "An unknown error occurred"
+        error instanceof Error ? error.message : "An unknown error occurred",
       );
     } finally {
       setIsSaving(false);
@@ -446,10 +429,9 @@ export default function FilteredProjectsGrid({
     }
   };
 
-  // Handle starting edit mode
   const handleStartEdit = (projectId: string | number) => {
-    const project = filteredProjects.find(
-      (p) => (p.id?.toString() || p.title) === projectId.toString()
+    const project = localProjects.find(
+      (p) => (p.id?.toString() || p.title) === projectId.toString(),
     );
 
     if (project) {
@@ -472,47 +454,21 @@ export default function FilteredProjectsGrid({
       setSaveError(null);
     }
   };
-  const handleOpenProject = (project: Project) => {
-    setSelectedProject(project);
-  };
-  const handleCloseProject = () => {
-    setSelectedProject(null);
-  };
-  const categories: NavCategory[] = [
-    {
-      id: "All",
-      label: "All",
-      icon: <Home className="h-4 w-4" />,
-      onLongPressStart: handleCategoryLongPressStart,
-      onLongPressEnd: handleCategoryLongPressEnd,
-      onLongPressProgress: handleLongPressProgress,
-      longPressActive: adminLongPress,
-      longPressProgress: adminPressProgress,
-    },
-    { id: "Design", label: "Design", icon: <Palette className="h-4 w-4" /> },
-    { id: "Animation", label: "Animation", icon: <Film className="h-4 w-4" /> },
-    { id: "Coding", label: "Coding", icon: <Code className="h-4 w-4" /> },
-  ];
 
-  // Check for existing admin session on mount
   useEffect(() => {
     const checkExistingSession = async () => {
       try {
         const user = await getCurrentUser();
         if (user) {
-          // Check if this user is the original admin
           const isAdmin = await checkAdminStatus(user.id);
           if (isAdmin) {
             setIsAdminMode(true);
           } else {
-            // This user is authenticated but not the admin - sign them out
-            console.log("User authenticated but not admin - signing out");
             await signOutFromSupabase();
           }
         }
       } catch (error) {
         console.error("Error checking existing session:", error);
-        // If there's an error, make sure we're signed out
         try {
           await signOutFromSupabase();
         } catch (signOutError) {
@@ -524,783 +480,512 @@ export default function FilteredProjectsGrid({
     checkExistingSession();
   }, []);
 
+  const selectedIndex = selectedProject
+    ? filteredProjects.findIndex(
+        (p) =>
+          (p.id || p.title) === (selectedProject.id || selectedProject.title),
+      )
+    : -1;
+
   return (
-    <div className="flex w-full">
-      {/* Mobile Nav Toggle Button */}
-      {!isMobileNavOpen && (
-        <button
-          onClick={handleSidebarToggle}
-          className={cn(
-            `md:hidden fixed top-[74px] right-4 z-40 p-2.5 rounded-lg transition-colors duration-300`,
-            theme === "light"
-              ? "bg-gray-100 border-gray-300/50 text-gray-700 hover:text-gray-900 shadow-md"
-              : "bg-gray-900 border border-white/10 text-white/70 hover:text-white shadow-md"
-          )}
-          aria-label="Open menu"
+    <div className="flex flex-col w-full space-y-7">
+      {/* Material 3 Expressive Connected Category Bar + Sort Pill */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="group"
+          aria-label="Project category filter"
+          className="inline-flex flex-nowrap max-w-full overflow-x-auto scrollbar-hide items-center gap-1"
         >
-          <Menu className="h-5 w-5" />
-        </button>
-      )}
+          {CATEGORIES.map((category, idx) => {
+            const isSelected = selectedCategory === category.id;
+            const isFirst = idx === 0;
+            const isLast = idx === CATEGORIES.length - 1;
+            return (
+              <motion.button
+                key={category.id}
+                type="button"
+                aria-pressed={isSelected}
+                whileTap={{ scale: 0.96 }}
+                transition={{ type: "spring", stiffness: 440, damping: 28 }}
+                onClick={() => {
+                  if (!adminLongPress) {
+                    setSelectedCategory(category.id);
+                  }
+                }}
+                onMouseDown={
+                  category.id === "All" ? startAllLongPress : undefined
+                }
+                onMouseUp={
+                  category.id === "All" ? clearAllLongPress : undefined
+                }
+                onMouseLeave={
+                  category.id === "All" ? clearAllLongPress : undefined
+                }
+                onTouchStart={
+                  category.id === "All" ? startAllLongPress : undefined
+                }
+                onTouchEnd={
+                  category.id === "All" ? clearAllLongPress : undefined
+                }
+                className={cn(
+                  "relative inline-flex h-10 shrink-0 items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 text-xs sm:text-[13px] font-semibold transition-[border-radius,color,padding] duration-250 ease-[cubic-bezier(0.2,0,0,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]",
+                  isSelected
+                    ? "rounded-full text-[var(--md-sys-color-on-primary)] px-3 sm:px-5"
+                    : cn(
+                        "md3-glass-pill text-[var(--md-sys-color-on-surface)]",
+                        isFirst && "rounded-l-full rounded-r-[10px]",
+                        isLast && "rounded-r-full rounded-l-[10px]",
+                        !isFirst && !isLast && "rounded-[10px]",
+                      ),
+                )}
+              >
+                {isSelected && (
+                  <motion.span
+                    layoutId="project-category-active"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-[var(--md-sys-color-primary)] shadow-sm"
+                  />
+                )}
+                <span className="relative z-10 inline-flex items-center gap-1.5">
+                  {isSelected ? (
+                    <Check className="h-3.5 w-3.5 shrink-0" />
+                  ) : (
+                    <span className="hidden sm:inline opacity-75">
+                      {category.icon}
+                    </span>
+                  )}
+                  <span>{category.label}</span>
+                  <span className="text-[11px] opacity-75 tabular-nums">
+                    {categoryCounts[category.id]}
+                  </span>
+                </span>
+                {category.id === "All" && adminPressProgress > 0 && (
+                  <span
+                    className="absolute bottom-0 left-0 z-20 h-0.5 bg-[var(--md-sys-color-tertiary)] transition-all"
+                    style={{ width: `${adminPressProgress}%` }}
+                  />
+                )}
+              </motion.button>
+            );
+          })}
+        </div>
 
-      {/* Sidebar with improved mobile layout - Make it full viewport height */}
-      <div
-        className={cn(
-          "fixed top-0 h-screen backdrop-blur-sm border-r transition-all duration-300 z-30",
-          // Light/dark mode styling
-          theme === "light"
-            ? "bg-gray-50/95 border-gray-300/30"
-            : "bg-gray-950/95 border-white/10",
-          // Mobile: full width when open, hidden when closed
-          "md:left-0 md:w-auto",
-          isMobileNavOpen ? "left-0 w-full" : "-left-full",
-          // Desktop: controlled width based on collapse state
-          "md:translate-x-0",
-          collapsed ? "md:w-16" : "md:w-56"
-        )}
-      >
-        <div className="flex flex-col h-full pt-16">
-          {/* Mobile close button */}
-          {isMobileNavOpen && (
-            <button
-              className={cn(
-                "md:hidden fixed top-4 right-4 p-2.5 z-40 rounded-lg shadow-md",
-                theme === "light"
-                  ? "bg-gray-100 border-gray-300/50 text-gray-700 hover:text-gray-900"
-                  : "bg-gray-900 border border-white/10 text-gray-300 hover:text-white"
-              )}
-              onClick={handleSidebarToggle}
-              aria-label="Close menu"
+        <div className="flex flex-wrap items-center gap-2">
+          {hasActiveFilters && (
+            <motion.button
+              type="button"
+              onClick={resetFilters}
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ type: "spring", stiffness: 440, damping: 26 }}
+              className="md3-glass-pill inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-[var(--md-sys-color-primary)] transition-[border-radius] duration-200 hover:rounded-[14px] cursor-pointer"
             >
-              <span>✕</span>
-            </button>
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset
+            </motion.button>
           )}
 
-          {/* Desktop collapse button */}
-          <button
-            className={cn(
-              "hidden md:flex self-start p-4 -mt-12",
-              theme === "light"
-                ? "text-black hover:text-black/55"
-                : "text-gray-300 hover:text-white"
-            )}
-            onClick={handleSidebarToggle}
-            aria-label="Toggle sidebar"
-          >
-            <span>{collapsed ? "→" : "←"}</span>
-          </button>
-
-          <NavBar
-            categories={categories}
-            selectedCategory={selectedCategory}
-            onCategoryChange={(categoryId) => {
-              if (!adminLongPress) {
-                setSelectedCategory(categoryId as ProjectCategory);
-                if (window.innerWidth < 768) {
-                  setIsMobileNavOpen(false);
-                }
-              }
-            }}
-            orientation="vertical"
-            className="px-4"
-            collapsed={collapsed && !isMobileNavOpen}
-          />
-
-          {/* Admin section */}
-          <div
-            className={cn(
-              "mt-auto border-t",
-              theme === "light" ? "border-gray-200" : "border-white/5",
-              "p-4 mb-16",
-              collapsed && !isMobileNavOpen ? "hidden md:block" : "",
-              !showAdminForm && !isAdminMode ? "hidden" : ""
-            )}
-          >
-            {!isAdminMode ? (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  {!collapsed && (
-                    <div className="flex items-center gap-2 text-xs text-gray-500">
-                      <Lock className="h-3 w-3" />
-                      <span>Admin Access</span>
-                    </div>
-                  )}
-                  <button
-                    onClick={() => {
-                      setShowAdminForm(false);
-                      setAdminLongPress(false);
-                    }}
-                    className="text-gray-500 hover:text-gray-400 text-xs"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </div>
-
-                <AnimatePresence>
-                  {showAdminForm && !collapsed && (
-                    <motion.form
-                      onSubmit={handleAdminLogin}
-                      className="space-y-2"
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.2 }}
-                    >
-                      <input
-                        type="email"
-                        placeholder="Email"
-                        value={adminUsername}
-                        onChange={(e) => setAdminUsername(e.target.value)}
-                        className={cn(
-                          "w-full rounded px-2 py-1 text-xs",
-                          theme === "light"
-                            ? "bg-gray-100 text-gray-900 border border-gray-300"
-                            : "bg-gray-900 text-white border border-gray-800"
-                        )}
-                        required
-                      />
-                      <input
-                        type="password"
-                        placeholder="Password"
-                        value={adminPassword}
-                        onChange={(e) => setAdminPassword(e.target.value)}
-                        className={cn(
-                          "w-full rounded px-2 py-1 text-xs",
-                          theme === "light"
-                            ? "bg-gray-100 text-gray-900 border border-gray-300"
-                            : "bg-gray-900 text-white border border-gray-800"
-                        )}
-                        required
-                      />
-                      {adminError && (
-                        <p className="text-red-400 text-xs">{adminError}</p>
-                      )}
-                      <div className="flex gap-2">
-                        <button
-                          type="submit"
-                          disabled={isAuthenticating}
-                          className="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs py-1 px-2 rounded"
-                        >
-                          {isAuthenticating ? "..." : "Login"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setShowAdminForm(false)}
-                          className="bg-gray-900 text-gray-400 text-xs py-1 px-2 rounded"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </motion.form>
-                  )}
-                </AnimatePresence>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div
-                  className={cn(
-                    "flex items-center gap-2 text-xs mb-2",
-                    theme === "light" ? "text-green-600" : "text-green-500/70",
-                    collapsed && "justify-center"
-                  )}
-                >
-                  <div
-                    className={cn(
-                      "h-1.5 w-1.5 rounded-full",
-                      theme === "light" ? "bg-green-600" : "bg-green-500/70"
-                    )}
-                  ></div>
-                  {!collapsed && <span>Admin Active</span>}
-                </div>
-
-                {!collapsed && (
+          {/* M3 Expressive Sort Menu Pill */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <motion.button
+                type="button"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.96 }}
+                transition={{ type: "spring", stiffness: 440, damping: 26 }}
+                className="md3-glass-pill inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold text-[var(--md-sys-color-on-surface)] transition-[border-radius,background-color] duration-200 hover:rounded-[14px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]"
+              >
+                {sortOption === "A-Z" ? (
                   <>
-                    <a
-                      href="/admin/upload"
-                      className={cn(
-                        "flex items-center gap-2 w-full text-xs transition-colors",
-                        theme === "light"
-                          ? "text-gray-600 hover:text-gray-900"
-                          : "text-gray-400 hover:text-gray-300"
-                      )}
-                    >
-                      <PlusCircle className="h-3 w-3" />
-                      <span>Add Project</span>
-                    </a>
-                    <button
-                      onClick={handleAdminLogout}
-                      className={cn(
-                        "w-full text-xs py-1 px-2 rounded mt-2 transition-colors",
-                        theme === "light"
-                          ? "bg-gray-100 hover:bg-gray-200 text-gray-600 border border-gray-300"
-                          : "bg-gray-900 hover:bg-gray-800 text-gray-400"
-                      )}
-                    >
-                      Exit Admin Mode
-                    </button>
+                    <SortAsc className="h-3.5 w-3.5 text-[var(--md-sys-color-primary)]" />
+                    <span>Title A–Z</span>
+                  </>
+                ) : sortOption === "Z-A" ? (
+                  <>
+                    <SortDesc className="h-3.5 w-3.5 text-[var(--md-sys-color-primary)]" />
+                    <span>Title Z–A</span>
+                  </>
+                ) : (
+                  <>
+                    <Clock className="h-3.5 w-3.5 text-[var(--md-sys-color-primary)]" />
+                    <span>Recent</span>
                   </>
                 )}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Main content area with improved mobile spacing */}
-      <div
-        className={cn(
-          "flex-1 min-h-screen transition-all duration-300 mt-0",
-          "md:ml-0",
-          collapsed ? "md:ml-16" : "md:ml-56"
-        )}
-      >
-        <div className="px-4 sm:px-4 py-1 sm:py-3">
-          {/* Error display for operations */}
-          {deleteError && (
-            <div
-              className={cn(
-                "p-3 mb-6 rounded-md",
-                theme === "light"
-                  ? "bg-red-100/70 border-red-300 text-red-800"
-                  : "bg-red-900/30 border-red-500 text-red-200",
-                "transition-colors duration-300"
-              )}
+                <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+              </motion.button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="w-44 rounded-[16px] border-0 bg-[var(--md-sys-color-surface-container)] p-1.5 shadow-lg"
             >
-              {deleteError}
-            </div>
-          )}
-          {saveError && (
-            <div
-              className={cn(
-                "p-3 mb-6 rounded-md",
-                theme === "light"
-                  ? "bg-red-100/70 border-red-300 text-red-800"
-                  : "bg-red-900/30 border-red-500 text-red-200",
-                "transition-colors duration-300"
-              )}
-            >
-              {saveError}
-            </div>
-          )}
-          {/* Enhanced loading spinner animation with better visibility */}
-          {isLoading && (
-            <div className="flex flex-col justify-center items-center py-16">
-              <div className="relative">
-                <div
-                  className={cn(
-                    "animate-spin rounded-full h-14 w-14 border-4 transition-colors duration-300",
-                    theme === "light"
-                      ? "border-gray-300 border-t-blue-500 border-r-blue-500"
-                      : "border-gray-700 border-t-blue-500 border-r-blue-500"
-                  )}
-                ></div>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div
-                    className={cn(
-                      "h-8 w-8 rounded-full",
-                      theme === "light" ? "bg-gray-50" : "bg-gray-950"
-                    )}
-                  ></div>
-                </div>
-              </div>
-              <p
-                className={cn(
-                  "mt-4 text-sm animate-pulse",
-                  theme === "light" ? "text-gray-600" : "text-gray-400"
-                )}
+              <DropdownMenuRadioGroup
+                value={sortOption}
+                onValueChange={(value) => setSortOption(value as SortOption)}
               >
-                Loading{" "}
-                {selectedCategory === "All"
-                  ? "all"
-                  : selectedCategory.toLowerCase()}{" "}
-                projects...
-              </p>
-            </div>
-          )}
-          {/* Projects Grid with improved mobile layout */}
-          {!isLoading && (
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={selectedCategory}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.4, ease: "easeInOut" }}
-                className="max-w-7xl mx-auto"
-              >
-                {/* Improved header for mobile with better spacing */}
-                <div
-                  className="flex flex-col sm:flex-row sm:justify-between items-start sm:items-center mb-2 sm:mb-1 border-b pb-0 sm:pb-1 gap-2 sm:gap-3 pt-16 md:pt-4"
-                  style={{
-                    borderColor:
-                      theme === "light"
-                        ? "#e5e7eb"
-                        : "rgba(255, 255, 255, 0.1)",
-                  }}
+                <DropdownMenuRadioItem
+                  value="Recent"
+                  className="gap-2 rounded-[10px] text-xs cursor-pointer"
                 >
-                  <h1
-                    className={cn(
-                      "text-xl sm:text-2xl font-bold",
-                      theme === "light" ? "text-gray-900" : "text-white"
-                    )}
-                  >
-                    {selectedCategory} Projects
-                  </h1>
+                  <Clock className="h-3.5 w-3.5" />
+                  <span>Recent</span>
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem
+                  value="A-Z"
+                  className="gap-2 rounded-[10px] text-xs cursor-pointer"
+                >
+                  <SortAsc className="h-3.5 w-3.5" />
+                  <span>Title A–Z</span>
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem
+                  value="Z-A"
+                  className="gap-2 rounded-[10px] text-xs cursor-pointer"
+                >
+                  <SortDesc className="h-3.5 w-3.5" />
+                  <span>Title Z–A</span>
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-                  {/* Repositioned sort selector for mobile */}
-                  <div className="flex items-center self-end ml-auto py-0">
-                    <span
-                      className={cn(
-                        "hidden sm:inline text-sm mr-2",
-                        theme === "light" ? "text-gray-600" : "text-gray-400"
-                      )}
-                    >
-                      Sort:
-                    </span>
-                    <div className="relative group z-10">
-                      <button
-                        className={cn(
-                          "flex items-center gap-1.5 text-xs sm:text-sm px-1.5 py-1 sm:px-2 sm:py-1 rounded-md border transition-colors",
-                          theme === "light"
-                            ? "bg-gray-50 border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-100"
-                            : "bg-gray-900/80 border-white/10 text-gray-300 hover:border-white/20"
-                        )}
-                      >
-                        {sortOption === "A-Z" ? (
-                          <>
-                            <SortAsc className="h-3 w-3" />
-                            <span className="hidden sm:inline">A-Z</span>
-                          </>
-                        ) : (
-                          <>
-                            <Clock className="h-3 w-3" />
-                            <span className="hidden sm:inline">Recent</span>
-                          </>
-                        )}
-                      </button>
-                      <div
-                        className={cn(
-                          "absolute right-0 top-full mt-1 backdrop-blur-sm rounded-md overflow-hidden shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all",
-                          theme === "light"
-                            ? "bg-white border border-gray-200"
-                            : "bg-gray-900/95 border border-white/10"
-                        )}
-                      >
-                        <button
-                          onClick={() => setSortOption("A-Z")}
-                          className={cn(
-                            "flex items-center gap-2 w-full px-2 py-1.5 text-xs text-left",
-                            theme === "light"
-                              ? sortOption === "A-Z"
-                                ? "bg-gray-100"
-                                : "hover:bg-gray-50"
-                              : sortOption === "A-Z"
-                              ? "bg-gray-800/80"
-                              : "hover:bg-gray-800/80",
-                            theme === "light"
-                              ? "text-gray-700"
-                              : "text-gray-300"
-                          )}
-                        >
-                          <SortAsc className="h-3 w-3" />
-                          <span>A-Z</span>
-                        </button>
-                        <button
-                          onClick={() => setSortOption("Recent")}
-                          className={cn(
-                            "flex items-center gap-2 w-full px-2 py-1.5 text-xs text-left",
-                            theme === "light"
-                              ? sortOption === "Recent"
-                                ? "bg-gray-100"
-                                : "hover:bg-gray-50"
-                              : sortOption === "Recent"
-                              ? "bg-gray-800/80"
-                              : "hover:bg-gray-800/80",
-                            theme === "light"
-                              ? "text-gray-700"
-                              : "text-gray-300"
-                          )}
-                        >
-                          <Clock className="h-3 w-3" />
-                          <span>Recent</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                  {filteredProjects.map((project) => (
-                    <ProjectCard
-                      key={project.id || project.title}
-                      project={project}
-                      isAdminMode={isAdminMode}
-                      isDeleting={Boolean(isDeleting[project.id?.toString() || ""])}
-                      onOpen={handleOpenProject}
-                      onEdit={(item) => handleStartEdit(item.id || item.title)}
-                      onDelete={(item) =>
-                        handleDeleteProject(
-                          typeof item.id === "number"
-                            ? item.id
-                            : Number(item.id || 0) || undefined
-                        )
-                      }
-                    />
-                  ))}
-                </div>
-              </motion.div>
-            </AnimatePresence>
+          {isAdminMode && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--md-sys-color-tertiary-container)] px-3 text-xs font-medium text-[var(--md-sys-color-on-tertiary-container)]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--md-sys-color-tertiary)]" />
+                Admin
+              </span>
+              <Button size="sm" asChild className="h-9 rounded-full">
+                <a href="/admin/upload">
+                  <PlusCircle className="h-3.5 w-3.5" />
+                  Add project
+                </a>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={handleAdminLogout}
+                className="h-9 rounded-full cursor-pointer"
+              >
+                Exit
+              </Button>
+            </div>
           )}
         </div>
       </div>
 
-      {/* Mobile nav backdrop */}
-      {isMobileNavOpen && (
-        <div
-          onClick={() => setIsMobileNavOpen(false)}
-          className="md:hidden fixed inset-0 bg-black/50 z-20"
-        />
-      )}
-
-      {/* Admin login modal */}
-      {!isAdminMode && showAdminForm && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setShowAdminForm(false);
-              setAdminLongPress(false);
-            }
-          }}
+      {/* Operation Errors */}
+      {deleteError && (
+        <Alert
+          variant="destructive"
+          className="rounded-[16px] border-0 bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]"
         >
-          <motion.div
-            className={cn(
-              "p-6 rounded-lg shadow-xl max-w-md w-full admin-login-form",
-              theme === "light" ? "bg-gray-100" : "bg-gray-900",
-              theme === "light"
-                ? "border border-gray-300"
-                : "border border-white/10"
-            )}
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.9, opacity: 0 }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-between items-center mb-4">
-              <h2
-                className={cn(
-                  "text-lg font-medium",
-                  theme === "light" ? "text-gray-900" : "text-white"
-                )}
-              >
-                Admin Access
-              </h2>
-              <button
-                onClick={() => {
-                  setShowAdminForm(false);
-                  setAdminLongPress(false);
-                }}
-                className="text-gray-400 hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleAdminLogin} className="space-y-4">
-              <div>
-                <input
-                  type="email"
-                  placeholder="Email"
-                  value={adminUsername}
-                  onChange={(e) => setAdminUsername(e.target.value)}
-                  className={cn(
-                    "w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500",
-                    theme === "light"
-                      ? "bg-gray-50 border border-gray-300 text-gray-900"
-                      : "bg-gray-800 border border-gray-700 text-white"
-                  )}
-                  required
-                />
-              </div>
-              <div>
-                <input
-                  type="password"
-                  placeholder="Password"
-                  value={adminPassword}
-                  onChange={(e) => setAdminPassword(e.target.value)}
-                  className={cn(
-                    "w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500",
-                    theme === "light"
-                      ? "bg-gray-50 border border-gray-300 text-gray-900"
-                      : "bg-gray-800 border border-gray-700 text-white"
-                  )}
-                  required
-                />
-              </div>
-              {adminError && (
-                <p className="text-red-400 text-sm">{adminError}</p>
-              )}
-              <button
-                type="submit"
-                disabled={isAuthenticating}
-                className="w-full bg-blue-600 hover:bg-blue-500 text-white py-2 px-4 rounded-lg transition-colors disabled:opacity-50"
-              >
-                {isAuthenticating ? "Authenticating..." : "Login"}
-              </button>
-            </form>
-          </motion.div>
-        </motion.div>
+          <AlertDescription>{deleteError}</AlertDescription>
+        </Alert>
+      )}
+      {saveError && (
+        <Alert
+          variant="destructive"
+          className="rounded-[16px] border-0 bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]"
+        >
+          <AlertDescription>{saveError}</AlertDescription>
+        </Alert>
       )}
 
-      {/* Edit Project Modal */}
-      {editingProject && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          onClick={() => {
+      {/* Loading Skeleton */}
+      {isLoading ? (
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="overflow-hidden rounded-[20px] bg-[var(--md-sys-color-surface-container-low)] p-3"
+            >
+              <Skeleton className="aspect-video w-full rounded-[14px]" />
+              <div className="p-3 pt-4 space-y-3">
+                <Skeleton className="h-5 w-2/3" />
+                <Skeleton className="h-4 w-full" />
+                <div className="flex gap-2 pt-2">
+                  <Skeleton className="h-7 w-16 rounded-[8px]" />
+                  <Skeleton className="h-7 w-16 rounded-[8px]" />
+                </div>
+              </div>
+              <div className="flex gap-2 px-3 pt-2 pb-2">
+                <Skeleton className="h-9 w-24 rounded-full" />
+                <Skeleton className="h-9 w-20 rounded-full" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : filteredProjects.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-[24px] bg-[var(--md-sys-color-surface-container-low)] px-6 py-16 text-center">
+          <h3 className="font-inter-tight text-xl font-semibold text-[var(--md-sys-color-on-surface)]">
+            No projects match your filters
+          </h3>
+          <p className="mt-2 max-w-md text-sm text-[var(--md-sys-color-on-surface-variant)]">
+            Try switching back to all project categories.
+          </p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="mt-5 inline-flex h-10 items-center gap-2 rounded-full bg-[var(--md-sys-color-primary)] px-6 text-sm font-medium text-[var(--md-sys-color-on-primary)] transition-opacity hover:opacity-90 cursor-pointer"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Reset filters
+            </button>
+          )}
+        </div>
+      ) : (
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`${selectedCategory}-${sortOption}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.14 } }}
+            className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {filteredProjects.map((project, idx) => (
+              <motion.div
+                key={project.id || project.title}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.28,
+                  ease: [0.2, 0, 0, 1],
+                  delay: Math.min(idx * 0.03, 0.24),
+                }}
+              >
+                <ProjectCard
+                  project={project}
+                  isAdminMode={isAdminMode}
+                  isDeleting={Boolean(
+                    isDeleting[project.id?.toString() || ""],
+                  )}
+                  onOpen={setSelectedProject}
+                  onEdit={(item) => handleStartEdit(item.id || item.title)}
+                  onDelete={(item) =>
+                    handleDeleteProject(
+                      typeof item.id === "number"
+                        ? item.id
+                        : Number(item.id || 0) || undefined,
+                    )
+                  }
+                />
+              </motion.div>
+            ))}
+          </motion.div>
+        </AnimatePresence>
+      )}
+
+      {/* Admin Login Dialog */}
+      <Dialog
+        open={!isAdminMode && showAdminForm}
+        onOpenChange={(open) => {
+          setShowAdminForm(open);
+          if (!open) setAdminLongPress(false);
+        }}
+      >
+        <DialogContent className="max-w-md rounded-[28px] border-0 bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)]">
+          <DialogHeader>
+            <DialogTitle className="font-semibold">Admin access</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleAdminLogin} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="admin-email">Email</Label>
+              <Input
+                id="admin-email"
+                type="email"
+                placeholder="Email"
+                value={adminUsername}
+                onChange={(e) => setAdminUsername(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="admin-password">Password</Label>
+              <Input
+                id="admin-password"
+                type="password"
+                placeholder="Password"
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
+                required
+              />
+            </div>
+            {adminError && (
+              <p className="text-xs text-[#C1121F]">{adminError}</p>
+            )}
+            <Button
+              type="submit"
+              disabled={isAuthenticating}
+              className="w-full rounded-full bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] cursor-pointer"
+            >
+              {isAuthenticating ? "Authenticating..." : "Login"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Project Dialog */}
+      <Dialog
+        open={Boolean(editingProject)}
+        onOpenChange={(open) => {
+          if (!open) {
             setEditingProject(null);
             setEditForm({});
             setSaveError(null);
-          }}
-        >
-          <motion.div
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.9, opacity: 0 }}
-            className={cn(
-              "p-6 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto",
-              theme === "light" ? "bg-gray-100" : "bg-gray-900",
-              theme === "light"
-                ? "border border-gray-300"
-                : "border border-white/10"
-            )}
-            onClick={(e) => e.stopPropagation()}
+          }
+        }}
+      >
+        <DialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto rounded-[28px] border-0 bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)]">
+          <DialogHeader>
+            <DialogTitle className="font-semibold">Edit project</DialogTitle>
+          </DialogHeader>
+
+          {saveError && (
+            <Alert variant="destructive">
+              <AlertDescription>{saveError}</AlertDescription>
+            </Alert>
+          )}
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSaveProject();
+            }}
+            className="space-y-4"
           >
-            <div className="flex justify-between items-center mb-6">
-              <h2
-                className={cn(
-                  "text-xl font-bold",
-                  theme === "light" ? "text-gray-900" : "text-white"
-                )}
-              >
-                Edit Project
-              </h2>
-              <button
-                onClick={() => {
-                  setEditingProject(null);
-                  setEditForm({});
-                  setSaveError(null);
-                }}
-                className="text-gray-400 hover:text-white"
-              >
-                <X className="h-6 w-6" />
-              </button>
+            <div className="space-y-2">
+              <Label htmlFor="edit-title">Title</Label>
+              <Input
+                id="edit-title"
+                type="text"
+                value={editForm.title || ""}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, title: e.target.value })
+                }
+              />
             </div>
-
-            {saveError && (
-              <div className="mb-4 p-3 bg-red-900/30 border border-red-500/30 rounded-md text-red-300 text-sm">
-                {saveError}
-              </div>
-            )}
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSaveProject();
-              }}
-              className="space-y-4"
-            >
-              {/* Title */}
-              <div>
-                <label className="block text-sm font-medium mb-2">Title</label>
-                <input
-                  type="text"
-                  value={editForm.title || ""}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, title: e.target.value })
-                  }
-                  className={cn(
-                    "w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500",
-                    theme === "light"
-                      ? "bg-gray-50 border border-gray-300 text-gray-900"
-                      : "bg-gray-800 border border-gray-700 text-white"
-                  )}
-                />
-              </div>
-              {/* Description */}
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Description
-                </label>
-                <textarea
-                  value={editForm.description || ""}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, description: e.target.value })
-                  }
-                  rows={4}
-                  className={cn(
-                    "w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500",
-                    theme === "light"
-                      ? "bg-gray-50 border border-gray-300 text-gray-900"
-                      : "bg-gray-800 border border-gray-700 text-white"
-                  )}
-                />
-              </div>
-              {/* Image URL */}
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Image URL (full URL or /filename for public folder)
-                </label>
-                <input
-                  type="text"
-                  value={editForm.image || ""}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, image: e.target.value })
-                  }
-                  placeholder="https://example.com/image.jpg or /image.jpg"
-                  className={cn(
-                    "w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500",
-                    theme === "light"
-                      ? "bg-gray-50 border border-gray-300 text-gray-900"
-                      : "bg-gray-800 border border-gray-700 text-white"
-                  )}
-                />
-              </div>
-              {/* Video URL */}
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Video URL (full URL or /filename for public folder)
-                </label>
-                <input
-                  type="text"
-                  value={editForm.video || ""}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, video: e.target.value })
-                  }
-                  placeholder="https://example.com/video.mp4 or /video.mp4"
-                  className={cn(
-                    "w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500",
-                    theme === "light"
-                      ? "bg-gray-50 border border-gray-300 text-gray-900"
-                      : "bg-gray-800 border border-gray-700 text-white"
-                  )}
-                />
-              </div>
-              {/* Video Autoplay */}
-              <div className="flex items-center">
-                <input
-                  type="checkbox"
-                  id="videoAutoplay"
-                  checked={editForm.videoAutoplay || false}
-                  onChange={(e) =>
-                    setEditForm({
-                      ...editForm,
-                      videoAutoplay: e.target.checked,
-                    })
-                  }
-                  className="mr-2"
-                />
-                <label htmlFor="videoAutoplay" className="text-sm font-medium">
-                  Video Autoplay
-                </label>
-              </div>
-              {/* Technologies */}
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Technologies (comma-separated)
-                </label>
-                <input
-                  type="text"
-                  value={editForm.technologies || ""}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, technologies: e.target.value })
-                  }
-                  className={cn(
-                    "w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500",
-                    theme === "light"
-                      ? "bg-gray-50 border border-gray-300 text-gray-900"
-                      : "bg-gray-800 border border-gray-700 text-white"
-                  )}
-                />
-              </div>
-              {/* GitHub URL */}
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  GitHub URL
-                </label>
-                <input
-                  type="text"
-                  value={editForm.github || ""}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, github: e.target.value })
-                  }
-                  placeholder="https://github.com/user/repo or /repo-link"
-                  className={cn(
-                    "w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500",
-                    theme === "light"
-                      ? "bg-gray-50 border border-gray-300 text-gray-900"
-                      : "bg-gray-800 border border-gray-700 text-white"
-                  )}
-                />
-              </div>
-              {/* Live Demo URL */}
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Live Demo URL
-                </label>
-                <input
-                  type="text"
-                  value={editForm.liveDemo || ""}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, liveDemo: e.target.value })
-                  }
-                  placeholder="https://demo.com or /demo-page"
-                  className={cn(
-                    "w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500",
-                    theme === "light"
-                      ? "bg-gray-50 border border-gray-300 text-gray-900"
-                      : "bg-gray-800 border border-gray-700 text-white"
-                  )}
-                />
-              </div>{" "}
-              {/* Featured */}
-              <div className="flex items-center">
-                <input
-                  type="checkbox"
-                  id="featured"
-                  checked={editForm.featured || false}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, featured: e.target.checked })
-                  }
-                  className="mr-2"
-                />
-                <label htmlFor="featured" className="text-sm font-medium">
-                  Featured Project
-                </label>
-              </div>
-              {/* Tags */}
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Categories
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {["Design", "Animation", "Coding"].map((tag) => (
-                    <label key={tag} className="flex items-center">
+            <div className="space-y-2">
+              <Label htmlFor="edit-description">Description</Label>
+              <Textarea
+                id="edit-description"
+                rows={4}
+                value={editForm.description || ""}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, description: e.target.value })
+                }
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-image">
+                Image URL (full URL or /filename for public folder)
+              </Label>
+              <Input
+                id="edit-image"
+                type="text"
+                value={editForm.image || ""}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, image: e.target.value })
+                }
+                placeholder="https://example.com/image.jpg or /image.jpg"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-video">
+                Video URL (full URL or /filename for public folder)
+              </Label>
+              <Input
+                id="edit-video"
+                type="text"
+                value={editForm.video || ""}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, video: e.target.value })
+                }
+                placeholder="https://example.com/video.mp4 or /video.mp4"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="videoAutoplay"
+                checked={editForm.videoAutoplay || false}
+                onChange={(e) =>
+                  setEditForm({
+                    ...editForm,
+                    videoAutoplay: e.target.checked,
+                  })
+                }
+                className="h-4 w-4 rounded border-input accent-primary"
+              />
+              <Label htmlFor="videoAutoplay">Video Autoplay</Label>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-tech">Technologies (comma-separated)</Label>
+              <Input
+                id="edit-tech"
+                type="text"
+                value={editForm.technologies || ""}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, technologies: e.target.value })
+                }
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-github">GitHub URL</Label>
+              <Input
+                id="edit-github"
+                type="text"
+                value={editForm.github || ""}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, github: e.target.value })
+                }
+                placeholder="https://github.com/user/repo or /repo-link"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-demo">Live Demo URL</Label>
+              <Input
+                id="edit-demo"
+                type="text"
+                value={editForm.liveDemo || ""}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, liveDemo: e.target.value })
+                }
+                placeholder="https://demo.com or /demo-page"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="featured"
+                checked={editForm.featured || false}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, featured: e.target.checked })
+                }
+                className="h-4 w-4 rounded border-input accent-primary"
+              />
+              <Label htmlFor="featured">Featured Project</Label>
+            </div>
+            <div className="space-y-2">
+              <Label>Categories</Label>
+              <div className="flex flex-wrap gap-4 pt-1">
+                {(["Design", "Animation", "Coding"] as ProjectCategory[]).map(
+                  (tag) => (
+                    <label
+                      key={tag}
+                      className="flex items-center gap-2 text-sm cursor-pointer"
+                    >
                       <input
                         type="checkbox"
-                        checked={
-                          editForm.tags?.includes(tag as ProjectCategory) ||
-                          false
-                        }
+                        checked={editForm.tags?.includes(tag) || false}
                         onChange={(e) => {
                           const currentTags = editForm.tags || [];
                           if (e.target.checked) {
                             setEditForm({
                               ...editForm,
-                              tags: [...currentTags, tag as ProjectCategory],
+                              tags: [...currentTags, tag],
                             });
                           } else {
                             setEditForm({
@@ -1309,52 +994,68 @@ export default function FilteredProjectsGrid({
                             });
                           }
                         }}
-                        className="mr-2"
+                        className="h-4 w-4 rounded border-input accent-primary"
                       />
-                      <span className="text-sm">{tag}</span>
+                      <span>{tag}</span>
                     </label>
-                  ))}
-                </div>
+                  ),
+                )}
               </div>
-              {/* Action buttons */}
-              <div className="flex gap-3 pt-4">
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-2 px-4 rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  {isSaving ? (
-                    <>
-                      <div className="animate-spin h-4 w-4 border border-white border-t-transparent rounded-full"></div>
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="h-4 w-4" />
-                      Save Changes
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingProject(null);
-                    setEditForm({});
-                    setSaveError(null);
-                  }}
-                  className="px-4 py-2 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition-colors"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </motion.div>
-        </motion.div>
-      )}
+            </div>
+
+            <DialogFooter className="gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-full cursor-pointer"
+                onClick={() => {
+                  setEditingProject(null);
+                  setEditForm({});
+                  setSaveError(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={isSaving}
+                className="rounded-full bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] cursor-pointer"
+              >
+                {isSaving ? (
+                  <>
+                    <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save className="h-4 w-4" />
+                    Save changes
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <ProjectDetailModal
         project={selectedProject}
-        onClose={handleCloseProject}
+        onClose={() => setSelectedProject(null)}
+        positionLabel={
+          selectedIndex >= 0
+            ? `${selectedIndex + 1} / ${filteredProjects.length}`
+            : undefined
+        }
+        onPrev={
+          selectedIndex > 0
+            ? () => setSelectedProject(filteredProjects[selectedIndex - 1])
+            : undefined
+        }
+        onNext={
+          selectedIndex >= 0 && selectedIndex < filteredProjects.length - 1
+            ? () => setSelectedProject(filteredProjects[selectedIndex + 1])
+            : undefined
+        }
       />
     </div>
   );

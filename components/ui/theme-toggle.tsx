@@ -47,7 +47,7 @@ export function ThemeToggle({ className = "", minimal = false }: ThemeToggleProp
       <motion.div
         className={cn(
           "absolute inset-y-1 rounded-full z-0",
-          theme === "dark" ? "bg-emerald-500/20 shadow-[0_0_15px_rgba(16,185,129,0.2)]" : "bg-white shadow-sm",
+          theme === "dark" ? "bg-white shadow-sm" : "bg-[#001427] shadow-sm",
           dims.thumb
         )}
         animate={{ x: theme === "dark" ? dims.x : 0 }}
@@ -61,7 +61,7 @@ export function ThemeToggle({ className = "", minimal = false }: ThemeToggleProp
           fill="none"
           className={cn(
             "w-3.5 h-3.5 transition-colors duration-500",
-            theme === "light" ? "text-emerald-600" : "text-white/30"
+            theme === "light" ? "text-white" : "text-white/40"
           )}
         >
           <path
@@ -76,7 +76,7 @@ export function ThemeToggle({ className = "", minimal = false }: ThemeToggleProp
           fill="none"
           className={cn(
             "w-3.5 h-3.5 transition-colors duration-500",
-            theme === "dark" ? "text-emerald-400" : "text-black/30"
+            theme === "dark" ? "text-[#001427]" : "text-[#001427]/40"
           )}
         >
           <path

@@ -18,8 +18,8 @@ import { getProjects } from "@/data/projects";
 import GitHubTokenInput from "@/components/admin/GitHubTokenInput";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import { useTheme } from "@/context/ThemeProvider";
-import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
-import { RadialMenu } from "@/components/ui/radial-menu";
+import { EraNavbar } from "@/components/home/EraNavbar";
+import { SkyPageBackdrop } from "@/components/ui/SkyPageBackdrop";
 
 export default function UploadPage() {
   const router = useRouter();
@@ -646,106 +646,94 @@ export default function UploadPage() {
   // If still checking admin status, show loading
   if (isCheckingAdmin) {
     return (
-      <PageTransition onComplete={handleTransitionComplete}>
-        <div
-          className={cn(
-            "min-h-screen flex items-center justify-center",
-            theme === "dark"
-              ? "bg-gray-950 text-white"
-              : "bg-gray-50 text-gray-900"
-          )}
-        >
+      <>
+        <EraNavbar />
+        <PageTransition onComplete={handleTransitionComplete}>
           <div
             className={cn(
-              "w-16 h-16 border-4 rounded-full animate-spin mx-auto mb-4",
+              "relative min-h-screen flex flex-col items-center justify-center",
               theme === "dark"
-                ? "border-blue-500 border-t-transparent"
-                : "border-blue-600 border-t-transparent"
+                ? "bg-[#001D3D] text-[#F5F8FC]"
+                : "bg-[#DCE6F2] text-[#001D3D]"
             )}
-          ></div>
-          <p>Loading...</p>
-        </div>
-      </PageTransition>
+          >
+            <SkyPageBackdrop />
+            <div className="relative z-10 text-center">
+              <div
+                className={cn(
+                  "w-14 h-14 border-[3px] rounded-full animate-spin mx-auto mb-4",
+                  theme === "dark"
+                    ? "border-white/15 border-t-white"
+                    : "border-[#001D3D]/15 border-t-[#001D3D]"
+                )}
+              />
+              <p>Loading...</p>
+            </div>
+          </div>
+        </PageTransition>
+      </>
     );
   }
 
   // If not admin, show access denied
   if (!isAdmin) {
     return (
-      <PageTransition onComplete={handleTransitionComplete}>
-        <div
-          className={cn(
-            "min-h-screen pt-16 px-4",
-            theme === "dark"
-              ? "bg-gray-950 text-white"
-              : "bg-gray-50 text-gray-900"
-          )}
-        >
-          <div className="max-w-md mx-auto text-center">
-            <h1 className="text-2xl font-bold mb-4">Access Denied</h1>
-            <p className="mb-8">
-              You don't have permission to access this page.
-            </p>
-            <Link
-              href="/projects"
-              className={cn(
-                "px-4 py-2 rounded-md transition-colors",
-                theme === "dark"
-                  ? "bg-blue-600 hover:bg-blue-500 text-white"
-                  : "bg-blue-500 hover:bg-blue-400 text-white"
-              )}
-            >
-              Back to Projects
-            </Link>
+      <>
+        <EraNavbar />
+        <PageTransition onComplete={handleTransitionComplete}>
+          <div
+            className={cn(
+              "relative min-h-screen pt-32 px-4",
+              theme === "dark"
+                ? "bg-[#001D3D] text-[#F5F8FC]"
+                : "bg-[#DCE6F2] text-[#001D3D]"
+            )}
+          >
+            <SkyPageBackdrop />
+            <div className="relative z-10 max-w-md mx-auto text-center rounded-[12px] border-[1.5px] p-8 backdrop-blur-md bg-white/95 dark:bg-[#002855]/90 border-[#001D3D]/15 dark:border-white/15 shadow-sm">
+              <h1 className="font-instrument-serif italic text-3xl mb-4">Access Denied</h1>
+              <p className="mb-8">
+                You don&apos;t have permission to access this page.
+              </p>
+              <Link
+                href="/projects"
+                className="inline-flex items-center px-5 py-2.5 rounded-[8px] font-inter-tight text-xs font-black uppercase tracking-[0.12em] text-white transition-colors bg-[#C1121F] hover:bg-[#9E0E19] dark:hover:bg-[#D61A28]"
+              >
+                Back to Projects
+              </Link>
+            </div>
           </div>
-        </div>
-      </PageTransition>
+        </PageTransition>
+      </>
     );
   }
 
   // Render the form for authorized users
   return (
     <>
-      {/* Fixed navbar outside PageTransition - always visible with highest z-index */}
-      {navbarVisible && (
-        <div
-          className="fixed top-4 left-4 right-4 z-[9999] flex justify-center pointer-events-none"
-          style={{
-            position: "fixed",
-            willChange: "auto",
-            transform: "translateZ(0)", // Force hardware acceleration and new stacking context
-            backfaceVisibility: "hidden", // Ensure stability
-          }}
-        >
-          <div className="pointer-events-auto">
-            <NavbarMenuGlass
-              title="Upload Project"
-              onMenuToggle={handleMenuToggle}
-            />
-          </div>
-        </div>
-      )}
+      <EraNavbar />
 
       <PageTransition onComplete={handleTransitionComplete}>
         <div
           className={cn(
-            "min-h-screen pt-16 pb-20 px-4 transition-opacity duration-500",
+            "relative min-h-screen pt-28 pb-20 px-4 transition-opacity duration-500",
             theme === "dark"
-              ? "bg-gray-950 text-white"
-              : "bg-gray-50 text-gray-900",
+              ? "bg-[#001D3D] text-[#F5F8FC]"
+              : "bg-[#DCE6F2] text-[#001D3D]",
             contentVisible ? "opacity-100" : "opacity-0"
           )}
         >
-          <div className="max-w-6xl mx-auto">
+          <SkyPageBackdrop />
+          <div className="relative z-10 max-w-6xl mx-auto">
             <div className="flex items-center justify-between mb-8">
-              <h1 className="text-3xl font-bold">Add New Project</h1>
+              <h1 className="font-instrument-serif italic text-4xl sm:text-5xl">Add New Project</h1>
               <Link
                 href="/projects"
                 className={cn(
-                  "flex items-center gap-2 transition-colors",
+                  "inline-flex items-center gap-2 rounded-[8px] border-[1.5px] px-4 py-2 font-inter-tight text-xs font-bold uppercase tracking-[0.12em] transition-colors",
                   theme === "dark"
-                    ? "text-gray-400 hover:text-white"
-                    : "text-gray-500 hover:text-gray-900"
+                    ? "bg-[#002855]/90 border-white/20 text-[#F5F8FC] hover:bg-white hover:border-white hover:text-[#001D3D]"
+                    : "bg-white/95 border-[#001D3D]/20 text-[#001D3D] hover:bg-[#001D3D] hover:border-[#001D3D] hover:text-white"
                 )}
               >
                 <ArrowLeft className="h-4 w-4" />
@@ -931,10 +919,10 @@ export default function UploadPage() {
                       {/* Media upload section */}
                       <div
                         className={cn(
-                          "rounded-lg p-6",
+                          "rounded-[12px] p-6 border-[1.5px] backdrop-blur-md",
                           theme === "dark"
-                            ? "bg-gray-900/50 border border-gray-800"
-                            : "bg-gray-100 border border-gray-200"
+                            ? "bg-[#002855]/90 border-white/15"
+                            : "bg-white/95 border-[#001D3D]/15 shadow-sm"
                         )}
                       >
                         <h3 className="text-lg font-medium mb-4">
@@ -1161,10 +1149,10 @@ export default function UploadPage() {
                       {/* Project details card */}
                       <div
                         className={cn(
-                          "rounded-lg p-6",
+                          "rounded-[12px] p-6 border-[1.5px] backdrop-blur-md",
                           theme === "dark"
-                            ? "bg-gray-900/50 border border-gray-800"
-                            : "bg-gray-100 border border-gray-200"
+                            ? "bg-[#002855]/90 border-white/15"
+                            : "bg-white/95 border-[#001D3D]/15 shadow-sm"
                         )}
                       >
                         <h3 className="text-lg font-medium mb-4">
@@ -1214,14 +1202,12 @@ export default function UploadPage() {
                                   toggleTag(tag as ProjectCategory)
                                 }
                                 className={cn(
-                                  "px-3 py-1.5 text-sm rounded-full border transition-colors",
+                                  "px-3 py-1.5 text-xs font-inter-tight font-bold uppercase tracking-[0.1em] rounded-[8px] border transition-colors cursor-pointer",
                                   tags.includes(tag as ProjectCategory)
-                                    ? theme === "dark"
-                                      ? "bg-blue-900/50 text-blue-100 border-blue-700"
-                                      : "bg-blue-100 text-blue-800 border-blue-300"
+                                    ? "bg-[#C1121F] text-white border-transparent"
                                     : theme === "dark"
-                                    ? "bg-gray-900 text-gray-300 border-gray-700 hover:bg-gray-800"
-                                    : "bg-gray-200 text-gray-700 border-gray-300 hover:bg-gray-300"
+                                    ? "bg-[#001D3D] text-[#D5E2F2] border-white/15 hover:border-white/40"
+                                    : "bg-[#EEF3F9] text-[#001D3D] border-[#001D3D]/15 hover:border-[#001D3D]/40"
                                 )}
                               >
                                 {tag}
@@ -1359,14 +1345,12 @@ export default function UploadPage() {
                           type="submit"
                           disabled={uploading}
                           className={cn(
-                            "w-full py-3 px-6 rounded-lg font-medium transition-colors",
+                            "w-full py-3 px-6 rounded-[8px] font-inter-tight text-xs font-black uppercase tracking-[0.14em] transition-colors cursor-pointer text-white shadow-sm bg-[#C1121F]",
                             uploading
-                              ? theme === "dark"
-                                ? "opacity-50 cursor-not-allowed bg-blue-900"
-                                : "opacity-50 cursor-not-allowed bg-blue-300"
+                              ? "opacity-50 cursor-not-allowed"
                               : theme === "dark"
-                              ? "bg-blue-600 hover:bg-blue-500 text-white"
-                              : "bg-blue-500 hover:bg-blue-400 text-white"
+                              ? "hover:bg-[#D61A28]"
+                              : "hover:bg-[#9E0E19]"
                           )}
                         >
                           {uploading ? "Adding project..." : "Add Project"}
@@ -1375,21 +1359,16 @@ export default function UploadPage() {
 
                       <div
                         className={cn(
-                          "text-center p-4 rounded-lg text-sm",
+                          "text-center p-3.5 rounded-[8px] border text-sm",
                           theme === "dark"
-                            ? "bg-red-700"
-                            : "bg-red-100 border border-red-200"
+                            ? "bg-[#002855]/90 border-white/15"
+                            : "bg-white/95 border-[#001D3D]/15"
                         )}
                       >
                         <button
                           type="button"
                           onClick={() => router.push("/projects")}
-                          className={cn(
-                            "text-sm hover:text-white",
-                            theme === "dark"
-                              ? "text-white"
-                              : "text-red-700 hover:text-red-800"
-                          )}
+                          className="text-xs font-inter-tight font-bold uppercase tracking-[0.12em] text-[#001D3D] dark:text-[#F5F8FC] hover:underline cursor-pointer"
                         >
                           Cancel and return to projects
                         </button>
@@ -1402,12 +1381,6 @@ export default function UploadPage() {
           </div>
         </div>
       </PageTransition>
-
-      {/* RadialMenu positioned outside PageTransition */}
-      <RadialMenu
-        isOpen={isRadialMenuOpen}
-        onClose={() => setIsRadialMenuOpen(false)}
-      />
     </>
   );
 }

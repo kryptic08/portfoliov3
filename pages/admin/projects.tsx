@@ -20,8 +20,9 @@ import {
 import { JetBrains_Mono } from "next/font/google";
 import { GlowingButton } from "@/components/ui/glowing-button";
 import PageTransition from "@/components/page-transition";
-import { NavbarMenuGlass } from "@/components/ui/navbar-menu-glass";
-import { RadialMenu } from "@/components/ui/radial-menu";
+import { EraNavbar } from "@/components/home/EraNavbar";
+import { ThemeProvider } from "@/context/ThemeProvider";
+import { SkyPageBackdrop } from "@/components/ui/SkyPageBackdrop";
 import { cn } from "@/lib/utils";
 import ProjectEditor from "@/components/admin/ProjectEditor";
 import {
@@ -150,167 +151,116 @@ export default function AdminProjectsPage() {
 
   if (showLoginForm) {
     return (
-      <div
-        className={`${jetbrains.className} relative min-h-screen w-full bg-gray-950 flex flex-col scrollbar-hide overflow-x-hidden`}
-      >
-        {/* Sticky Navbar - moved to bottom */}
-        <motion.div
-          className="sticky bottom-4 left-4 right-4 z-[190] flex justify-center px-4"
-          initial={{ y: 100, opacity: 0 }}
-          animate={{
-            y: navbarVisible ? 0 : 100,
-            opacity: navbarVisible ? 1 : 0,
-          }}
-          transition={{
-            duration: 0.5,
-            ease: [0.25, 0.46, 0.45, 0.94],
-          }}
+      <ThemeProvider>
+        <div
+          className={`${jetbrains.className} relative min-h-screen w-full bg-[#001D3D] text-[#F5F8FC] flex flex-col scrollbar-hide overflow-x-hidden`}
         >
-          <NavbarMenuGlass title="Portfolio" onMenuToggle={handleMenuToggle} />
-        </motion.div>
+          <EraNavbar />
+          <SkyPageBackdrop />
 
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(15,23,42,0)_0%,rgba(15,23,42,.8)_100%)]"></div>
-        <div className="absolute top-0 left-0 w-full h-full bg-[url('/grid-pattern.svg')] bg-repeat opacity-[0.03] pointer-events-none"></div>
-
-        <PageTransition>
-          <div className="relative container mx-auto px-4 pt-16 pb-28 z-10">
-            <div className="mb-8 flex justify-between items-center">
-              <Link href="/projects">
-                <GlowingButton
-                  title="Back to Projects"
-                  icon={<ArrowLeft className="h-4 w-4" />}
-                  variant="muted"
-                  className="text-sm bg-gray-900/50"
-                  borderWidth={1}
-                />
-              </Link>
-            </div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className="max-w-md mx-auto space-y-8 p-8 bg-gray-900/50 backdrop-blur-sm rounded-lg border border-white/5 shadow-xl"
-            >
-              <div className="text-center">
-                <div className="flex justify-center mb-4">
-                  <div className="w-16 h-16 bg-blue-500/10 rounded-full flex items-center justify-center border border-blue-500/20">
-                    <ShieldCheck className="h-8 w-8 text-blue-400" />
-                  </div>
-                </div>
-                <h2 className="text-2xl font-bold text-white">Admin Access</h2>
-                <p className="mt-2 text-sm text-gray-400">
-                  Enter your credentials to manage projects
-                </p>
+          <PageTransition>
+            <div className="relative container mx-auto px-4 pt-28 pb-28 z-10">
+              <div className="mb-8 flex justify-between items-center">
+                <Link
+                  href="/projects"
+                  className="inline-flex items-center gap-2 rounded-[8px] border border-white/20 bg-[#002855]/90 px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-white hover:bg-white hover:border-white hover:text-[#001D3D] transition-colors"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  <span>Back to Projects</span>
+                </Link>
               </div>
 
-              <form className="mt-8 space-y-6" onSubmit={handleLogin}>
-                {error && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="text-red-400 text-sm text-center bg-red-500/10 py-2 rounded border border-red-500/20"
-                  >
-                    {error}
-                  </motion.div>
-                )}
-
-                <div className="space-y-4">
-                  <div>
-                    <label
-                      htmlFor="username"
-                      className="block text-sm font-medium text-gray-400 mb-1"
-                    >
-                      Email
-                    </label>
-                    <input
-                      id="username"
-                      type="email"
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      className="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-700/50 bg-gray-800/50 text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 transition-colors"
-                      placeholder="Enter admin email"
-                      required
-                    />
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.2 }}
+                className="max-w-md mx-auto space-y-8 p-8 bg-[#002855]/95 backdrop-blur-md rounded-[12px] border border-white/15 shadow-md"
+              >
+                <div className="text-center">
+                  <div className="flex justify-center mb-4">
+                    <div className="w-16 h-16 bg-[#001D3D] rounded-full flex items-center justify-center border border-white/20">
+                      <ShieldCheck className="h-8 w-8 text-white" />
+                    </div>
                   </div>
-                  <div>
-                    <label
-                      htmlFor="password"
-                      className="block text-sm font-medium text-gray-400 mb-1"
-                    >
-                      Password
-                    </label>
-                    <input
-                      id="password"
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-700/50 bg-gray-800/50 text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 transition-colors"
-                      placeholder="Enter password"
-                      required
-                    />
-                  </div>
+                  <h2 className="text-2xl font-bold text-white">Admin Access</h2>
+                  <p className="mt-2 text-sm text-[#A6BCD6]">
+                    Enter your credentials to manage projects
+                  </p>
                 </div>
 
-                <button
-                  type="submit"
-                  className={cn(
-                    "w-full relative group",
-                    "flex justify-center items-center gap-2 py-2 px-4",
-                    "bg-gradient-to-br from-blue-600/90 to-blue-700/90 hover:from-blue-500/90 hover:to-blue-600/90",
-                    "rounded-md text-white font-medium shadow-lg",
-                    "transition-all duration-200 ease-in-out",
-                    "border border-blue-500/30 hover:border-blue-400/50",
-                    "focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:ring-offset-2 focus:ring-offset-gray-900"
+                <form className="mt-8 space-y-6" onSubmit={handleLogin}>
+                  {error && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="text-white text-sm text-center bg-[#C1121F]/25 py-2 rounded border border-[#C1121F]/40"
+                    >
+                      {error}
+                    </motion.div>
                   )}
-                >
-                  <span className="absolute inset-0 rounded-md bg-gradient-to-r from-blue-400/0 via-blue-400/10 to-blue-400/0 opacity-0 group-hover:opacity-100 transition-opacity"></span>
-                  Login to Dashboard
-                </button>
-              </form>
-            </motion.div>
-          </div>
-        </PageTransition>
 
-        {/* Radial Menu */}
-        <RadialMenu
-          isOpen={isRadialMenuOpen}
-          onClose={() => setIsRadialMenuOpen(false)}
-          isMobile={!isDesktop}
-        />
-      </div>
+                  <div className="space-y-4">
+                    <div>
+                      <label
+                        htmlFor="username"
+                        className="block text-sm font-medium text-[#A6BCD6] mb-1"
+                      >
+                        Email
+                      </label>
+                      <input
+                        id="username"
+                        type="email"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        className="appearance-none rounded-[8px] relative block w-full px-3 py-2 border border-white/15 bg-[#001D3D] text-white placeholder-[#A6BCD6]/60 focus:outline-none focus:ring-1 focus:ring-white focus:border-white transition-colors"
+                        placeholder="Enter admin email"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="password"
+                        className="block text-sm font-medium text-[#A6BCD6] mb-1"
+                      >
+                        Password
+                      </label>
+                      <input
+                        id="password"
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="appearance-none rounded-[8px] relative block w-full px-3 py-2 border border-white/15 bg-[#001D3D] text-white placeholder-[#A6BCD6]/60 focus:outline-none focus:ring-1 focus:ring-white focus:border-white transition-colors"
+                        placeholder="Enter password"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full flex justify-center items-center gap-2 py-2.5 px-4 bg-[#C1121F] hover:bg-[#D61A28] rounded-[8px] text-white font-bold uppercase tracking-[0.12em] text-xs shadow-sm transition-all duration-200 cursor-pointer"
+                  >
+                    Login to Dashboard
+                  </button>
+                </form>
+              </motion.div>
+            </div>
+          </PageTransition>
+        </div>
+      </ThemeProvider>
     );
   }
 
   return (
-    <>
-      {/* Fixed navbar outside main content - always visible with highest z-index */}
-      {navbarVisible && (
-        <div
-          className="fixed top-4 left-4 right-4 z-[9999] flex justify-center pointer-events-none"
-          style={{
-            position: "fixed",
-            willChange: "auto",
-            transform: "translateZ(0)", // Force hardware acceleration and new stacking context
-            backfaceVisibility: "hidden", // Ensure stability
-          }}
-        >
-          <div className="pointer-events-auto">
-            <NavbarMenuGlass
-              title="Admin Panel"
-              onMenuToggle={handleMenuToggle}
-            />
-          </div>
-        </div>
-      )}
+    <ThemeProvider>
+      <EraNavbar />
 
       <div
-        className={`${jetbrains.className} relative min-h-screen w-full bg-gray-950 flex flex-col scrollbar-hide overflow-x-hidden`}
+        className={`${jetbrains.className} relative min-h-screen w-full bg-[#001D3D] text-[#F5F8FC] flex flex-col scrollbar-hide overflow-x-hidden`}
       >
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(15,23,42,0)_0%,rgba(15,23,42,.8)_100%)]"></div>
-        <div className="absolute top-0 left-0 w-full h-full bg-[url('/grid-pattern.svg')] bg-repeat opacity-[0.03] pointer-events-none"></div>
+        <SkyPageBackdrop />
 
-        <div className="relative container mx-auto px-4 pt-16 pb-28 z-10">
+        <div className="relative container mx-auto px-4 pt-28 pb-28 z-10">
           <div className="mb-8 space-y-2">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
@@ -530,14 +480,7 @@ export default function AdminProjectsPage() {
             </div>
           </motion.div>
         </div>
-
-        {/* Radial Menu */}
-        <RadialMenu
-          isOpen={isRadialMenuOpen}
-          onClose={() => setIsRadialMenuOpen(false)}
-          isMobile={!isDesktop}
-        />
       </div>
-    </>
+    </ThemeProvider>
   );
 }

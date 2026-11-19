@@ -186,17 +186,12 @@ const GlowingButton = memo(
               var(--black),
               var(--black) calc(25% / var(--repeating-conic-gradient-times))
             )`
-          : `radial-gradient(circle, #0ea5e9 20%, #0ea5e900 30%),
-            radial-gradient(circle at 40% 40%, #22c55e 15%, #22c55e00 25%),
-            radial-gradient(circle at 60% 60%, #3b82f6 20%, #3b82f600 30%), 
-            radial-gradient(circle at 40% 60%, #10b981 20%, #10b98100 30%),
-            repeating-conic-gradient(
+          : `repeating-conic-gradient(
               from 236.84deg at 50% 50%,
-              #0ea5e9 0%,
-              #22c55e calc(25% / var(--repeating-conic-gradient-times)),
-              #3b82f6 calc(50% / var(--repeating-conic-gradient-times)), 
-              #10b981 calc(75% / var(--repeating-conic-gradient-times)),
-              #0ea5e9 calc(100% / var(--repeating-conic-gradient-times))
+              #C1121F 0%,
+              #001427 calc(33% / var(--repeating-conic-gradient-times)),
+              #FFFFFF calc(66% / var(--repeating-conic-gradient-times)),
+              #C1121F calc(100% / var(--repeating-conic-gradient-times))
             )`,
     } as React.CSSProperties;
 

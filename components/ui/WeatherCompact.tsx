@@ -102,12 +102,12 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
     return `${year.substring(2)}-${month}-${day}`;
   };
 
-  const textPrimary = theme === "light" ? "text-gray-800" : "text-white";
-  const textMuted = theme === "light" ? "text-gray-600" : "text-gray-400";
+  const textPrimary = theme === "light" ? "text-[#001427]" : "text-[#F5F7FA]";
+  const textMuted = theme === "light" ? "text-[#4A5E75]" : "text-[#8FA3B8]";
   const chassisClass =
     theme === "light"
-      ? "bg-[#E9E9EE] shadow-[inset_0_2px_4px_rgba(0,0,0,0.08),inset_0_-2px_4px_rgba(255,255,255,0.8),0_15px_30px_rgba(0,0,0,0.05)] ring-1 ring-black/[0.03]"
-      : "bg-[#141415] shadow-[inset_0_2px_6px_rgba(0,0,0,0.6),inset_0_-1px_2px_rgba(255,255,255,0.05),0_15px_30px_rgba(0,0,0,0.5)] ring-1 ring-white/[0.05]";
+      ? "bg-white/95 backdrop-blur-xl border border-[#001427]/10"
+      : "bg-[#061D33]/90 backdrop-blur-xl border border-white/10";
 
   return (
     <AnimatePresence>
@@ -116,19 +116,18 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 10 }}
         transition={{ duration: 0.3 }}
-        className="w-full max-w-lg font-inter-tight font-semibold" // Longer, with new font
+        className="w-full max-w-[460px] sm:max-w-[min(32rem,calc(100vw-3rem))] font-inter-tight font-semibold" // Longer, with new font
       >
         <motion.div
           layout
           transition={slideSpring}
           className={cn(
-            "relative flex items-center justify-between w-full rounded-full transition-all duration-300 mx-auto pointer-events-auto h-[64px] px-4",
+            "relative flex items-center justify-between gap-3 w-full rounded-full transition-all duration-300 mx-auto pointer-events-auto min-h-[58px] sm:h-[64px] px-4 py-2 sm:px-6 sm:py-0",
             chassisClass,
-            "p-8",
           )}
         >
           {/* Main weather info */}
-          <div className="flex flex-grow items-center gap-2">
+          <div className="flex min-w-0 flex-grow items-center gap-2">
             <div className="flex-shrink-0">
               {loading ? (
                 <motion.div
@@ -139,35 +138,34 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
                     ease: "linear",
                   }}
                 >
-                  <Loader2 className={`h-7 w-7 ${textMuted}`} />
+                  <Loader2 className={`h-6 w-6 sm:h-7 sm:w-7 ${textMuted}`} />
                 </motion.div>
               ) : error ? (
-                <AlertCircle className="h-7 w-7 text-red-400" />
+                <AlertCircle className="h-6 w-6 sm:h-7 sm:w-7 text-red-400" />
               ) : (
-                getWeatherIcon(weather?.description, "h-7 w-7")
+                getWeatherIcon(weather?.description, "h-6 w-6 sm:h-7 sm:w-7")
               )}
             </div>
-            <MapPin className={`h-5 w-5 ${textMuted}`} />
-            <div className="flex flex-col">
+            <MapPin className={`h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0 ${textMuted}`} />
+            <div className="flex min-w-0 flex-col">
               {" "}
               {/* This div will contain city, temp, and credits */}
-              <div className="flex items-baseline gap-1">
-                <div className={`text-lg text-yellow-500 font-semibold italic`}>
+              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                <div className={`text-base sm:text-lg font-semibold italic ${textPrimary}`}>
                   {city}
                 </div>
                 {!loading && !error && (
                   <span
-                    className={`text-lg font-semibold pr-10 ${textPrimary}`}
+                    className={`text-base sm:text-lg font-semibold pr-1.5 sm:pr-3 ${textPrimary}`}
                   >
                     {getTemperature(weather?.temperature)}
                   </span>
                 )}
-                <span className={`text-xs ${textMuted}`}>
-                  {" "}
+                <span className={`text-xs truncate max-w-[96px] min-[400px]:max-w-[130px] sm:max-w-[175px] ${textMuted}`}>
                   {getTemperature(weather?.description)}
                 </span>
               </div>
-              <div className={`text-[9px] ${textMuted} -mt-1`}>
+              <div className={`text-[9px] ${textMuted} -mt-0.5`}>
                 {" "}
                 {/* Credits moved here */}
                 Weather Api by{" "}
@@ -189,7 +187,12 @@ const WeatherCompact: React.FC<WeatherCompactProps> = ({ city }) => {
             weather?.forecast &&
             weather.forecast.length > 0 && (
               <>
-                <div className="h-8 border-l pl-2 border-white/20"></div>
+                <div
+                  className={cn(
+                    "hidden sm:block h-8 border-l pl-2",
+                    theme === "light" ? "border-[#001427]/15" : "border-white/15",
+                  )}
+                ></div>
                 <div className="hidden sm:flex justify-start text-left flex-col gap-2">
                   {weather.forecast.slice(0, 2).map((f, i) => (
                     <motion.div

@@ -63,7 +63,6 @@ export function WavyBlockItem({
 }: WavyBlockItemProps) {
   const { scrollYProgress, maxLen } = useWavyBlockContext();
   const reducedMotion = useReducedMotion();
-  const [isDesktopMotion, setIsDesktopMotion] = React.useState(false);
   const lengthFactor = Math.min(1, Math.max(0, maxLen / (maxLen || 1)));
 
   const [isMounted, setIsMounted] = React.useState<boolean>(false);
@@ -75,10 +74,15 @@ export function WavyBlockItem({
       const width =
         windowWidth ??
         (typeof window !== "undefined" ? window.innerWidth : 1200);
-      const baseOffset = config.baseOffsetFactor * width + config.baseExtra;
+      // Blend smoothly from centered mobile column (<680px -> 0 offset) to desktop left-offset rhythm (>=820px)
+      const offsetBlend = Math.max(0, Math.min(1, (width - 680) / 140));
+      const baseOffset =
+        (config.baseOffsetFactor * width + config.baseExtra) * offsetBlend;
 
       const amplitudeScale = 1 - config.lengthEffect * lengthFactor;
-      const amplitude = config.baseAmplitude * amplitudeScale;
+      const viewportAmplitudeFactor = Math.max(0.38, Math.min(1, width / 960));
+      const amplitude =
+        config.baseAmplitude * amplitudeScale * viewportAmplitudeFactor;
 
       const angle =
         toRadian(config.frequency * index) +
@@ -93,29 +97,11 @@ export function WavyBlockItem({
   const initialX = calculateX(0, 1200);
   const rawX = useMotionValue(initialX);
   const springX = useSpring(rawX, config.spring);
-  const shouldAnimateWave = !reducedMotion && isDesktopMotion;
-  const shouldUseLightweightReveal = !reducedMotion && !isDesktopMotion;
+  const shouldAnimateWave = !reducedMotion;
   const x = shouldAnimateWave ? springX : 0;
 
   React.useLayoutEffect(() => {
     setIsMounted(true);
-  }, []);
-
-  React.useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const desktopMotionQuery = window.matchMedia(
-      "(min-width: 1024px) and (pointer: fine)",
-    );
-
-    const sync = () => {
-      setIsDesktopMotion(desktopMotionQuery.matches);
-    };
-
-    sync();
-    desktopMotionQuery.addEventListener("change", sync);
-
-    return () => desktopMotionQuery.removeEventListener("change", sync);
   }, []);
 
   React.useEffect(() => {
@@ -124,44 +110,33 @@ export function WavyBlockItem({
       return;
     }
 
-    const unsub = scrollYProgress.onChange((p) => {
+    const syncFromScroll = (p: number) => {
       const windowWidth =
         typeof window !== "undefined" ? window.innerWidth : 1200;
       const newX = calculateX(p, windowWidth);
       rawX.set(newX);
-    });
+    };
+
+    syncFromScroll(scrollYProgress.get());
+    const unsub = scrollYProgress.on("change", syncFromScroll);
+    const onResize = () => syncFromScroll(scrollYProgress.get());
+    window.addEventListener("resize", onResize, { passive: true });
 
     return () => {
-      if (unsub) unsub();
+      unsub?.();
+      window.removeEventListener("resize", onResize);
     };
   }, [scrollYProgress, rawX, calculateX, isMounted, shouldAnimateWave]);
-
-  const lightweightInitial = initial ?? { opacity: 0, y: 28 };
-  const lightweightWhileInView = whileInView ?? { opacity: 1, y: 0 };
-  const lightweightViewport = viewport ?? { once: true, amount: 0.8 };
-  const lightweightTransition = transition ?? {
-    duration: 0.4,
-    delay: index * 0.08,
-    ease: "easeOut",
-  };
 
   return (
     <motion.div
       style={{ x, ...style }}
       suppressHydrationWarning
-      initial={
-        shouldUseLightweightReveal
-          ? lightweightInitial
-          : (initial ?? { opacity: 1, y: 0 })
-      }
-      animate={isDesktopMotion ? { opacity: 1, y: 0 } : undefined}
-      whileInView={
-        shouldUseLightweightReveal ? lightweightWhileInView : whileInView
-      }
-      viewport={shouldUseLightweightReveal ? lightweightViewport : viewport}
-      transition={
-        shouldUseLightweightReveal ? lightweightTransition : transition
-      }
+      initial={initial ?? { opacity: 1, y: 0 }}
+      animate={{ opacity: 1, y: 0 }}
+      whileInView={whileInView}
+      viewport={viewport}
+      transition={transition}
       {...props}
     />
   );
@@ -171,7 +146,7 @@ export function WavyBlock({
   offset = ["start end", "end start"],
   ...props
 }: React.ComponentPropsWithRef<"div"> & {
-  offset?: [string, string] | string[];
+  offset?: NonNullable<Parameters<typeof useScroll>[0]>["offset"];
 }) {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const { current } = containerRef;

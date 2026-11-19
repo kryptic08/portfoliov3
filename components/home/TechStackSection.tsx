@@ -1,9 +1,10 @@
 "use client";
 
-import { motion, useScroll, useTransform } from "framer-motion";
-import React, { useRef } from "react";
+import { motion, useScroll, useSpring, useTransform } from "framer-motion";
+import React, { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import TechMarquee from "@/components/TechMarquee";
+import { SvgArrowLine } from "@/components/ui/EraMicro";
 
 import {
   SiNextdotjs,
@@ -38,6 +39,7 @@ type CharacterProps = {
   index: number;
   centerIndex: number;
   scrollYProgress: any;
+  spreadScale: number;
 };
 
 const CharacterV1 = ({
@@ -45,32 +47,33 @@ const CharacterV1 = ({
   index,
   centerIndex,
   scrollYProgress,
+  spreadScale,
 }: CharacterProps) => {
   const isString = typeof char === "string";
   const isSpace = isString && char === " ";
 
   const distanceFromCenter = index - centerIndex;
+  const xScatterScale = spreadScale * (0.45 + 0.55 * spreadScale);
 
   const x = useTransform(
     scrollYProgress,
-    [0, 0.5],
-    [distanceFromCenter * 50, 0],
+    [0.04, 0.42],
+    [distanceFromCenter * 38 * xScatterScale, 0],
+    { clamp: true },
   );
-  const rotateX = useTransform(
-    scrollYProgress,
-    [0, 0.5],
-    [distanceFromCenter * 50, 0],
-  );
+  const opacity = useTransform(scrollYProgress, [0.02, 0.35], [0.25, 1], {
+    clamp: true,
+  });
 
   return (
     <motion.span
       className={cn(
-        "inline-block text-[#3ecf8e] drop-shadow-sm",
-        isSpace && "w-3 sm:w-4",
+        "inline-block text-[#001427] dark:text-[#F5F7FA]",
+        isSpace && "w-2 sm:w-4",
       )}
       style={{
         x,
-        rotateX,
+        opacity,
       }}
     >
       {char}
@@ -83,28 +86,34 @@ const CharacterV2 = ({
   index,
   centerIndex,
   scrollYProgress,
+  spreadScale,
 }: CharacterProps) => {
   const isSpace = typeof char === "string" && char === " ";
   const distanceFromCenter = index - centerIndex;
+  const xScatterScale = spreadScale * (0.45 + 0.55 * spreadScale);
 
   const x = useTransform(
     scrollYProgress,
-    [0, 0.5],
-    [distanceFromCenter * 50, 0],
+    [0.04, 0.42],
+    [distanceFromCenter * 50 * xScatterScale, 0],
+    { clamp: true },
   );
-  const scale = useTransform(scrollYProgress, [0, 0.5], [0.75, 1]);
+  const scale = useTransform(scrollYProgress, [0.04, 0.42], [0.75, 1], {
+    clamp: true,
+  });
 
   const y = useTransform(
     scrollYProgress,
-    [0, 0.5],
-    [Math.abs(distanceFromCenter) * 50, 0],
+    [0.04, 0.42],
+    [Math.abs(distanceFromCenter) * 50 * spreadScale, 0],
+    { clamp: true },
   );
 
   return (
     <motion.div
       className={cn(
-        "inline-flex items-center justify-center text-5xl sm:text-7xl md:text-8xl",
-        isSpace && "w-4",
+        "inline-flex items-center justify-center text-4xl sm:text-6xl md:text-8xl",
+        isSpace && "w-3 sm:w-4",
       )}
       style={{
         x,
@@ -123,33 +132,41 @@ const CharacterV3 = ({
   index,
   centerIndex,
   scrollYProgress,
+  spreadScale,
 }: CharacterProps) => {
   const isSpace = typeof char === "string" && char === " ";
   const distanceFromCenter = index - centerIndex;
+  // Quadratic horizontal damping keeps outer wrapped icons inside narrow portrait viewports while converging sharply
+  const xScatterScale = spreadScale * spreadScale;
 
   const x = useTransform(
     scrollYProgress,
-    [0, 0.5],
-    [distanceFromCenter * 90, 0],
+    [0.04, 0.42],
+    [distanceFromCenter * 90 * xScatterScale, 0],
+    { clamp: true },
   );
   const rotate = useTransform(
     scrollYProgress,
-    [0, 0.5],
-    [distanceFromCenter * 50, 0],
+    [0.04, 0.42],
+    [distanceFromCenter * 50 * spreadScale, 0],
+    { clamp: true },
   );
 
   const y = useTransform(
     scrollYProgress,
-    [0, 0.5],
-    [-Math.abs(distanceFromCenter) * 20, 0],
+    [0.04, 0.42],
+    [-Math.abs(distanceFromCenter) * 20 * spreadScale, 0],
+    { clamp: true },
   );
-  const scale = useTransform(scrollYProgress, [0, 0.5], [0.75, 1]);
+  const scale = useTransform(scrollYProgress, [0.04, 0.42], [0.75, 1], {
+    clamp: true,
+  });
 
   return (
     <motion.div
       className={cn(
-        "inline-flex items-center justify-center text-5xl sm:text-7xl md:text-8xl",
-        isSpace && "w-4",
+        "inline-flex items-center justify-center text-4xl sm:text-6xl md:text-8xl",
+        isSpace && "w-3 sm:w-4",
       )}
       style={{
         x,
@@ -168,18 +185,49 @@ export default function TechStackSection() {
   const targetRef = useRef<HTMLDivElement | null>(null);
   const targetRef2 = useRef<HTMLDivElement | null>(null);
   const targetRef3 = useRef<HTMLDivElement | null>(null);
+  const [spreadScale, setSpreadScale] = useState(1);
 
-  const { scrollYProgress } = useScroll({ target: targetRef });
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncScale = () => {
+      const w = window.innerWidth;
+      setSpreadScale(Math.max(0.16, Math.min(1, (w - 90) / 1180)));
+    };
+    syncScale();
+    window.addEventListener("resize", syncScale);
+    return () => window.removeEventListener("resize", syncScale);
+  }, []);
+
+  const { scrollYProgress } = useScroll({
+    target: targetRef,
+    offset: ["start end", "end start"],
+  });
+  const smoothSpread1 = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 32,
+    mass: 0.4,
+  });
   const { scrollYProgress: scrollYProgress2 } = useScroll({
     target: targetRef2,
+    offset: ["start end", "end start"],
   });
   const { scrollYProgress: scrollYProgress3 } = useScroll({
     target: targetRef3,
+    offset: ["start end", "end start"],
+  });
+
+  // Decoupled horizontal drift & subtle scale across the monumental AI Era headline
+  const headlineScale = useTransform(smoothSpread1, [0.1, 0.5, 0.9], [0.92, 1.05, 0.96], {
+    clamp: true,
+  });
+  const headlineX = useTransform(smoothSpread1, [0, 0.5, 1], ["-3vw", "0vw", "3vw"], {
+    clamp: true,
   });
 
   const text = "CS In AI era Starter kit";
-  const characters = text.split("");
-  const centerIndex = Math.floor(characters.length / 2);
+  const words = text.split(" ");
+  const totalChars = text.length;
+  const centerIndex = Math.floor(totalChars / 2);
 
   const stackIcons = [
     <SiNextdotjs key="nextjs" className="text-black dark:text-white" />,
@@ -219,48 +267,63 @@ export default function TechStackSection() {
   const toolIconCenterIndex = Math.floor(toolIcons.length / 2);
 
   return (
-    <section className="relative z-50 w-full overflow-hidden">
-      <div className="absolute top-22 left-1/2 z-10 grid -translate-x-1/2 content-start justify-items-center gap-6 text-center text-gray-900 dark:text-white">
-        <span className="relative max-w-[12ch] text-xs pt-10 uppercase leading-tight opacity-40 after:absolute after:left-1/2 after:top-full after:h-16 after:w-px after:bg-gradient-to-b after:from-transparent after:to-current after:content-['']">
+    <section className="relative w-full overflow-hidden">
+      <div className="relative z-30 mx-auto flex max-w-5xl flex-col items-center gap-3 px-4 pt-12 sm:pt-16 [@media(max-height:520px)]:pt-20 text-center text-[#001427] dark:text-[#F5F7FA]">
+        <span className="relative max-w-[12ch] font-mono text-[10px] uppercase tracking-[0.26em] leading-tight opacity-65">
           Scroll to see more
         </span>
+        <SvgArrowLine direction="down" tipSize={11} className="h-12 opacity-45" />
       </div>
 
       <div
         ref={targetRef}
-        className="relative box-border flex h-[210vh] items-center justify-center gap-[2vw] overflow-hidden p-[2vw]"
+        className="relative box-border flex h-[clamp(380px,88vh,920px)] sm:h-[clamp(440px,106vh,1080px)] lg:h-[135vh] items-center justify-center gap-[2vw] overflow-hidden px-4 py-[2vw] sm:p-[2vw]"
       >
-        <div
-          id="tech"
-          className="font-instrument-sans w-full max-w-5xl text-center text-5xl sm:text-7xl md:text-8xl font-bold uppercase tracking-tighter text-gray-900 dark:text-white flex flex-wrap justify-center leading-none"
-          style={{
-            perspective: "500px",
-          }}
+        <motion.div
+          style={{ scale: headlineScale, x: headlineX }}
+          className="relative z-30 w-full max-w-6xl text-[#001427] dark:text-[#F5F7FA] will-change-transform"
         >
-          {characters.map((char, index) => (
-            <CharacterV1
-              key={index}
-              char={char}
-              index={index}
-              centerIndex={centerIndex}
-              scrollYProgress={scrollYProgress}
-            />
-          ))}
-        </div>
+          <div
+            id="tech"
+            className="font-instrument-sans w-full text-center text-[clamp(1.85rem,min(7.4vw,12vh),6.4rem)] [@media(max-height:520px)]:text-[clamp(1.6rem,10.5vh,2.7rem)] [@media(max-height:520px)]:px-16 font-bold uppercase tracking-tighter flex flex-wrap justify-center gap-x-[0.28em] leading-[0.94]"
+          >
+            {(() => {
+              let cursor = 0;
+              return words.map((word, wordIdx) => {
+                const start = cursor;
+                cursor += word.length + 1;
+                return (
+                  <span key={`${word}-${wordIdx}`} className="inline-flex whitespace-nowrap">
+                    {word.split("").map((char, charIdx) => (
+                      <CharacterV1
+                        key={`${wordIdx}-${charIdx}`}
+                        char={char}
+                        index={start + charIdx}
+                        centerIndex={centerIndex}
+                        scrollYProgress={scrollYProgress}
+                        spreadScale={spreadScale}
+                      />
+                    ))}
+                  </span>
+                );
+              });
+            })()}
+          </div>
+        </motion.div>
       </div>
 
       <div
         ref={targetRef2}
-        className="relative -mt-[100vh] pointer-events-none box-border flex h-[210vh] flex-col items-center justify-center gap-[2vw] overflow-hidden p-[2vw]"
+        className="relative z-30 -mt-[20vh] sm:-mt-[32vh] lg:-mt-[48vh] pointer-events-none box-border flex h-[clamp(380px,88vh,920px)] sm:h-[clamp(440px,106vh,1080px)] lg:h-[135vh] flex-col items-center justify-center gap-4 sm:gap-[2vw] overflow-hidden px-4 py-[2vw] sm:p-[2vw]"
       >
-        <p className="font-instrument-sans flex items-center justify-center gap-3 text-xl sm:text-2xl font-medium tracking-tight text-gray-900 dark:text-gray-300">
-          <Bracket className="h-8 sm:h-12 fill-current" />
+        <p className="font-instrument-sans flex items-center justify-center gap-2 sm:gap-3 px-2 text-base sm:text-xl md:text-2xl font-medium tracking-tight text-[#001427] dark:text-[#D5DEE8]">
+          <Bracket className="h-6 sm:h-10 md:h-12 shrink-0 fill-current text-[#001427]/50 dark:text-white/50" />
           <span className="font-medium text-center pointer-events-auto">
             This Portfolio Is Using This Tech Stack
           </span>
-          <Bracket className="h-8 sm:h-12 scale-x-[-1] fill-current" />
+          <Bracket className="h-6 sm:h-10 md:h-12 shrink-0 scale-x-[-1] fill-current text-[#001427]/50 dark:text-white/50" />
         </p>
-        <div className="flex w-full max-w-4xl flex-wrap justify-center gap-[2vw] sm:gap-[3vw] text-center pointer-events-auto">
+        <div className="flex w-full max-w-4xl flex-wrap justify-center gap-4 sm:gap-[3vw] text-center pointer-events-auto">
           {stackIcons.map((char, index) => (
             <CharacterV2
               key={index}
@@ -268,6 +331,7 @@ export default function TechStackSection() {
               index={index}
               centerIndex={iconCenterIndex}
               scrollYProgress={scrollYProgress2}
+              spreadScale={spreadScale}
             />
           ))}
         </div>
@@ -275,17 +339,17 @@ export default function TechStackSection() {
 
       <div
         ref={targetRef3}
-        className="relative -mt-[95vh] pointer-events-none box-border flex h-[210vh] flex-col items-center justify-center gap-[2vw] overflow-hidden p-[2vw]"
+        className="relative z-30 -mt-[20vh] sm:-mt-[30vh] lg:-mt-[45vh] pointer-events-none box-border flex h-[clamp(380px,88vh,920px)] sm:h-[clamp(440px,106vh,1080px)] lg:h-[135vh] flex-col items-center justify-center gap-4 sm:gap-[2vw] overflow-hidden px-4 py-[2vw] sm:p-[2vw]"
       >
-        <p className="font-instrument-sans flex items-center justify-center gap-3 text-xl sm:text-2xl font-medium tracking-tight text-gray-900 dark:text-gray-300">
-          <Bracket className="h-8 sm:h-12 fill-current" />
+        <p className="font-instrument-sans flex items-center justify-center gap-2 sm:gap-3 px-2 text-base sm:text-xl md:text-2xl font-medium tracking-tight text-[#001427] dark:text-[#D5DEE8]">
+          <Bracket className="h-6 sm:h-10 md:h-12 shrink-0 fill-current text-[#001427]/50 dark:text-white/50" />
           <span className="font-medium text-center pointer-events-auto">
             Overall Tech Stack
           </span>
-          <Bracket className="h-8 sm:h-12 scale-x-[-1] fill-current" />
+          <Bracket className="h-6 sm:h-10 md:h-12 shrink-0 scale-x-[-1] fill-current text-[#001427]/50 dark:text-white/50" />
         </p>
         <div
-          className="flex w-full max-w-4xl flex-wrap justify-center gap-[2vw] sm:gap-[3vw] text-center pointer-events-auto"
+          className="flex w-full max-w-4xl flex-wrap justify-center gap-4 sm:gap-[3vw] text-center pointer-events-auto"
           style={{
             perspective: "500px",
           }}
@@ -297,14 +361,15 @@ export default function TechStackSection() {
               index={index}
               centerIndex={toolIconCenterIndex}
               scrollYProgress={scrollYProgress3}
+              spreadScale={spreadScale}
             />
           ))}
         </div>
       </div>
 
-      {/* Cinematic Marquee at the bottom of the section */}
-      <div className="relative z-10 -mt-20 pb-20 w-full overflow-hidden opacity-60">
-        <TechMarquee />
+    
+      <div className="relative z-30 mt-2 lg:-mt-8 pb-12 lg:pb-16 w-full overflow-hidden">
+        {/* <TechMarquee /> */}
       </div>
     </section>
   );

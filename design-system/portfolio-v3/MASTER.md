@@ -16,15 +16,14 @@
 
 ### Color Palette
 
-| Role | Hex | CSS Variable |
-|------|-----|--------------|
-| Primary | `#1E293B` | `--color-primary` |
-| Secondary | `#334155` | `--color-secondary` |
-| CTA/Accent | `#22C55E` | `--color-cta` |
-| Background | `#0F172A` | `--color-background` |
-| Text | `#F8FAFC` | `--color-text` |
+| Role | Hex (Light / Dark) | CSS Variable |
+|------|---------------------|--------------|
+| Body Canvas | `#F4F7FA` / `#001427` | `--sky-body` |
+| Elevated Card Surface | `#FFFFFF` / `#061D33` | `--cloud-surface` |
+| Primary Button Accent (Crimson) | `#C1121F` / `#C1121F` | `--ui-red` |
+| Primary Ink & Midnight Blue | `#001427` / `#F5F7FA` | `--ink-primary` |
 
-**Color Notes:** Code dark + run green
+**Color Notes:** Deep `#001427` midnight blue + crisp pure white surfaces + restrained `#C1121F` crimson strictly for primary CTA buttons. Zero orange accents, zero radial glow circles, 1px hairline borders, minimal shadows.
 
 ### Typography
 

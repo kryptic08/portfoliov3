@@ -95,10 +95,11 @@ const TextScroll: React.FC<TextScrollProps> = ({
           }
         );
 
-        if (enableBlur) {
+        if (enableBlur && blurStrength > 0) {
+          const safeBlur = Math.min(4, blurStrength);
           gsap.fromTo(
             wordElements,
-            { filter: `blur(${blurStrength}px)` },
+            { filter: `blur(${safeBlur}px)` },
             {
               ease: "none",
               filter: "blur(0px)",

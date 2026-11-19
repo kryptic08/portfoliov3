@@ -372,10 +372,10 @@ export function ChatBotUI({
   return (
     <div
       className={cn(
-        "rounded-[24px] mb-2 flex flex-col overflow-hidden transition-all duration-300 border-2",
+        "rounded-[18px] mb-2 flex flex-col overflow-hidden transition-all duration-300 border",
         activeTheme === "light"
-          ? "bg-[#EAEAE8] border-white shadow-[0_20px_50px_rgba(0,0,0,0.2),inset_0_-4px_8px_rgba(0,0,0,0.05),inset_0_2px_4px_rgba(255,255,255,0.8)]"
-          : "bg-[#1C1C1C] border-[#333] shadow-[0_20px_50px_rgba(0,0,0,0.8),inset_0_-4px_8px_rgba(0,0,0,0.4),inset_0_2px_4px_rgba(255,255,255,0.05)]",
+          ? "bg-[#F4F7FA] border-[#001427]/15 shadow-md"
+          : "bg-[#001427] border-white/15 shadow-md",
       )}
       style={{
         // Mobile styles - improved keyboard handling
@@ -429,16 +429,10 @@ export function ChatBotUI({
         <div
           className="chat-messages-container flex-1 overflow-y-auto px-4 pt-28 pb-4 space-y-3 auto-scroll" // Increased top padding
           style={{
-            background: activeTheme === "light" ? "#EAEAE8" : "#1C1C1E",
+            background: activeTheme === "light" ? "#F8FAFC" : "#001427",
             overscrollBehavior: "contain",
             position: "relative", // Ensure proper stacking context
             scrollBehavior: "smooth",
-            backgroundImage:
-              activeTheme === "light"
-                ? "radial-gradient(#C4C4C0 1.5px, transparent 1.5px)"
-                : "radial-gradient(#000000 1.5px, transparent 1.5px)",
-            backgroundSize: "16px 16px",
-            backgroundPosition: "0 0",
           }}
           onScroll={(e) => {
             setHasScrolled(e.currentTarget.scrollTop > 10);
@@ -480,14 +474,12 @@ export function ChatBotUI({
                 className={cn(
                   "max-w-[75%] px-3 py-2 text-[11px] font-mono overflow-hidden border",
                   message.role === "user"
-                    ? activeTheme === "light"
-                      ? "bg-[#D4D4D0] border-[#F0F0EE] text-black rounded-[8px] rounded-br-[2px] shadow-[inset_0_2px_4px_rgba(255,255,255,0.8),0_2px_4px_rgba(0,0,0,0.1)]"
-                      : "bg-[#2A2A2C] border-[#333] text-white rounded-[8px] rounded-br-[2px] shadow-[inset_0_2px_4px_rgba(255,255,255,0.05),0_2px_4px_rgba(0,0,0,0.5)]"
+                    ? "bg-[#C1121F] border-transparent text-white rounded-[8px] rounded-br-[2px] shadow-sm"
                     : activeTheme === "light"
                       ? isBatmanResponse(message.content)
-                        ? "bg-black text-white rounded-[8px] rounded-bl-[2px] shadow-md border-black"
-                        : "bg-[#F9F9F8] border-[#D4D4D0] text-gray-800 rounded-[8px] rounded-bl-[2px] shadow-[inset_0_1px_1px_rgba(255,255,255,1),0_2px_4px_rgba(0,0,0,0.05)]"
-                      : "bg-[#111] border-[#2A2A2C] text-gray-200 rounded-[8px] rounded-bl-[2px] shadow-[inset_0_1px_1px_rgba(255,255,255,0.05),0_2px_4px_rgba(0,0,0,0.3)]",
+                        ? "bg-black text-white rounded-[8px] rounded-bl-[2px] shadow-sm border-black"
+                        : "bg-white border-[#001427]/15 text-[#001427] rounded-[8px] rounded-bl-[2px] shadow-sm"
+                      : "bg-[#061D33] border-white/15 text-[#F5F7FA] rounded-[8px] rounded-bl-[2px] shadow-sm",
                 )}
                 style={{
                   wordWrap: "break-word",
@@ -584,8 +576,8 @@ export function ChatBotUI({
             className={cn(
               "py-3 px-4 transition-all duration-300",
               activeTheme === "light"
-                ? "bg-[#D4D4D0]/90 text-gray-900 shadow-[inset_0_2px_4px_rgba(255,255,255,0.8),0_4px_20px_rgba(0,0,0,0.1)]"
-                : "bg-[#111]/90 text-white shadow-[0_4px_20px_rgba(0,0,0,0.5),inset_0_2px_4px_rgba(255,255,255,0.05)]",
+                ? "bg-[#F4F7FA]/95 text-[#001427]"
+                : "bg-[#061D33]/95 text-[#F5F7FA]",
             )}
             style={{
               backdropFilter: "blur(12px)",
@@ -597,8 +589,8 @@ export function ChatBotUI({
                 <div className="relative h-10 w-10">
                   <div
                     className={cn(
-                      "h-full w-full rounded-full overflow-hidden border-[1.5px] border-white/20 shadow-inner",
-                      activeTheme === "light" ? "bg-white" : "bg-black",
+                      "h-full w-full rounded-full overflow-hidden border border-white/25 shadow-inner",
+                      activeTheme === "light" ? "bg-white" : "bg-[#001427]",
                     )}
                   >
                     <div className="relative w-full h-full">
@@ -607,7 +599,7 @@ export function ChatBotUI({
                         alt="Kirby Cope Avatar"
                         fill
                         sizes="40px"
-                        className="object-cover pointer-events-none mix-blend-luminosity opacity-90"
+                        className="object-cover pointer-events-none opacity-95"
                         priority
                       />
                     </div>
@@ -616,12 +608,10 @@ export function ChatBotUI({
                     className={cn(
                       "absolute -bottom-1 -right-1 h-3.5 w-3.5 rounded-full border",
                       activeTheme === "light"
-                        ? "bg-[#00FF66] border-[#00CC52] shadow-[0_0_10px_#00FF66,inset_0_1px_1px_rgba(255,255,255,0.8)]"
-                        : "bg-[#00FF66] border-[#00CC52] shadow-[0_0_10px_#00FF66,inset_0_1px_1px_rgba(255,255,255,0.8)]",
+                        ? "bg-[#001427] border-white"
+                        : "bg-white border-[#001427]",
                     )}
-                  >
-                    <div className="absolute inset-0 rounded-full bg-[#00FF66] animate-pulse opacity-60"></div>
-                  </div>
+                  />
                 </div>
                 <div className="flex flex-col">
                   <span className="font-mono font-bold tracking-widest uppercase text-[11px]">
@@ -632,8 +622,8 @@ export function ChatBotUI({
                       className={cn(
                         "text-[9px] flex items-center font-mono uppercase tracking-widest",
                         activeTheme === "light"
-                          ? "text-gray-500"
-                          : "text-gray-400",
+                          ? "text-[#4A5E75]"
+                          : "text-[#8FA3B8]",
                       )}
                     >
                       <span className="animate-pulse">Online & Ready</span>
@@ -646,10 +636,10 @@ export function ChatBotUI({
                 <button
                   onClick={onClose}
                   className={cn(
-                    "p-1.5 rounded-[6px] border transition-colors",
+                    "p-1.5 rounded-[6px] border transition-colors cursor-pointer",
                     activeTheme === "light"
-                      ? "bg-[#EAEAE8] border-white shadow-[0_2px_4px_rgba(0,0,0,0.1),inset_0_1px_2px_rgba(0,0,0,0.05)] text-neutral-800 hover:bg-white"
-                      : "bg-[#1C1C1E] border-[#333] shadow-[0_2px_4px_rgba(0,0,0,0.4),inset_0_1px_2px_rgba(0,0,0,0.8)] text-neutral-300 hover:text-white",
+                      ? "bg-white border-[#001427]/15 text-[#001427] hover:bg-[#001427] hover:border-[#001427] hover:text-white"
+                      : "bg-[#001427] border-white/15 text-[#F5F7FA] hover:bg-white hover:border-white hover:text-[#001427]",
                   )}
                   aria-label="Close chat"
                 >
@@ -662,12 +652,7 @@ export function ChatBotUI({
           </div>
           {/* Fixed disclaimer overlay positioned right below the header */}
           <div
-            className={cn(
-              "absolute left-0 right-0 top-[60px] z-40 px-1 py-1 border-b-2 shadow-md",
-              activeTheme === "light"
-                ? "bg-[#FF5E00] border-[#CC4B00] text-black"
-                : "bg-[#FF5E00] border-[#CC4B00] text-black",
-            )}
+            className="absolute left-0 right-0 top-[60px] z-40 px-1 py-1 border-b bg-[#001427] dark:bg-[#000D1A] border-white/10 text-white"
           >
             <div className="text-[9px] font-mono tracking-widest uppercase text-center font-extrabold pb-0.5">
               Warning: Simulated Intelligence
@@ -678,20 +663,20 @@ export function ChatBotUI({
         {/* Input area fixed at bottom */}
         <div
           className={cn(
-            "p-3 mt-auto border-t-2 relative z-40 transition-colors",
+            "p-3 mt-auto border-t relative z-40 transition-colors",
             activeTheme === "light"
-              ? "bg-[#D4D4D0] border-[#F0F0EE] shadow-[0_-4px_20px_rgba(0,0,0,0.1),inset_0_2px_4px_rgba(255,255,255,0.8)]"
-              : "bg-[#2A2A2C] border-[#333] shadow-[0_-4px_20px_rgba(0,0,0,0.5),inset_0_2px_4px_rgba(255,255,255,0.05)]",
+              ? "bg-[#F4F7FA] border-[#001427]/10"
+              : "bg-[#061D33] border-white/10",
           )}
         >
           <Screw className="bottom-2 left-2 w-1.5 h-1.5 sm:w-1.5 sm:h-1.5" />
           <Screw className="bottom-2 right-2 w-1.5 h-1.5 sm:w-1.5 sm:h-1.5" />
           <div
             className={cn(
-              "flex items-center space-x-2 rounded-[6px] px-3 py-2 border relative mx-2 mb-1",
+              "flex items-center space-x-2 rounded-[8px] px-3 py-2 border relative mx-2 mb-1",
               activeTheme === "light"
-                ? "bg-[#EAEAE8] border-[#C4C4C0] shadow-[inset_0_2px_4px_rgba(0,0,0,0.1),0_1px_2px_rgba(255,255,255,0.8)]"
-                : "bg-[#111] border-[#1C1C1E] shadow-[inset_0_2px_4px_rgba(0,0,0,0.8),0_1px_2px_rgba(255,255,255,0.05)]",
+                ? "bg-white border-[#001427]/15"
+                : "bg-[#001427] border-white/15",
             )}
           >
             <MessageCircleMore
@@ -761,14 +746,12 @@ export function ChatBotUI({
               onClick={handleSendClick}
               disabled={!inputMessage?.trim() || isLoading}
               className={cn(
-                "rounded-[4px] p-2 transition-all active:scale-95 border",
+                "rounded-[6px] p-2 transition-all active:scale-95 border cursor-pointer",
                 !inputMessage?.trim() || isLoading
                   ? activeTheme === "light"
-                    ? "bg-[#D4D4D0] border-[#C4C4C0] text-gray-400 shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]"
-                    : "bg-[#2A2A2C] border-[#1C1C1E] text-gray-600 shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)]"
-                  : activeTheme === "light"
-                    ? "bg-[#FF5E00] border-[#CC4B00] text-white shadow-[0_2px_4px_rgba(255,94,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.4)] hover:brightness-110"
-                    : "bg-[#FF5E00] border-[#CC4B00] text-white shadow-[0_2px_4px_rgba(255,94,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)] hover:brightness-110",
+                    ? "bg-[#F0F4F8] border-[#001427]/15 text-[#4A5E75]/50"
+                    : "bg-[#061D33] border-white/10 text-[#8FA3B8]/40"
+                  : "bg-[#C1121F] border-transparent text-white hover:bg-[#9E0E19]",
               )}
             >
               <SendHorizontal size={14} />

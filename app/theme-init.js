@@ -19,11 +19,11 @@ const themeInitScript = `
   
   // Apply initial body class to prevent flash
   if (theme === 'light') {
-    document.documentElement.style.backgroundColor = '#f9fafb';
-    document.documentElement.style.color = '#111827';
+    document.documentElement.style.backgroundColor = '#F4F7FA';
+    document.documentElement.style.color = '#001427';
   } else {
-    document.documentElement.style.backgroundColor = '#030712';
-    document.documentElement.style.color = 'white';
+    document.documentElement.style.backgroundColor = '#001427';
+    document.documentElement.style.color = '#F5F7FA';
   }
 })();
 `;

@@ -1,10 +1,14 @@
 import React, { useRef, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ArrowUpRight } from 'lucide-react';
 import { gsap } from 'gsap';
+import { RolloverText } from '@/components/ui/EraMicro';
 
 interface MenuItemData {
   link: string;
   text: string;
   image: string;
+  tag?: string;
 }
 
 interface FlowingMenuProps {
@@ -24,6 +28,7 @@ interface MenuItemProps extends MenuItemData {
   marqueeTextColor: string;
   borderColor: string;
   isFirst: boolean;
+  index: number;
 }
 
 const FlowingMenu: React.FC<FlowingMenuProps> = ({
@@ -37,11 +42,12 @@ const FlowingMenu: React.FC<FlowingMenuProps> = ({
 }) => {
   return (
     <div className="w-full h-full overflow-hidden" style={{ backgroundColor: bgColor }}>
-      <nav className="flex flex-col h-[70vh] m-0 p-0">
+      <nav aria-label="Disciplines & Archive" className="era-hover-group flex flex-col min-h-[280px] h-[clamp(300px,70vh,760px)] m-0 p-0">
         {items.map((item, idx) => (
           <MenuItem
             key={idx}
             {...item}
+            index={idx}
             speed={speed}
             textColor={textColor}
             marqueeBgColor={marqueeBgColor}
@@ -59,12 +65,14 @@ const MenuItem: React.FC<MenuItemProps> = ({
   link,
   text,
   image,
+  tag,
   speed,
   textColor,
   marqueeBgColor,
   marqueeTextColor,
   borderColor,
-  isFirst
+  isFirst,
+  index,
 }) => {
   const itemRef = useRef<HTMLDivElement>(null);
   const marqueeRef = useRef<HTMLDivElement>(null);
@@ -112,7 +120,8 @@ const MenuItem: React.FC<MenuItemProps> = ({
         x: -contentWidth,
         duration: speed,
         ease: 'none',
-        repeat: -1
+        repeat: -1,
+        paused: true
       });
     };
 
@@ -127,6 +136,7 @@ const MenuItem: React.FC<MenuItemProps> = ({
 
   const handleMouseEnter = (ev: React.MouseEvent<HTMLAnchorElement>) => {
     if (!itemRef.current || !marqueeRef.current || !marqueeInnerRef.current) return;
+    animationRef.current?.play();
     const rect = itemRef.current.getBoundingClientRect();
     const edge = findClosestEdge(ev.clientX - rect.left, ev.clientY - rect.top, rect.width, rect.height);
 
@@ -143,26 +153,41 @@ const MenuItem: React.FC<MenuItemProps> = ({
     const edge = findClosestEdge(ev.clientX - rect.left, ev.clientY - rect.top, rect.width, rect.height);
 
     gsap
-      .timeline({ defaults: animationDefaults })
+      .timeline({
+        defaults: animationDefaults,
+        onComplete: () => {
+          animationRef.current?.pause();
+        },
+      })
       .to(marqueeRef.current, { y: edge === 'top' ? '-101%' : '101%' }, 0)
       .to(marqueeInnerRef.current, { y: edge === 'top' ? '101%' : '-101%' }, 0);
   };
 
   return (
     <div
-      className="flex-1 relative overflow-hidden text-center"
+      className="era-hover-item flex-1 relative overflow-hidden text-center"
       ref={itemRef}
       style={{ borderTop: isFirst ? 'none' : `1px solid ${borderColor}` }}
     >
-      <a
-        className="flex items-center justify-center h-full relative cursor-pointer uppercase no-underline font-semibold text-[4vh]"
+      <Link
+        className="group flex items-center justify-between h-full relative cursor-pointer uppercase no-underline px-5 sm:px-10 xl:px-24"
         href={link}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         style={{ color: textColor }}
       >
-        {text}
-      </a>
+        <span className="font-mono text-[10px] tracking-[0.24em] opacity-55 transition-opacity duration-300 group-hover:opacity-100">
+          {String(index + 1).padStart(2, '0')}
+        </span>
+
+        <span className="font-instrument-serif text-[clamp(1.35rem,min(5.8vw,4.6vh),3.1rem)] tracking-[-0.02em] leading-none transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-[1.04]">
+          <RolloverText>{text}</RolloverText>
+        </span>
+
+        <span className="inline-flex items-center opacity-50 transition-all duration-300 group-hover:opacity-100 group-hover:translate-x-1">
+          <ArrowUpRight className="h-3.5 w-3.5" />
+        </span>
+      </Link>
       <div
         className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none translate-y-[101%]"
         ref={marqueeRef}
@@ -171,9 +196,9 @@ const MenuItem: React.FC<MenuItemProps> = ({
         <div className="h-full w-fit flex" ref={marqueeInnerRef}>
           {[...Array(repetitions)].map((_, idx) => (
             <div className="marquee-part flex items-center flex-shrink-0" key={idx} style={{ color: marqueeTextColor }}>
-              <span className="whitespace-nowrap uppercase font-normal text-[4vh] leading-[1] px-[1vw]">{text}</span>
+              <span className="whitespace-nowrap font-instrument-serif italic text-[clamp(1.3rem,4.2vh,2.8rem)] leading-[1] px-[1.2vw]">{text}</span>
               <div
-                className="w-[200px] h-[10vh] my-[2em] mx-[2vw] py-[1em] rounded-[50px] bg-cover bg-center"
+                className="w-[130px] sm:w-[210px] h-[clamp(38px,9vh,82px)] my-[2em] mx-[2vw] py-[1em] rounded-[50px] bg-cover bg-center"
                 style={{ backgroundImage: `url(${image})` }}
               />
             </div>

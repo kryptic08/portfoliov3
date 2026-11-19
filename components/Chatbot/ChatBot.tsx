@@ -368,8 +368,10 @@ const ChatBot: React.FC<ChatBotProps> = ({ position = "right" }) => {
             } ${isAnimating ? "animate-bounce" : ""}`}
           >
             <div
-              className={`relative h-14 w-14 rounded-full overflow-hidden flex items-center justify-center shadow-lg ring-2 ${
-                theme === "light" ? "ring-purple-200" : "ring-gray-700"
+              className={`relative h-14 w-14 rounded-full overflow-hidden flex items-center justify-center shadow-sm ring-2 ${
+                theme === "light"
+                  ? "ring-[#001427]/25 bg-white"
+                  : "ring-white/25 bg-[#061D33]"
               } hover:scale-105 transition-all duration-300`}
             >
               <Image
@@ -384,19 +386,19 @@ const ChatBot: React.FC<ChatBotProps> = ({ position = "right" }) => {
 
             {/* Notification badge */}
             {hasNotification && (
-              <div className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-red-500 border-2 border-white dark:border-gray-900 flex items-center justify-center z-20">
+              <div className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-[#C1121F] border-2 border-white dark:border-[#001427] flex items-center justify-center z-20">
                 <span className="text-white text-[10px] font-bold">1</span>
               </div>
             )}
 
             {/* Active indicator */}
             <div
-              className={`absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-green-500 border-2 ${
-                theme === "light" ? "border-white" : "border-gray-900"
+              className={`absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 ${
+                theme === "light"
+                  ? "bg-[#001427] border-white"
+                  : "bg-white border-[#001427]"
               } z-10`}
-            >
-              <div className="absolute inset-0 rounded-full bg-green-500 animate-ping opacity-75"></div>
-            </div>
+            />
           </button>
         )
       )}

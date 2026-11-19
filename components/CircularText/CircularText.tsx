@@ -104,9 +104,9 @@ const CircularText: React.FC<CircularTextProps> = ({
       initial={{ scale: 0, rotate: 0 }} // Start small and unrotated
       animate={controls} // Use controls for animation
       transition={{ duration: 1, ease: "easeOut" }} // Customize the entry animation
-      className={`mx-auto rounded-full w-[70px] h-[70px] sm:w-[150px] sm:h-[150px] ${
-        theme === "light" ? "text-purple-800" : "text-white"
-      } font-inter-tight uppercase scale-20 text-center cursor-pointer origin-center ${className} transition-colors duration-300`}
+      className={`mx-auto rounded-full w-[72px] h-[72px] sm:w-[116px] sm:h-[116px] md:w-[144px] md:h-[144px] ${
+        theme === "light" ? "text-[#001427]" : "text-[#F5F7FA]"
+      } font-inter-tight uppercase text-center cursor-pointer origin-center ${className} transition-colors duration-300`}
       onUpdate={(latest) => {
         rotationRef.current = Number(latest.rotate) || 0;
       }}
@@ -123,7 +123,7 @@ const CircularText: React.FC<CircularTextProps> = ({
         return (
           <span
             key={i}
-            className="absolute inline-block inset-0 text-sm sm:text-xl transition-all duration-500 ease-[cubic-bezier(0,0,0,1)]"
+            className="absolute inline-block inset-0 text-[8.5px] sm:text-sm md:text-lg transition-all duration-500 ease-[cubic-bezier(0,0,0,1)]"
             style={{ transform, WebkitTransform: transform }}
           >
             {letter}

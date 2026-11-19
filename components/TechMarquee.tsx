@@ -1,5 +1,6 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useInView } from "framer-motion";
 import {
   SiJavascript,
   SiTypescript,
@@ -28,6 +29,8 @@ interface TechItem {
 
 const TechMarquee = () => {
   const { theme } = useTheme();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(containerRef, { margin: "200px 0px" });
   // Add state to track screen size
   const [isMobile, setIsMobile] = useState(false);
 
@@ -138,34 +141,30 @@ const TechMarquee = () => {
     return (
       <div
         key={`${tech.name}-${idx}`}
-        className="flex flex-col items-center mx-4 md:mx-8 group"
+        className="era-hover-item flex flex-col items-center mx-3.5 sm:mx-5 md:mx-8 group cursor-pointer"
       >
         <div
-          className={`p-2 md:p-4 rounded-xl ${
+          className={`era-card-elevation p-2 md:p-4 rounded-xl backdrop-blur-md ${
             theme === "light"
-              ? "bg-gray-200/70 backdrop-blur-sm border border-gray-300/50"
-              : "bg-gray-800/60 backdrop-blur-sm border border-gray-700/50"
+              ? "bg-white border border-[#001427]/10"
+              : "bg-[#061D33] border border-white/10"
           } transition-all duration-300 ease-in-out transform group-hover:scale-110 
                      ${
                        theme === "light"
-                         ? "group-hover:border-gray-400"
-                         : "group-hover:border-gray-500"
+                         ? "group-hover:border-[#001427]/35"
+                         : "group-hover:border-white/30"
                      } 
-                     ${
-                       theme === "light"
-                         ? "group-hover:shadow-glow-light"
-                         : "group-hover:shadow-glow"
-                     } ${tech.color}`}
+                     ${tech.color}`}
         >
           {React.cloneElement(tech.icon as React.ReactElement, {
             className: isMobile ? "w-6 h-6" : "w-8 h-8",
           })}
         </div>
         <span
-          className={`mt-2 text-xs md:text-sm font-medium ${
+          className={`mt-2 whitespace-nowrap font-mono text-[10px] sm:text-xs uppercase tracking-[0.14em] font-medium ${
             theme === "light"
-              ? "text-gray-600 group-hover:text-gray-900"
-              : "text-gray-400 group-hover:text-white"
+              ? "text-[#4A5E75] group-hover:text-[#001427]"
+              : "text-[#8FA3B8] group-hover:text-white"
           } transition-colors duration-300`}
         >
           {tech.name}
@@ -176,22 +175,23 @@ const TechMarquee = () => {
 
   return (
     <div
+      ref={containerRef}
       className="relative w-full overflow-hidden rounded-[20px] py-4 md:py-8 [mask-image:_linear-gradient(to_right,transparent_0,_black_50px,_black_calc(100%-50px),transparent_100%)] md:[mask-image:_linear-gradient(to_right,transparent_0,_black_120px,_black_calc(100%-120px),transparent_100%)] transition-colors duration-300"
     >
-      <div className="w-full text-center mb-4 md:mb-8 pt-10">
-        <h2
-          className={`text-[clamp(2.5rem,8vw,5.5rem)] pb-6 md:pb-10 font-instrument-serif ${
-            theme === "light" ? "text-purple-900" : "text-white"
-          } transition-colors duration-300`}
-        >
-          My Playground
+      <div className="relative z-20 mx-auto max-w-6xl px-5 mb-6 md:mb-10 pt-8 text-center text-[#001427] dark:text-[#F5F7FA]">
+        <div aria-hidden="true" className="mx-auto mb-3 h-px w-10 bg-[#001427]/25 dark:bg-white/25" />
+        <h2 className="text-[clamp(2.85rem,8.8vw,6.4rem)] leading-[0.88] tracking-[-0.03em] font-instrument-serif">
+          My <span className="italic text-[#001427] dark:text-[#F5F7FA]">Playground</span>
         </h2>
       </div>
 
       {/* First row - moves left */}
       <div
-        className="flex animate-scroll-left py-3 md:py-5 mb-4 md:mb-8"
-        style={{ animationDuration: currentSpeed }}
+        className="era-hover-group flex animate-scroll-left py-3 md:py-5 mb-4 md:mb-8 will-change-transform"
+        style={{
+          animationDuration: currentSpeed,
+          animationPlayState: inView ? "running" : "paused",
+        }}
       >
         {[...row1, ...row1, ...row1].map((tech, idx) =>
           renderTechItem(tech, idx),
@@ -200,8 +200,11 @@ const TechMarquee = () => {
 
       {/* Second row - moves right */}
       <div
-        className="flex animate-scroll-right py-3 md:py-5"
-        style={{ animationDuration: currentSpeed }}
+        className="era-hover-group flex animate-scroll-right py-3 md:py-5 will-change-transform"
+        style={{
+          animationDuration: currentSpeed,
+          animationPlayState: inView ? "running" : "paused",
+        }}
       >
         {[...row2, ...row2, ...row2].map((tech, idx) =>
           renderTechItem(tech, idx),

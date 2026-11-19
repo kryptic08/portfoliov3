@@ -6,9 +6,7 @@ import { shouldPlayHomeIntro } from "@/lib/intro";
 
 export function useHomeState() {
   const [isClient, setIsClient] = useState(false);
-  const [isIntroAnimationFinished, setIsIntroAnimationFinished] = useState(() => {
-    return !shouldPlayHomeIntro();
-  });
+  const [isIntroAnimationFinished, setIsIntroAnimationFinished] = useState(false);
   const [isRadialMenuOpen, setIsRadialMenuOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
 
@@ -18,7 +16,11 @@ export function useHomeState() {
 
   useEffect(() => {
     setIsClient(true);
-  }, []);
+    if (!shouldPlayHomeIntro()) {
+      setIsIntroAnimationFinished(true);
+      setIntroComplete(true);
+    }
+  }, [setIntroComplete]);
 
   useEffect(() => {
     if (!isClient || typeof window === "undefined") return;
@@ -48,7 +50,11 @@ export function useHomeState() {
       if (lenis) return;
 
       const { default: Lenis } = await import("lenis");
-      lenis = new Lenis();
+      lenis = new Lenis({
+        lerp: 0.085,
+        smoothWheel: true,
+        wheelMultiplier: 0.95,
+      });
 
       const raf = (time: number) => {
         lenis?.raf(time);

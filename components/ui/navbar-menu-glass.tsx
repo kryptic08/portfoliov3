@@ -14,6 +14,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { useTheme } from "@/context/ThemeProvider";
 import { HamburgerMenu } from "./hamburger-menu";
 import { MusicControls } from "./music-controls";
+import { RolloverText } from "./EraMicro";
 import { cn } from "@/lib/utils";
 
 // Hardware Physics: Fast, tactile, snappy, mimicking a physical spring-loaded button
@@ -228,17 +229,20 @@ export function Menu({
 
       {/* Main Nav Links */}
       <nav
-        className="hidden md:flex items-center gap-2 relative z-10"
+        className="era-hover-group hidden md:flex items-center gap-2 relative z-10"
         onMouseLeave={() => setHoveredIndex(null)}
       >
         {NAV_LINKS.map((link, i) => (
           <div
             key={link.label}
-            className="relative"
+            className={cn(
+              "era-hover-item relative",
+              link.label === "Contact" && "is-active",
+            )}
             onMouseEnter={() => setHoveredIndex(i)}
           >
             <AnimatePresence>
-              {(hoveredIndex === i || link.label === "Contact") && (
+              {(hoveredIndex === i || (hoveredIndex === null && link.label === "Contact")) && (
                 <motion.div
                   layoutId="nav-physical-slider"
                   initial={{ opacity: 0 }}
@@ -255,7 +259,7 @@ export function Menu({
                 />
               )}
             </AnimatePresence>
-            <Link href={link.href}>
+            <Link href={link.href} className="group block">
               <motion.div
                 whileTap={{ y: 2 }} // Physical compression on tap
                 className="px-4 py-2 transition-all duration-200"
@@ -263,7 +267,7 @@ export function Menu({
                 <span
                   className={cn(
                     "text-[11px] font-mono tracking-[0.15em] uppercase whitespace-nowrap",
-                    hoveredIndex === i || link.label === "Contact"
+                    hoveredIndex === i || (hoveredIndex === null && link.label === "Contact")
                       ? theme === "dark"
                         ? "text-white font-extrabold"
                         : "text-neutral-900 font-extrabold"
@@ -272,7 +276,7 @@ export function Menu({
                         : "text-neutral-400 font-bold",
                   )}
                 >
-                  {link.label}
+                  <RolloverText>{link.label}</RolloverText>
                 </span>
               </motion.div>
             </Link>
@@ -481,7 +485,7 @@ export function HoveredLink({
               : "text-neutral-300 group-hover:text-black", // Black text on orange hover is very TE
           )}
         >
-          {children}
+          <RolloverText>{children}</RolloverText>
         </span>
         <motion.svg
           className={cn(

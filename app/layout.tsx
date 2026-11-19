@@ -33,6 +33,7 @@ const instrumentSerif = Instrument_Serif({
   variable: "--font-instrument-serif",
   subsets: ["latin"],
   weight: ["400"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
@@ -207,12 +208,12 @@ export default function RootLayout({
             __html: `
               /* Base styles */
               .light body { 
-                background-color: #f9fafb; 
-                color: #111827; 
+                background-color: #F4F7FA; 
+                color: #001427; 
               }
               .dark body { 
-                background-color: #030712; 
-                color: white; 
+                background-color: #001427; 
+                color: #F5F7FA; 
               }
               .fixed { position: fixed; }
               .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }

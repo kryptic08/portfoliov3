@@ -83,11 +83,11 @@ export const DraggableStar: React.FC<DraggableStarProps> = ({
   maxDragDistance = 100,
   size = 100,
   className,
-  gradientFrom = "#fde047", // yellow-300
-  gradientTo = "#f97316", // orange-500
-  glowColor = "#facc15", // yellow-400
-  hoverGlowRadius = 10, // Increased default radius
-  hoverGlowOpacity = 0.3, // Added opacity control
+  gradientFrom = "#FFFFFF",
+  gradientTo = "#C7D8EC",
+  glowColor = "#FFFFFF",
+  hoverGlowRadius = 6,
+  hoverGlowOpacity = 0.2,
   tooltipText = "Help me reach the star",
   isFloating = true,
   isRotating = true,

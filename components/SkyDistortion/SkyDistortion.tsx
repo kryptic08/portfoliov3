@@ -12,6 +12,8 @@ interface SkyImageProps {
   alt: string;
   className?: string;
   distortion?: boolean;
+  renderImage?: boolean;
+  fluidPalette?: { from: string; to: string };
   onLoad?: () => void;
   onError?: (e: React.SyntheticEvent<HTMLImageElement, Event>) => void;
 }
@@ -89,23 +91,33 @@ function useFluid(
   enabled: boolean,
   palette: { from: string; to: string }
 ) {
+  const paletteRef = useRef({
+    from: hexToRgb(palette.from),
+    to: hexToRgb(palette.to),
+  });
+
+  useEffect(() => {
+    paletteRef.current = {
+      from: hexToRgb(palette.from),
+      to: hexToRgb(palette.to),
+    };
+  }, [palette.from, palette.to]);
+
   useEffect(() => {
     // Add SSR safety check
     if (typeof window === "undefined" || !enabled || !canvas || !container)
       return;
 
     const pointers: Pointer[] = [pointerPrototype()];
-    const from = hexToRgb(palette.from); // e.g. #858ea6
-    const to = hexToRgb(palette.to); // e.g. #f0f2f5
 
     const config: SplashConfig = {
       SIM_RESOLUTION: 64,
-      DYE_RESOLUTION: 1024,
-      CAPTURE_RESOLUTION: 256,
+      DYE_RESOLUTION: 512,
+      CAPTURE_RESOLUTION: 128,
       DENSITY_DISSIPATION: 0.98, // Slower for persistent, soft clouds
       VELOCITY_DISSIPATION: 0.92, // Controlled flow for natural spread
       PRESSURE: 0.05,
-      PRESSURE_ITERATIONS: 20,
+      PRESSURE_ITERATIONS: 10,
       CURL: 10.0, // distortion
       SPLAT_RADIUS: 2, // cursor
       SPLAT_FORCE: 6200, // distortion
@@ -304,10 +316,10 @@ function useFluid(
           c *= diffuse;
         #endif
         float intensity = max(c.r, max(c.g, c.b));
-        float cloudWisp = smoothstep(0.2, 0.9, intensity); // Tighter range for softer cloud edges
+        float cloudWisp = smoothstep(0.06, 0.72, intensity);
         vec3 skyColor = mix(uTintFrom, uTintTo, cloudWisp);
-        float alpha = intensity * 0.25; // Lower alpha for subtler, cloud-like blending
-        gl_FragColor = vec4(skyColor * cloudWisp, alpha);
+        float alpha = cloudWisp * 0.28;
+        gl_FragColor = vec4(skyColor * alpha, alpha);
       }
     `;
 
@@ -720,9 +732,9 @@ function useFluid(
     function resizeCanvasToContainer() {
       if (!container || !canvas) return;
       const rect = container.getBoundingClientRect();
-      const width = scaleByPixelRatio(rect.width);
-      const height = scaleByPixelRatio(rect.height);
-      if (canvas.width !== width || canvas.height !== height) {
+      const width = Math.max(1, scaleByPixelRatio(rect.width));
+      const height = Math.max(1, scaleByPixelRatio(rect.height));
+      if (!dye || canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
         gl!.viewport(0, 0, width, height);
@@ -740,6 +752,7 @@ function useFluid(
     }
 
     const pointer = pointers[0];
+    let hasPrevPointer = false;
 
     function updatePointerMoveData(
       posX: number,
@@ -747,10 +760,18 @@ function useFluid(
       color: ColorRGB
     ) {
       if (!canvas) return;
-      pointer.prevTexcoordX = pointer.texcoordX;
-      pointer.prevTexcoordY = pointer.texcoordY;
-      pointer.texcoordX = posX / canvas.width;
-      pointer.texcoordY = 1 - posY / canvas.height;
+      const nx = posX / canvas.width;
+      const ny = 1 - posY / canvas.height;
+      if (!hasPrevPointer) {
+        hasPrevPointer = true;
+        pointer.prevTexcoordX = nx;
+        pointer.prevTexcoordY = ny;
+      } else {
+        pointer.prevTexcoordX = pointer.texcoordX;
+        pointer.prevTexcoordY = pointer.texcoordY;
+      }
+      pointer.texcoordX = nx;
+      pointer.texcoordY = ny;
       pointer.deltaX = pointer.texcoordX - pointer.prevTexcoordX;
       pointer.deltaY = pointer.texcoordY - pointer.prevTexcoordY;
       pointer.moved =
@@ -858,6 +879,8 @@ function useFluid(
     }
 
     function render() {
+      if (!dye) return;
+      const { from, to } = paletteRef.current;
       gl!.blendFunc(gl!.ONE, gl!.ONE_MINUS_SRC_ALPHA);
       gl!.enable(gl!.BLEND);
       gl!.useProgram(displayP);
@@ -869,7 +892,7 @@ function useFluid(
         1 / gl!.drawingBufferWidth,
         1 / gl!.drawingBufferHeight
       );
-      blit(null, false);
+      blit(null, true);
     }
 
     let last = performance.now();
@@ -910,19 +933,36 @@ function useFluid(
     render();
 
     function onMove(e: MouseEvent) {
+      if (!active || !isVisible || !container) return;
+      const rect = container.getBoundingClientRect();
+      if (
+        rect.width <= 0 ||
+        rect.height <= 0 ||
+        e.clientX < rect.left ||
+        e.clientX > rect.right ||
+        e.clientY < rect.top ||
+        e.clientY > rect.bottom
+      ) {
+        hasPrevPointer = false;
+        return;
+      }
       lastInteractionTime = performance.now();
-      const p = localPos(e);
+      const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+      const y = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+      const { from, to } = paletteRef.current;
       const wispColor = mixColor(from, to, 0.4 + Math.random() * 0.3); // Slightly varied cloud color
       updatePointerMoveData(
-        scaleByPixelRatio(p.x),
-        scaleByPixelRatio(p.y),
+        scaleByPixelRatio(x),
+        scaleByPixelRatio(y),
         wispColor
       );
       startLoop();
     }
 
     function onEnter() { }
-    function onLeave() { }
+    function onLeave() {
+      hasPrevPointer = false;
+    }
     function onResize() {
       resizeCanvasToContainer();
       if (active && isVisible) {
@@ -938,6 +978,7 @@ function useFluid(
           if (!entry) return;
           isVisible = entry.isIntersecting;
           if (!isVisible) {
+            hasPrevPointer = false;
             stopLoop();
           } else if (performance.now() - lastInteractionTime <= IDLE_SLEEP_MS) {
             startLoop();
@@ -948,7 +989,9 @@ function useFluid(
       io.observe(container);
     }
 
-    container.addEventListener("mousemove", onMove, { passive: true });
+    // Listen on window and bounds-check container so cursor distortion continues working
+    // underneath upper hero overlays (text, DraggableStar, cursor cloud mask).
+    window.addEventListener("mousemove", onMove, { passive: true });
     container.addEventListener("mouseenter", onEnter, { passive: true });
     container.addEventListener("mouseleave", onLeave, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
@@ -957,12 +1000,12 @@ function useFluid(
       active = false;
       stopLoop();
       io?.disconnect();
-      container.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mousemove", onMove);
       container.removeEventListener("mouseenter", onEnter);
       container.removeEventListener("mouseleave", onLeave);
       window.removeEventListener("resize", onResize);
     };
-  }, [canvas, container, enabled, palette.from, palette.to]);
+  }, [canvas, container, enabled]);
 }
 
 const SkyImage: React.FC<SkyImageProps> = ({
@@ -970,18 +1013,20 @@ const SkyImage: React.FC<SkyImageProps> = ({
   alt,
   className = "",
   distortion = true,
+  renderImage = true,
+  fluidPalette,
   onLoad,
   onError,
 }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [containerEl, setContainerEl] = useState<HTMLDivElement | null>(null);
+  const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const [isLoaded, setIsLoaded] = useState(false);
 
   const [fluidMounted, setFluidMounted] = useState(false);
 
-  // If the container disables pointer-events, mousemove can never fire on it,
-  // so creating a WebGL fluid simulation canvas would only waste a WebGL context.
+  // If the container disables pointer-events, mousemove should stay disabled
+  // so creating a WebGL fluid simulation canvas does not waste a WebGL context.
   const effectiveDistortion =
     distortion && !className.includes("pointer-events-none");
 
@@ -1003,10 +1048,15 @@ const SkyImage: React.FC<SkyImageProps> = ({
     };
   }, [effectiveDistortion]);
 
-  useFluid(canvasRef.current, containerRef.current, effectiveDistortion && fluidMounted, {
-    from: "#757e97", // Darker sky blue-grey
-    to: "#b3bacf", // Lighter, almost white for cloud effect
-  });
+  useFluid(
+    canvasEl,
+    containerEl,
+    effectiveDistortion && fluidMounted,
+    fluidPalette ?? {
+      from: "#757e97", // Darker sky blue-grey
+      to: "#b3bacf", // Lighter, almost white for cloud effect
+    }
+  );
 
   useEffect(() => {
     if (imgRef.current?.complete) {
@@ -1021,30 +1071,34 @@ const SkyImage: React.FC<SkyImageProps> = ({
 
   return (
     <div
-      ref={containerRef}
+      ref={setContainerEl}
       className={`absolute inset-0 w-full h-full overflow-hidden ${className}`}
     >
-      {/* Blurred placeholder that shows immediately */}
-      <div
-        className={`absolute inset-0 w-full h-full transition-opacity duration-700 ease-out ${isLoaded ? "opacity-0" : "opacity-100"
-          }`}
-        style={{
-          background: "linear-gradient(to bottom, #a8c0d4, #d4e0ec)",
-        }}
-      />
-      <img
-        ref={imgRef}
-        src={src}
-        alt={alt}
-        decoding="async"
-        className="w-full h-full object-cover pointer-events-none"
-        style={{ display: "block", minWidth: "100%", minHeight: "100%" }}
-        onLoad={handleLoad}
-        onError={onError}
-      />
+      {renderImage && (
+        <>
+          {/* Blurred placeholder that shows immediately */}
+          <div
+            className={`absolute inset-0 w-full h-full transition-opacity duration-700 ease-out ${isLoaded ? "opacity-0" : "opacity-100"
+              }`}
+            style={{
+              background: "linear-gradient(to bottom, #a8c0d4, #d4e0ec)",
+            }}
+          />
+          <img
+            ref={imgRef}
+            src={src}
+            alt={alt}
+            decoding="async"
+            className="w-full h-full object-cover pointer-events-none"
+            style={{ display: "block", minWidth: "100%", minHeight: "100%" }}
+            onLoad={handleLoad}
+            onError={onError}
+          />
+        </>
+      )}
       {effectiveDistortion && fluidMounted && (
         <canvas
-          ref={canvasRef}
+          ref={setCanvasEl}
           className="absolute inset-0 w-full h-full block pointer-events-none"
         />
       )}
@@ -1055,11 +1109,15 @@ const SkyImage: React.FC<SkyImageProps> = ({
 interface SkyBackgroundProps {
   className?: string;
   distortion?: boolean;
+  renderImage?: boolean;
+  fluidPalette?: { from: string; to: string };
 }
 
 export const SkyBackground: React.FC<SkyBackgroundProps> = ({
   className = "",
   distortion = false,
+  renderImage = true,
+  fluidPalette,
 }) => {
   const [loaded, setLoaded] = useState(false);
 
@@ -1074,6 +1132,8 @@ export const SkyBackground: React.FC<SkyBackgroundProps> = ({
       alt="Sky background"
       className={className}
       distortion={distortion}
+      renderImage={renderImage}
+      fluidPalette={fluidPalette}
       onLoad={() => {
         console.log("Background image loaded");
         setLoaded(true);

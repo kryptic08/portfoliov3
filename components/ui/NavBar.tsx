@@ -160,28 +160,26 @@ function NavButton({
       onTouchCancel={endPress}
       onClick={handleClick}
       className={cn(
-        "relative py-2 text-sm font-medium transition-all duration-200 rounded-lg",
-        "focus:outline-none focus:ring-2",
-        isDark ? "focus:ring-white/20" : "focus:ring-blue-500/30",
+        "relative py-2 text-xs font-inter-tight font-bold uppercase tracking-[0.12em] transition-all duration-200 rounded-[8px] cursor-pointer",
+        "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#001427] dark:focus-visible:ring-white",
         orientation === "vertical" ? "w-full justify-start" : "flex-shrink-0",
-        collapsed ? "px-2 justify-center" : "px-4",
+        collapsed ? "px-2.5 justify-center" : "px-4",
         isActive
           ? isDark
-            ? "bg-white text-gray-900 shadow-lg"
-            : "bg-white text-gray-900 shadow-sm border border-gray-200"
+            ? "bg-white text-[#001427] border border-transparent"
+            : "bg-[#001427] text-white border border-transparent"
           : isDark
-          ? "bg-gray-900 text-gray-300 hover:bg-gray-950"
-          : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200/50",
-        isPressed &&
-          (isDark ? "scale-[0.98] bg-gray-800" : "scale-[0.98] bg-gray-200"),
+          ? "bg-[#001427] text-[#B8C7D6] hover:bg-[#0B2640] hover:text-white border border-white/10 hover:border-white/30"
+          : "bg-[#F0F4F8] text-[#001427] hover:bg-[#E4ECF4] border border-[#001427]/10 hover:border-[#001427]/30",
+        isPressed && "scale-[0.97]",
         category.longPressActive &&
-          (isDark ? "bg-blue-900/20" : "bg-blue-100 border-blue-300")
+          (isDark ? "ring-2 ring-white" : "ring-2 ring-[#001427]")
       )}
     >
       {/* Button content */}
       <div
         className={cn(
-          "flex items-center",
+          "relative z-10 flex items-center",
           orientation === "vertical"
             ? collapsed
               ? "justify-center"
@@ -192,9 +190,14 @@ function NavButton({
       >
         <span
           className={cn(
-            collapsed ? "mr-0" : "mr-3",
-            isDark ? "text-gray-300" : "text-gray-700",
-            isActive && "text-gray-900"
+            collapsed ? "mr-0" : "mr-2",
+            isActive
+              ? isDark
+                ? "text-[#001427]"
+                : "text-white"
+              : isDark
+              ? "text-[#8FA3B8]"
+              : "text-[#4A5E75]"
           )}
         >
           {category.icon}
@@ -207,10 +210,7 @@ function NavButton({
         <motion.div
           initial={{ width: 0 }}
           animate={{ width: `${category.longPressProgress || 0}%` }}
-          className={cn(
-            "absolute bottom-0 left-0 h-1 rounded-lg",
-            isDark ? "bg-blue-600" : "bg-blue-500"
-          )}
+          className="absolute bottom-0 left-0 h-1 rounded-b-[8px] bg-[#001427] dark:bg-white"
           transition={{ duration: 0.1 }}
         />
       )}
@@ -220,11 +220,11 @@ function NavButton({
         <motion.div
           layoutId={`activeNavBubble-${orientation}`}
           className={cn(
-            "absolute inset-0 rounded-lg",
-            isDark ? "bg-white" : "bg-white border border-gray-300/30"
+            "absolute inset-0 rounded-[8px]",
+            isDark ? "bg-white" : "bg-[#001427]"
           )}
-          style={{ zIndex: -1 }}
-          transition={{ type: "spring", duration: 0.6 }}
+          style={{ zIndex: 0 }}
+          transition={{ type: "spring", duration: 0.55 }}
         />
       )}
     </button>

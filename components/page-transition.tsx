@@ -136,11 +136,15 @@ function RootPageTransition({
   }, []);
 
   // Timing constants (ms)
-  const COVER_DURATION = 380;   // Fast cloud billow inward to cover screen
-  const HOLD_DURATION = 80;     // Brief hold while route DOM hydrates
-  const UNCOVER_DURATION = 1400; // Radial parting reveal from center outward
+  const COVER_DURATION = 260;     // Fast curtain cover while Next.js navigates in parallel
+  const UNCOVER_DURATION = 1150;  // Kirby logo cloud parting reveal once route arrives
+  const MAX_WAIT_DURATION = 4500; // Fail-safe so overlay never locks the viewport
+
+  const minCoverMetRef = useRef(false);
+  const routeArrivedRef = useRef(false);
 
   const triggerUncover = useCallback(() => {
+    clearTimers();
     setPhase("uncovering");
     const t = setTimeout(() => {
       setPhase("idle");
@@ -152,21 +156,33 @@ function RootPageTransition({
   const startTransitionTo = useCallback(
     (href: string) => {
       if (phaseRef.current === "covering" || phaseRef.current === "covered") return;
+      clearTimers();
+      minCoverMetRef.current = false;
+      routeArrivedRef.current = false;
       setPhase("covering");
 
-      const t1 = setTimeout(() => {
-        setPhase("covered");
-        router.push(href);
-        window.scrollTo(0, 0);
+      // Navigate immediately so Next.js fetches/compiles the next route in parallel
+      router.push(href);
+      window.scrollTo(0, 0);
 
-        const t2 = setTimeout(() => {
+      const tMinCover = setTimeout(() => {
+        minCoverMetRef.current = true;
+        if (routeArrivedRef.current) {
           triggerUncover();
-        }, HOLD_DURATION);
-        timers.current.push(t2);
+        } else {
+          setPhase("covered");
+        }
       }, COVER_DURATION);
-      timers.current.push(t1);
+
+      const tFailSafe = setTimeout(() => {
+        if (phaseRef.current === "covering" || phaseRef.current === "covered") {
+          triggerUncover();
+        }
+      }, MAX_WAIT_DURATION);
+
+      timers.current.push(tMinCover, tFailSafe);
     },
-    [router, triggerUncover, COVER_DURATION, HOLD_DURATION],
+    [router, triggerUncover, COVER_DURATION, MAX_WAIT_DURATION],
   );
 
   // Global click interceptor for internal links
@@ -194,7 +210,6 @@ function RootPageTransition({
         const currentUrl = new URL(window.location.href);
         if (destUrl.origin === currentUrl.origin && destUrl.pathname !== currentUrl.pathname) {
           e.preventDefault();
-          e.stopPropagation();
           startTransitionTo(destUrl.pathname + destUrl.search + destUrl.hash);
         }
       } catch {}
@@ -204,7 +219,7 @@ function RootPageTransition({
     return () => document.removeEventListener("click", handleClick, { capture: true });
   }, [startTransitionTo]);
 
-  // Route change listener (for browser Back/Forward or unintercepted router.push)
+  // Route change listener (uncovers once route arrives, or handles browser Back/Forward)
   useEffect(() => {
     if (!mounted) return;
     const prev = prevPathnameRef.current;
@@ -216,28 +231,34 @@ function RootPageTransition({
       return;
     }
 
+    window.scrollTo(0, 0);
+
+    if (phaseRef.current === "covering" || phaseRef.current === "covered") {
+      routeArrivedRef.current = true;
+      if (minCoverMetRef.current) {
+        triggerUncover();
+      }
+      return;
+    }
+
     // If pathname changed while idle (e.g. browser back/forward buttons)
     if (phaseRef.current === "idle") {
-      window.scrollTo(0, 0);
-      setPhase("covering");
-
-      const t1 = setTimeout(() => {
-        setPhase("covered");
-        const t2 = setTimeout(() => {
-          triggerUncover();
-        }, 50);
-        timers.current.push(t2);
-      }, 180);
-      timers.current.push(t1);
+      clearTimers();
+      setPhase("covered");
+      const t = setTimeout(() => {
+        triggerUncover();
+      }, 60);
+      timers.current.push(t);
     }
   }, [pathname, mounted, triggerUncover]);
 
   const isDark = theme === "dark";
-  const skyColor = isDark ? "#0d1117" : "#9bbbe1";
+  const skyColor = isDark ? "#001427" : "#6F94BA";
 
   const fade = phase === "covering" || phase === "covered" ? 1.0 : 0.0;
-  const transitionSpeed = phase === "covering" ? 7.5 : 1.0;
+  const transitionSpeed = phase === "covering" ? 5.5 : 1.3;
   const isActive = phase !== "idle";
+  const isOpaqueBacking = phase === "covering" || phase === "covered";
 
   const contextValue: PageTransitionContextType = {
     isRoot: true,
@@ -254,13 +275,22 @@ function RootPageTransition({
           className="fixed inset-0 z-[9990] overflow-hidden pointer-events-none transition-opacity duration-300"
           style={{
             opacity: isActive ? 1 : 0,
-            pointerEvents: phase === "covering" || phase === "covered" ? "auto" : "none",
+            pointerEvents: isOpaqueBacking ? "auto" : "none",
           }}
         >
+          <div
+            className="absolute inset-0 transition-opacity duration-150 pointer-events-none"
+            style={{
+              backgroundColor: skyColor,
+              opacity: isOpaqueBacking ? 1 : 0,
+              zIndex: 0,
+            }}
+          />
           <CloudShaderOverlay
             fade={fade}
             transitionSpeed={transitionSpeed}
             skyColor={skyColor}
+            holeShape="kirby-logo"
             zIndex={10}
           />
         </div>
@@ -269,7 +299,7 @@ function RootPageTransition({
       {/* ── Page Content ────────────────────────────────────────────────────── */}
       <div
         className={`relative min-h-screen transition-colors duration-300 ${
-          isDark ? "bg-gray-950" : "bg-gray-50"
+          isDark ? "bg-[#001427] text-[#F5F7FA]" : "bg-[#F4F7FA] text-[#001427]"
         }`}
       >
         {children}

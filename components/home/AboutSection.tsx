@@ -1,31 +1,56 @@
 "use client";
 import React from "react";
 import FlowingMenu from "../FloatingMenu";
+import { useTheme } from "@/context/ThemeProvider";
 
 const demoItems = [
-  { link: '#', text: 'Bicol', image: '/anime-mayon-copy.png' },
-  { link: '#', text: 'Programmer', image: '/21.png' },
-  { link: '#', text: 'Designer', image: '/blue-home-desktop.png' },
-  { link: '#', text: 'Motion Design', image: 'https://picsum.photos/600/400?random=4' }
+  {
+    link: "/",
+    text: "Bicol",
+    image: "/anime-mayon-copy.png",
+  },
+  {
+    link: "/certificates",
+    text: "Programmer",
+    image: "/21.png",
+  },
+  {
+    link: "/projects",
+    text: "Designer",
+    image: "/blue-home-desktop.png",
+  },
+  {
+    link: "/#tech-stack",
+    text: "Motion Design",
+    image: "sky/skyu.png",
+  },
 ];
 
 const AboutSection = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   return (
-    <div className="relative h-fit w-full z-20 bg-gray-950">
-     <FlowingMenu
-     items={demoItems}
-     speed={15}
-     textColor="#ffffff"
-     bgColor="#030712"
-     marqueeBgColor="#ffffff"
-     marqueeTextColor="#120F17"
-     borderColor="#ffffff"
-     
-     />
-
-
-
-    </div>
+    <section
+      id="about"
+      className="relative z-[32] h-fit w-full scroll-mt-24 transition-colors duration-500 mt-0 pt-8 sm:pt-12"
+      style={{ backgroundColor: isDark ? "#001427" : "#F4F7FA" }}
+    >
+      <div
+        className="relative z-20 transition-colors duration-500"
+        style={{ backgroundColor: isDark ? "#001427" : "#F4F7FA" }}
+      >
+        <FlowingMenu
+          items={demoItems}
+          speed={15}
+          textColor={isDark ? "#F5F7FA" : "#001427"}
+          bgColor={isDark ? "#001427" : "#F4F7FA"}
+          marqueeBgColor={isDark ? "#F5F7FA" : "#001427"}
+          marqueeTextColor={isDark ? "#001427" : "#FFFFFF"}
+          borderColor={isDark ? "rgba(245,247,250,0.14)" : "rgba(0,20,39,0.14)"}
+        />
+      </div>
+    </section>
   );
 };
 

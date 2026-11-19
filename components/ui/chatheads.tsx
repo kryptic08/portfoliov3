@@ -29,6 +29,8 @@ const CHAT_MESSAGES: Message[] = [
   { id: 6, text: "Yeah.", sender: "received" },
   { id: 7, text: "Just wait more years 💀", sender: "received" },
   { id: 8, text: "💀", sender: "user" },
+  { id: 9, text: "I sent that a year ago, hi!", sender: "received" },
+  { id: 10, text: "Welp I am graduating so..", sender: "user"}
 ];
 
 // ==============================
@@ -39,7 +41,7 @@ const ReceivedTail = () => (
     viewBox="0 0 8 13"
     width="8"
     height="13"
-    className="absolute bottom-0 -left-[7px] text-gray-200 fill-current"
+    className="absolute bottom-0 -left-[7px] text-white dark:text-[#061D33] fill-current"
   >
     <path d="M8 0C8 0 5.066 1.838 2.837 4.292C0.609 6.745 0 13 0 13L8 13L8 0Z" />
   </svg>
@@ -50,7 +52,7 @@ const UserTail = () => (
     viewBox="0 0 8 13"
     width="8"
     height="13"
-    className="absolute bottom-0 -right-[7px] text-blue-500 fill-current"
+    className="absolute bottom-0 -right-[7px] text-[#C1121F] fill-current"
   >
     <path d="M0 0C0 0 2.934 1.838 5.163 4.292C7.391 6.745 8 13 8 13L0 13L0 0Z" />
   </svg>
@@ -61,22 +63,20 @@ const UserTail = () => (
 // ==============================
 export default function ChatHeads() {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const isLightweightModeRef = useRef(false);
+  const reducedMotionRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const compactQuery = window.matchMedia(
-      "(max-width: 1023px), (pointer: coarse), (prefers-reduced-motion: reduce)",
-    );
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => {
-      isLightweightModeRef.current = compactQuery.matches;
+      reducedMotionRef.current = motionQuery.matches;
     };
 
     sync();
-    compactQuery.addEventListener("change", sync);
+    motionQuery.addEventListener("change", sync);
 
-    return () => compactQuery.removeEventListener("change", sync);
+    return () => motionQuery.removeEventListener("change", sync);
   }, []);
 
   useEffect(() => {
@@ -97,36 +97,20 @@ export default function ChatHeads() {
       cleanupContext = gsap.context(() => {
         const bubbles = gsap.utils.toArray<HTMLElement>(".chat-bubble");
 
-        if (isLightweightModeRef.current) {
-          gsap.fromTo(
-            bubbles,
-            {
-              opacity: 0,
-              y: 28,
-            },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.4,
-              ease: "power2.out",
-              stagger: 0.08,
-              scrollTrigger: {
-                trigger: containerRef.current,
-                start: "top 90%",
-                once: true,
-              },
-            },
-          );
-
+        if (
+          reducedMotionRef.current ||
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ) {
+          gsap.set(bubbles, { opacity: 1, x: 0, y: 0 });
           return;
         }
 
-        // Animate ALL bubbles with stagger (cleaner + smoother)
+        // Unified staggered entrance + left/right scroll-reactive bubble slide across all screen sizes
         gsap.fromTo(
           bubbles,
           {
             opacity: 0,
-            y: 90,
+            y: () => (window.innerWidth < 640 ? 48 : 90),
           },
           {
             opacity: 1,
@@ -136,7 +120,8 @@ export default function ChatHeads() {
             stagger: 0.12,
             scrollTrigger: {
               trigger: containerRef.current,
-              start: "top 80%",
+              start: "top 82%",
+              invalidateOnRefresh: true,
             },
           },
         );
@@ -147,15 +132,21 @@ export default function ChatHeads() {
 
           gsap.fromTo(
             bubble,
-            { x: isUser ? 50 : -50 },
+            {
+              x: () => {
+                const slide = window.innerWidth < 640 ? 28 : 50;
+                return isUser ? slide : -slide;
+              },
+            },
             {
               x: 0,
               duration: 0.6,
               ease: "power3.out",
               scrollTrigger: {
                 trigger: bubble,
-                start: "top 85%",
+                start: "top 86%",
                 toggleActions: "play none none reverse",
+                invalidateOnRefresh: true,
               },
             },
           );
@@ -175,7 +166,7 @@ export default function ChatHeads() {
     <div className="relative font-sans z-30">
       <div
         ref={containerRef}
-        className="max-w-md mx-auto p-4 flex flex-col gap-4 lg:gap-6 pb-8 lg:pb-64"
+        className="max-w-md mx-auto p-4 flex flex-col gap-4 lg:gap-6 pb-8 md:pb-20 lg:pb-64"
       >
         {CHAT_MESSAGES.map((msg) => {
           const isUser = msg.sender === "user";
@@ -186,8 +177,8 @@ export default function ChatHeads() {
               data-sender={msg.sender}
               className={`chat-bubble relative max-w-[80%] px-4 py-2.5 text-[15px] shadow-sm ${
                 isUser
-                  ? "self-end bg-blue-500 text-white rounded-2xl rounded-br-sm"
-                  : "self-start bg-gray-200 text-gray-800 rounded-2xl rounded-bl-sm"
+                  ? "self-end bg-[#C1121F] text-white rounded-2xl rounded-br-sm"
+                  : "self-start bg-white dark:bg-[#061D33] text-[#001427] dark:text-[#F5F7FA] rounded-2xl rounded-bl-sm"
               }`}
             >
               {msg.text}

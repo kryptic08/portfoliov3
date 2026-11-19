@@ -109,10 +109,10 @@ function CircleSlice({
     "Z",
   ].join(" ");
 
-  // Teenage Engineering distinct color palette
-  const baseFill = isDark ? "#2A2A2A" : "#F0F0EE";
-  const hoverFill = "#FF5E00"; // Signature TE Orange
-  const strokeColor = isDark ? "#111111" : "#D4D4D0";
+  // Unified #001427 Navy, White Cloud & #C1121F Crimson palette
+  const baseFill = isDark ? "#061D33" : "#FFFFFF";
+  const hoverFill = "#C1121F";
+  const strokeColor = isDark ? "#000D1A" : "#D2DCE6";
 
   return (
     <>
@@ -290,8 +290,8 @@ export function RadialMenu({
             className={cn(
               "relative flex flex-col items-center justify-center p-6 sm:p-10 rounded-[32px] sm:rounded-[40px] shadow-[0_30px_60px_rgba(0,0,0,0.6)] border-2",
               isDark
-                ? "bg-[#1C1C1C] border-[#333] shadow-[inset_0_2px_4px_rgba(255,255,255,0.05),0_20px_50px_rgba(0,0,0,0.8)]"
-                : "bg-[#EAEAE8] border-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.8),0_20px_50px_rgba(0,0,0,0.3)]",
+                ? "bg-[#001427] border-white/15 shadow-lg"
+                : "bg-[#F4F7FA] border-white shadow-lg",
             )}
             onClick={(e) => e.stopPropagation()}
           >
