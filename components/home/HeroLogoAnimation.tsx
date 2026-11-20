@@ -18,7 +18,7 @@ const DotLottieReact = dynamic(
   },
 );
 
-const HERO_LOGO_SRC = "/Kry_Logo%20Animation.lottie";
+const HERO_LOGO_SRC = "/kry-logo-animation.lottie";
 // Reverse playback across [0, 171] skips trailing blank frames (171..180) so
 // "KIRBY COPE" immediately enters first, followed by "KOC." and the Kirby icon.
 const REVERSE_SEGMENT: [number, number] = [0, 171];
@@ -34,17 +34,50 @@ const RENDER_CONFIG = {
   freezeOnOffscreen: false,
 } as const;
 
+let prefetchedHeroLogoPromise: Promise<ArrayBuffer | null> | null = null;
+
+function prefetchHeroLogoBuffer(): Promise<ArrayBuffer | null> {
+  if (typeof window === "undefined") return Promise.resolve(null);
+  if (!prefetchedHeroLogoPromise) {
+    prefetchedHeroLogoPromise = fetch(HERO_LOGO_SRC, { cache: "force-cache" })
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .catch(() => null);
+  }
+  return prefetchedHeroLogoPromise;
+}
+
+// Kick off the 9.6 KB fetch immediately on client module evaluation so it is
+// already buffered in memory before dotLottie WASM finishes initializing.
+if (typeof window !== "undefined") {
+  prefetchHeroLogoBuffer();
+}
+
 export function HeroLogoAnimation() {
   const { theme } = useTheme();
-  const { introComplete } = useLottie();
+  const { startLottie, introComplete } = useLottie();
   const isDark = theme === "dark";
+  const canPlay = startLottie || introComplete;
 
   const containerRef = useRef<HTMLHeadingElement | null>(null);
   const dotLottieRef = useRef<DotLottie | null>(null);
   const [dotLottie, setDotLottie] = useState<DotLottie | null>(null);
+  const [lottieData, setLottieData] = useState<ArrayBuffer | null>(null);
+  const [bufferResolved, setBufferResolved] = useState(false);
   const [lottieReady, setLottieReady] = useState(false);
   const [isInView, setIsInView] = useState(true);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    prefetchHeroLogoBuffer().then((buf) => {
+      if (cancelled) return;
+      if (buf) setLottieData(buf);
+      setBufferResolved(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Track user's reduced-motion preference
   useEffect(() => {
@@ -102,7 +135,7 @@ export function HeroLogoAnimation() {
     };
   }, [dotLottie]);
 
-  // Coordinate playback with intro completion, viewport visibility, and reduced motion
+  // Coordinate playback with intro reveal (75%+), viewport visibility, and reduced motion
   useEffect(() => {
     const instance = dotLottieRef.current;
     if (!instance || !lottieReady) return;
@@ -113,7 +146,7 @@ export function HeroLogoAnimation() {
       return;
     }
 
-    if (!introComplete) {
+    if (!canPlay) {
       instance.pause();
       instance.setFrame(REVERSE_SEGMENT[1]);
       return;
@@ -124,7 +157,7 @@ export function HeroLogoAnimation() {
     } else {
       instance.pause();
     }
-  }, [lottieReady, introComplete, isInView, prefersReducedMotion]);
+  }, [lottieReady, canPlay, isInView, prefersReducedMotion]);
 
   return (
     <h1
@@ -136,10 +169,25 @@ export function HeroLogoAnimation() {
       }}
     >
       <span className="sr-only">KIRBY COPE</span>
+
+      {/* Instant vector wordmark shown until the dotLottie WASM canvas is ready */}
+      {!lottieReady && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src="/kirby-cope-logo.svg"
+          alt=""
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none h-full w-auto object-contain select-none transition-opacity duration-300",
+            isDark ? "brightness-0 invert" : "brightness-0",
+          )}
+        />
+      )}
+
       <div
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute left-1/2 top-1/2 transition-[opacity,filter] duration-500",
+          "pointer-events-none absolute left-1/2 top-1/2 transition-[opacity,filter] duration-300",
           isDark ? "brightness-0 invert" : "brightness-0",
           lottieReady ? "opacity-100" : "opacity-0",
         )}
@@ -151,18 +199,21 @@ export function HeroLogoAnimation() {
           transform: "translate(-50.2%, -50.4%)",
         }}
       >
-        <DotLottieReact
-          src={HERO_LOGO_SRC}
-          mode="reverse"
-          speed={PLAYBACK_SPEED}
-          loop={!prefersReducedMotion}
-          autoplay={false}
-          segment={REVERSE_SEGMENT}
-          useFrameInterpolation
-          renderConfig={RENDER_CONFIG}
-          dotLottieRefCallback={handleDotLottieRef}
-          style={{ width: "100%", height: "100%" }}
-        />
+        {bufferResolved && (
+          <DotLottieReact
+            data={lottieData ?? undefined}
+            src={lottieData ? undefined : HERO_LOGO_SRC}
+            mode="reverse"
+            speed={PLAYBACK_SPEED}
+            loop={!prefersReducedMotion}
+            autoplay={false}
+            segment={REVERSE_SEGMENT}
+            useFrameInterpolation
+            renderConfig={RENDER_CONFIG}
+            dotLottieRefCallback={handleDotLottieRef}
+            style={{ width: "100%", height: "100%" }}
+          />
+        )}
       </div>
     </h1>
   );

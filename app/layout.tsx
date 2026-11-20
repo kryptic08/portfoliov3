@@ -222,6 +222,20 @@ export default function RootLayout({
           }}
         />
 
+        {/* Preload critical Lottie animations so they fetch in parallel with HTML/JS */}
+        <link
+          rel="preload"
+          href="/kirby-logo.lottie"
+          as="fetch"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href="/kry-logo-animation.lottie"
+          as="fetch"
+          crossOrigin="anonymous"
+        />
+
         {/* Favicons & Manifest */}
         <link rel="icon" href="/favicon.ico" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
