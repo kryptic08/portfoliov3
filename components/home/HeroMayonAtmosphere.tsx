@@ -10,7 +10,7 @@ import { useTheme } from "@/context/ThemeProvider";
 
 const MAYON_GLB_PATH = "/models/mayon.glb";
 const CLOUD_TEXTURE_PATH = "/textures/cloud.png";
-const ASTRONAUT_TEX_PATH = "/mefall.png";
+const ASTRONAUT_TEX_PATH = "/mefall.webp";
 
 // Preload Mt. Mayon GLB, SkyClinics cumulus sprite, & 3D depth-occluded Astronaut immediately
 useGLTF.preload(MAYON_GLB_PATH);
@@ -1107,9 +1107,9 @@ function BackgroundSkyClouds({
     [perspFov, aspect],
   );
 
-  const segments = isMobile ? 7 : 10;
-  const ringInnerSegments = isMobile ? 10 : 12;
-  const ringOuterSegments = isMobile ? 11 : 14;
+  const segments = isMobile ? 5 : 10;
+  const ringInnerSegments = isMobile ? 8 : 12;
+  const ringOuterSegments = isMobile ? 9 : 14;
 
   const layers = useMemo(() => {
     const { width: w, height: h } = frustum;
@@ -1340,7 +1340,7 @@ function MidHorizonCloudSea({
     [perspFov, aspect],
   );
 
-  const segments = isMobile ? 8 : 12;
+  const segments = isMobile ? 6 : 12;
 
   const layers = useMemo(() => {
     const { width: w, height: h } = frustum;
@@ -1479,9 +1479,9 @@ function ForegroundLensClouds({
     [perspFov, aspect],
   );
 
-  const segments = isMobile ? 8 : 12;
-  const foreRingInnerSegments = isMobile ? 12 : 16;
-  const foreRingOuterSegments = isMobile ? 14 : 18;
+  const segments = isMobile ? 6 : 12;
+  const foreRingInnerSegments = isMobile ? 9 : 16;
+  const foreRingOuterSegments = isMobile ? 10 : 18;
 
   const layers = useMemo(() => {
     const { width: w, height: h } = frustum;
@@ -1881,9 +1881,11 @@ const BUS_GRASS_FRAG = /* glsl */ `
 
     float covSum = 0.0;
     float toneSum = 0.0;
-    // 9-tap directional shutter blur + dual prime-frequency stalk overlay breaks all periodic picket-fence symmetry
+    bool mobileGrass = uResolution.x < 768.0;
+    // Directional shutter blur + dual prime-frequency stalk overlay (5-tap on mobile, 9-tap on desktop)
     for (int i = -4; i <= 4; i++) {
-      float dx = (float(i) / 4.0) * blurSpan;
+      if (mobileGrass && (i < -2 || i > 2)) continue;
+      float dx = (float(i) / (mobileGrass ? 2.0 : 4.0)) * blurSpan;
       vec2 s1 = evalStalkSample(xBase + dx, clamp(yNorm, 0.0, 1.05), colScale, layerSeed);
       vec2 s2 = evalStalkSample(xBase + dx + 0.37, clamp(yNorm, 0.0, 1.05), colScale * 0.73, layerSeed + 17.0);
       float combCov = max(s1.x, s2.x * 0.88);
@@ -1891,7 +1893,7 @@ const BUS_GRASS_FRAG = /* glsl */ `
       covSum += combCov;
       toneSum += combCov * combTone;
     }
-    float cov = clamp(covSum / 7.5, 0.0, 1.0);
+    float cov = clamp(covSum / (mobileGrass ? 4.2 : 7.5), 0.0, 1.0);
     float tone = covSum > 0.001 ? clamp(toneSum / covSum, 0.0, 1.0) : 0.0;
 
     vec3 col = mix(stemShadowCol, bladeSunCol, smoothstep(0.15, 0.78, tone));
@@ -3028,6 +3030,8 @@ export default function HeroMayonAtmosphere({
   const [bursts, setBursts] = useState<CelestialBurst[]>([]);
   const [visible, setVisible] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
+  const [isLowEnd, setIsLowEnd] = useState(false);
+  const [isTabHidden, setIsTabHidden] = useState(false);
 
   const handleCelestialClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -3045,13 +3049,30 @@ export default function HeroMayonAtmosphere({
   };
 
   useEffect(() => {
-    const syncDevice = () => setIsMobile(window.innerWidth < 768);
+    const syncDevice = () => {
+      const mobile = window.innerWidth < 768;
+      setIsMobile(mobile);
+      const cores = navigator.hardwareConcurrency || 8;
+      const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory || 8;
+      setIsLowEnd(mobile && (cores <= 4 || mem <= 4));
+    };
     syncDevice();
     window.addEventListener("resize", syncDevice, { passive: true });
-    return () => window.removeEventListener("resize", syncDevice);
+
+    const syncVis = () => setIsTabHidden(document.hidden);
+    syncVis();
+    document.addEventListener("visibilitychange", syncVis);
+
+    return () => {
+      window.removeEventListener("resize", syncDevice);
+      document.removeEventListener("visibilitychange", syncVis);
+    };
   }, []);
 
   useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia("(pointer: fine)").matches) {
+      return;
+    }
     const onPointerMove = (e: PointerEvent) => {
       if (window.innerWidth <= 0 || window.innerHeight <= 0) return;
       pointerRef.current.x = Math.max(0, Math.min(1, e.clientX / window.innerWidth));
@@ -3103,8 +3124,8 @@ export default function HeroMayonAtmosphere({
         }}
       >
         <Canvas
-          dpr={isMobile ? [1, 1.35] : [1, 1.35]}
-          frameloop={visible ? "always" : "demand"}
+          dpr={isLowEnd ? [0.85, 1] : isMobile ? [1, 1.05] : [1, 1.35]}
+          frameloop={visible && !isTabHidden ? "always" : "demand"}
           camera={{ position: [-0.8, 84.0, 12.0], fov: 16, near: 0.5, far: 2600 }}
           gl={{
             antialias: false,

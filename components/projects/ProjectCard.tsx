@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import type { Project } from "@/types/project";
 import { motion } from "framer-motion";
@@ -48,6 +49,39 @@ export default function ProjectCard({
 }: ProjectCardProps) {
   const mediaImage = getProjectImage(project);
   const mediaVideo = getProjectVideo(project);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!mediaVideo || !el || typeof IntersectionObserver === "undefined") {
+      if (mediaVideo) setShouldLoadVideo(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        if (entry.isIntersecting) {
+          setShouldLoadVideo(true);
+          if (project.videoAutoplay !== false) {
+            el.play().catch(() => {});
+          }
+        } else {
+          el.pause();
+        }
+      },
+      { rootMargin: "200px 0px", threshold: 0.05 },
+    );
+
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      el.pause();
+    };
+  }, [mediaVideo, project.videoAutoplay]);
+
   const showDemo = hasValidUrl(project.liveDemo ?? project.live_demo);
   const showCode = hasValidUrl(project.github);
   const hasActions = showDemo || showCode;
@@ -98,18 +132,19 @@ export default function ProjectCard({
       <button
         type="button"
         onClick={() => onOpen(project)}
-        aria-label={`Open details for ${project.title}`}
         className="flex flex-1 flex-col text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--md-sys-color-primary)] rounded-[28px]"
       >
         <div className="w-full p-3 pb-0">
           <div className="relative aspect-video w-full overflow-hidden rounded-[20px] bg-[var(--md-sys-color-surface-container-high)] transition-[border-radius] duration-300 group-hover:rounded-[24px]">
             {mediaVideo ? (
               <video
-                src={mediaVideo}
-                autoPlay={project.videoAutoplay !== false}
+                ref={videoRef}
+                src={shouldLoadVideo ? mediaVideo : undefined}
+                poster={mediaImage || undefined}
                 muted
                 loop
                 playsInline
+                preload={shouldLoadVideo ? "metadata" : "none"}
                 className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.2,0,0,1)] group-hover:scale-[1.03]"
               />
             ) : mediaImage ? (
@@ -139,9 +174,9 @@ export default function ProjectCard({
         <div
           className={`flex flex-1 flex-col px-5 pt-4 ${hasActions ? "pb-2" : "pb-5"}`}
         >
-          <h3 className="line-clamp-2 font-inter-tight text-[19px] font-semibold leading-snug tracking-[-0.02em] text-[var(--md-sys-color-on-surface)] transition-colors group-hover:text-[var(--md-sys-color-primary)]">
+          <h2 className="line-clamp-2 font-inter-tight text-[19px] font-semibold leading-snug tracking-[-0.02em] text-[var(--md-sys-color-on-surface)] transition-colors group-hover:text-[var(--md-sys-color-primary)]">
             {project.title}
-          </h3>
+          </h2>
 
           <p className="mt-1.5 line-clamp-2 font-inter-tight text-sm leading-relaxed text-[var(--md-sys-color-on-surface-variant)]">
             {project.description}

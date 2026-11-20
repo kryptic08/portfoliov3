@@ -1,9 +1,14 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { useTheme } from "@/context/ThemeProvider";
 import Image from "next/image";
-import { ChatBotUI } from "./ChatBotUI";
 import { useChat, ChatMessage, MessageRole } from "@/context/ChatProvider";
+
+const ChatBotUI = dynamic(
+  () => import("./ChatBotUI").then((mod) => mod.ChatBotUI),
+  { ssr: false }
+);
 
 // Define position options
 export type ChatBotPosition = "right" | "left" | "center";
@@ -363,6 +368,7 @@ const ChatBot: React.FC<ChatBotProps> = ({ position = "right" }) => {
         showChatButton && (
           <button
             onClick={handleOpenChat}
+            aria-label="Open AI chat assistant"
             className={`fixed bottom-6 ${getButtonPositionClass()} group transition-all duration-500 ease-in-out ${
               showChatButton ? "opacity-100 scale-100" : "opacity-0 scale-0"
             } ${isAnimating ? "animate-bounce" : ""}`}
@@ -375,12 +381,11 @@ const ChatBot: React.FC<ChatBotProps> = ({ position = "right" }) => {
               } hover:scale-105 transition-all duration-300`}
             >
               <Image
-                src="/profile.jpg"
+                src="/profile.webp"
                 alt="Kirby Cope"
                 fill
-                sizes="64px"
+                sizes="56px"
                 className="object-cover select-none pointer-events-none"
-                priority
               />
             </div>
 

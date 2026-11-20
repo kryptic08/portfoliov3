@@ -720,6 +720,8 @@ function stepFade(current: number, target: number, speed: number, dt: number): n
 
 export interface CloudShaderOverlayProps {
   fade?: number;
+  /** Optional starting fade value on mount (defaults to fade) */
+  initialFade?: number;
   /** Optional Framer Motion value (0.0 -> 1.0) for direct 60fps scroll-driven control */
   fadeMotionValue?: MotionValue<number>;
   className?: string;
@@ -735,6 +737,7 @@ export interface CloudShaderOverlayProps {
 
 export function CloudShaderOverlay({
   fade = 0,
+  initialFade: initialFadeProp,
   fadeMotionValue,
   className = "",
   zIndex = 50,
@@ -746,8 +749,10 @@ export function CloudShaderOverlay({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [canvasReady, setCanvasReady] = useState(false);
 
-  const initialFade = fadeMotionValue ? fadeMotionValue.get() : fade;
-  const fadeTargetRef = useRef(initialFade);
+  const initialFade = fadeMotionValue
+    ? fadeMotionValue.get()
+    : (initialFadeProp ?? fade);
+  const fadeTargetRef = useRef(fadeMotionValue ? fadeMotionValue.get() : fade);
   const currentFadeRef = useRef(initialFade);
   const fadeMotionValueRef = useRef(fadeMotionValue);
   fadeMotionValueRef.current = fadeMotionValue;
@@ -962,6 +967,8 @@ export function CloudShaderOverlay({
       gl.deleteProgram(program);
       gl.deleteShader(vs);
       gl.deleteShader(fs);
+      canvas.width = 1;
+      canvas.height = 1;
     };
   }, [initWebGL]);
 

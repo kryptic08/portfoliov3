@@ -135,7 +135,7 @@ export default function NotFound() {
                   className="w-48 h-48 sm:w-60 sm:h-60 lg:w-64 lg:h-64 rounded-xl overflow-hidden border border-border bg-card p-2 shadow-sm"
                 >
                   <Image
-                    src="/angrycat.jpg"
+                    src="/angrycat.webp"
                     alt="Angry Cat"
                     width={384}
                     height={384}

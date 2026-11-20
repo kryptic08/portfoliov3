@@ -30,8 +30,13 @@ import {
   checkAdminStatus,
 } from "@/lib/auth";
 import { updateProject, deleteProject } from "@/data/projects";
+import dynamic from "next/dynamic";
 import ProjectCard from "@/components/projects/ProjectCard";
-import ProjectDetailModal from "@/components/projects/ProjectDetailModal";
+
+const ProjectDetailModal = dynamic(
+  () => import("@/components/projects/ProjectDetailModal"),
+  { ssr: false }
+);
 import {
   DropdownMenu,
   DropdownMenuContent,

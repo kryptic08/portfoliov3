@@ -37,7 +37,7 @@ interface ChatBotUIProps {
   inputRef: React.RefObject<HTMLInputElement>;
   messagesEndRef: React.RefObject<HTMLDivElement>;
   currentTheme?: string; // Add explicit theme prop
-  position?: "left" | "right"; // Add position prop to control chat position
+  position?: "left" | "right" | "center"; // Add position prop to control chat position
 }
 
 export function ChatBotUI({
@@ -205,7 +205,7 @@ export function ChatBotUI({
         className="prose-sm dark:prose-invert max-w-none break-words"
         rehypePlugins={[rehypeRaw, rehypeSanitize]}
         components={{
-          code({ node, inline, className, children, ...props }) {
+          code({ node, inline, className, children, ...props }: any) {
             return inline ? (
               <code
                 className="px-1 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-[11px]"
@@ -367,7 +367,7 @@ export function ChatBotUI({
         300,
       );
     }
-  }, [isKeyboardVisible]);
+  }, [isKeyboardVisible, messagesEndRef]);
 
   return (
     <div
@@ -454,8 +454,8 @@ export function ChatBotUI({
                     <Image
                       src={
                         isBatmanResponse(message.content)
-                          ? "/we.png"
-                          : "/profile.jpg"
+                          ? "/we.webp"
+                          : "/profile.webp"
                       }
                       alt={
                         isBatmanResponse(message.content)
@@ -465,7 +465,6 @@ export function ChatBotUI({
                       width={32}
                       height={32}
                       className="object-cover pointer-events-none"
-                      priority
                     />
                   </div>
                 </div>
@@ -516,14 +515,13 @@ export function ChatBotUI({
                       messages[messages.length - 1].content
                         .toLowerCase()
                         .includes("secret identity")
-                        ? "/we.png"
-                        : "/profile.jpg"
+                        ? "/we.webp"
+                        : "/profile.webp"
                     }
                     alt="Kirby Cope"
                     width={32}
                     height={32}
                     className="object-cover pointer-events-none"
-                    priority
                   />
                 </div>
               </div>
@@ -595,12 +593,11 @@ export function ChatBotUI({
                   >
                     <div className="relative w-full h-full">
                       <Image
-                        src="/profile.jpg"
+                        src="/profile.webp"
                         alt="Kirby Cope Avatar"
                         fill
                         sizes="40px"
                         className="object-cover pointer-events-none opacity-95"
-                        priority
                       />
                     </div>
                   </div>

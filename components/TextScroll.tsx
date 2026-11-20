@@ -51,6 +51,7 @@ const TextScroll: React.FC<TextScrollProps> = ({
       const scrollTriggerModule = await import("gsap/ScrollTrigger");
       const ScrollTrigger = scrollTriggerModule.ScrollTrigger;
       gsap.registerPlugin(ScrollTrigger);
+      ScrollTrigger.config({ ignoreMobileResize: true });
 
       if (isCancelled || !containerRef.current) return;
 

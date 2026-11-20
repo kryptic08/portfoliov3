@@ -501,8 +501,10 @@ export default function AboutCosmicStage() {
             }}
           >
             <img
-              src="/ME.png"
+              src="/ME.webp"
               alt="Kirby Cope portrait"
+              loading="lazy"
+              decoding="async"
               draggable={false}
               className="h-full w-full object-contain object-bottom drop-shadow-[0_28px_65px_rgba(15,23,42,0.55)]"
             />

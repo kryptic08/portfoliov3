@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +31,12 @@ export default function ImageWithFallback({
   const [error, setError] = useState(false);
   const [attemptedSources, setAttemptedSources] = useState<string[]>([]);
   const [currentSrc, setCurrentSrc] = useState(src);
+
+  useEffect(() => {
+    setCurrentSrc(src);
+    setError(false);
+    setAttemptedSources([]);
+  }, [src]);
 
   // Process the input src to ensure it's valid
   const processedSrc = processSrc(src, isGitHubHosted);
@@ -175,6 +181,8 @@ export default function ImageWithFallback({
     <img
       src={currentSrc}
       alt={alt}
+      loading="lazy"
+      decoding="async"
       className={cn(className, "pointer-events-none")}
       onError={handleError}
       style={{ objectFit }}

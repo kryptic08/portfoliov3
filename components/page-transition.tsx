@@ -269,7 +269,7 @@ function RootPageTransition({
   return (
     <PageTransitionContext.Provider value={contextValue}>
       {/* ── Global WebGL Cloud Page Transition Overlay ───────────────────────── */}
-      {mounted && (
+      {mounted && isActive && (
         <div
           aria-hidden="true"
           className="fixed inset-0 z-[9990] overflow-hidden pointer-events-none transition-opacity duration-300"
@@ -287,6 +287,7 @@ function RootPageTransition({
             }}
           />
           <CloudShaderOverlay
+            initialFade={phase === "covering" ? 0.0 : 1.0}
             fade={fade}
             transitionSpeed={transitionSpeed}
             skyColor={skyColor}

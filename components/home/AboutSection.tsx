@@ -7,22 +7,22 @@ const demoItems = [
   {
     link: "/",
     text: "Bicol",
-    image: "/anime-mayon-copy.png",
+    image: "/anime-mayon-copy.webp",
   },
   {
     link: "/certificates",
     text: "Programmer",
-    image: "/21.png",
+    image: "/21.webp",
   },
   {
     link: "/projects",
     text: "Designer",
-    image: "/blue-home-desktop.png",
+    image: "/blue-home-desktop.webp",
   },
   {
     link: "/#tech-stack",
     text: "Motion Design",
-    image: "sky/skyu.png",
+    image: "/Sky/skyu.webp",
   },
 ];
 

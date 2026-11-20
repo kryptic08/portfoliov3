@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 
 type Theme = "light" | "dark";
 
@@ -16,6 +16,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>("dark");
   const [mounted, setMounted] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const hasAppliedInitialRef = useRef(false);
 
   // Initialize theme from localStorage and system preference on mount
   useEffect(() => {
@@ -38,8 +39,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!mounted) return;
 
-    setIsTransitioning(true);
-    document.documentElement.classList.add("theme-changing");
+    const isUserToggle = hasAppliedInitialRef.current;
+    hasAppliedInitialRef.current = true;
+
+    if (isUserToggle) {
+      setIsTransitioning(true);
+      document.documentElement.classList.add("theme-changing");
+    }
 
     document.documentElement.setAttribute("data-theme", theme);
     document.documentElement.classList.remove("light", "dark");
@@ -58,6 +64,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       document.body.style.backgroundColor = "#001427";
       document.body.style.color = "#F5F7FA";
     }
+
+    if (!isUserToggle) return;
 
     const cleanup = setTimeout(() => {
       document.documentElement.classList.remove("theme-changing");

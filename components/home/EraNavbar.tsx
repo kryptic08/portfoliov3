@@ -41,7 +41,7 @@ const OVERLAY_ITEMS: OverlayNavItem[] = [
     index: "01",
     label: "Home",
     href: "/",
-    image: "/b1.png",
+    image: "/b1.webp",
     caption: "Introduction",
     width: 400,
     height: 340,
@@ -50,7 +50,7 @@ const OVERLAY_ITEMS: OverlayNavItem[] = [
     index: "02",
     label: "Projects",
     href: "/projects",
-    image: "/stickers/project-sticker.png",
+    image: "/stickers/project-sticker.webp",
     caption: "Selected Works",
     width: 1920,
     height: 553,
@@ -59,7 +59,7 @@ const OVERLAY_ITEMS: OverlayNavItem[] = [
     index: "03",
     label: "Certificates",
     href: "/certificates",
-    image: "/stickers/certificate-sticker.png",
+    image: "/stickers/certificate-sticker.webp",
     caption: "Credentials",
     width: 1920,
     height: 606,
@@ -68,7 +68,7 @@ const OVERLAY_ITEMS: OverlayNavItem[] = [
     index: "04",
     label: "Blog",
     href: "https://blog.kirbycope.com",
-    image: "/stickers/blog-sticker.png",
+    image: "/stickers/blog-sticker.webp",
     caption: "Journal & Notes",
     width: 1920,
     height: 606,
@@ -169,8 +169,8 @@ function ArchitecturalThemeToggle({ isLightInk }: { isLightInk: boolean }) {
         "transition-colors duration-[400ms] ease-[cubic-bezier(0.65,0.05,0,1)]",
         "focus-visible:ring-2 focus-visible:ring-[#001427] dark:focus-visible:ring-white",
         isLightInk
-          ? "bg-[#061D33]/90 border-white/15 text-[#F5F7FA] hover:border-white/35 backdrop-blur-md"
-          : "bg-white/95 border-[#001427]/15 text-[#001427] hover:border-[#001427]/35 backdrop-blur-md",
+          ? "bg-[#061D33]/92 border-white/15 text-[#F5F7FA] hover:border-white/35"
+          : "bg-white/95 border-[#001427]/15 text-[#001427] hover:border-[#001427]/35",
       )}
     >
       {/* Sliding Architectural Active Block (Clean Midnight / White) */}
@@ -228,8 +228,8 @@ function CompactThemeToggle({ isLightInk }: { isLightInk: boolean }) {
         "transition-colors duration-[400ms] ease-[cubic-bezier(0.65,0.05,0,1)]",
         "focus-visible:ring-2 focus-visible:ring-[#001427] dark:focus-visible:ring-white",
         isLightInk
-          ? "bg-[#061D33]/90 border-white/15 text-[#F5F7FA] hover:bg-white hover:border-white hover:text-[#001427] backdrop-blur-md"
-          : "bg-white/95 border-[#001427]/15 text-[#001427] hover:bg-[#001427] hover:border-[#001427] hover:text-white backdrop-blur-md",
+          ? "bg-[#061D33]/92 border-white/15 text-[#F5F7FA] hover:bg-white hover:border-white hover:text-[#001427]"
+          : "bg-white/95 border-[#001427]/15 text-[#001427] hover:bg-[#001427] hover:border-[#001427] hover:text-white",
       )}
     >
       {isDark ? (
@@ -261,8 +261,8 @@ function ArchitecturalSoundToggle({ isLightInk }: { isLightInk: boolean }) {
         "transition-colors duration-[400ms] ease-[cubic-bezier(0.65,0.05,0,1)]",
         "focus-visible:ring-2 focus-visible:ring-[#001427] dark:focus-visible:ring-white",
         isLightInk
-          ? "bg-[#061D33]/90 border-white/15 text-[#F5F7FA] hover:bg-white hover:border-white hover:text-[#001427] backdrop-blur-md"
-          : "bg-white/95 border-[#001427]/15 text-[#001427] hover:bg-[#001427] hover:border-[#001427] hover:text-white backdrop-blur-md",
+          ? "bg-[#061D33]/92 border-white/15 text-[#F5F7FA] hover:bg-white hover:border-white hover:text-[#001427]"
+          : "bg-white/95 border-[#001427]/15 text-[#001427] hover:bg-[#001427] hover:border-[#001427] hover:text-white",
       )}
     >
       {isEnabled ? (
@@ -375,7 +375,13 @@ export function EraNavbar({ activeSectionId: _activeSectionId = "hero" }: EraNav
       <header
         data-nav-wrap=""
         data-nav-theme={isLightInk ? "light" : "dark"}
-        className="fixed inset-x-0 top-0 z-[9990] pointer-events-none select-none"
+        className="fixed inset-x-0 top-0 z-[9990] pointer-events-none select-none isolate"
+        style={{
+          transform: "translate3d(0,0,0)",
+          WebkitTransform: "translate3d(0,0,0)",
+          backfaceVisibility: "hidden",
+          WebkitBackfaceVisibility: "hidden",
+        }}
       >
         {/* Feathered-bottom theme-aware frosted sky-mist apron */}
         <div
@@ -529,8 +535,8 @@ export function EraNavbar({ activeSectionId: _activeSectionId = "hero" }: EraNav
                     ? "bg-white border-white text-[#001427]"
                     : "bg-[#001427] border-[#001427] text-white"
                   : isLightInk
-                    ? "bg-[#061D33]/90 border-white/15 text-[#F5F7FA] hover:bg-white hover:border-white hover:text-[#001427] backdrop-blur-md"
-                    : "bg-white/95 backdrop-blur-md border-[#001427]/15 text-[#001427] hover:bg-[#001427] hover:border-[#001427] hover:text-white",
+                    ? "bg-[#061D33]/92 border-white/15 text-[#F5F7FA] hover:bg-white hover:border-white hover:text-[#001427]"
+                    : "bg-white/95 border-[#001427]/15 text-[#001427] hover:bg-[#001427] hover:border-[#001427] hover:text-white",
               )}
             >
               <span

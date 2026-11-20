@@ -11,27 +11,27 @@ export interface BusStickerSlot {
 }
 
 /**
- * Die-cut RGBA PNG sticker slots applied to the solid theme-colored exterior hull.
- * Replace files in `public/stickers/` (`*.png` with RGBA alpha channel) to customize the look.
+ * Die-cut RGBA WebP sticker slots applied to the solid theme-colored exterior hull.
+ * Contact and ambient drop shadows are pre-baked into the WebP alpha channels for 60fps mobile zoom.
  */
 export const BUS_EXTERIOR_STICKERS: BusStickerSlot[] = [
   {
     id: "ai-drive-slap",
-    src: "/stickers/bus-sticker-1.png",
+    src: "/stickers/bus-sticker-1.webp",
     alt: "Can AI Drive? Yeah Unforch street sticker",
     className:
       "left-[8%] sm:left-[11.5%] bottom-[11.5%] sm:bottom-[10.5%] w-[36%] sm:w-[31%] max-w-[500px] -rotate-[1.8deg]",
   },
   {
     id: "hows-my-coding",
-    src: "/stickers/bus-sticker-2.png",
+    src: "/stickers/bus-sticker-2.webp",
     alt: "How's My Coding? Let's Work! Call Me decal",
     className:
       "left-[54%] sm:left-[52%] bottom-[9.5%] sm:bottom-[8.5%] w-[28%] sm:w-[23.5%] max-w-[375px] rotate-[2.2deg]",
   },
   {
     id: "albay-bicol-sign",
-    src: "/stickers/bus-sticker-3.png",
+    src: "/stickers/bus-sticker-3.webp",
     alt: "Albay Bicol Philippines route sticker",
     className:
       "left-[33%] sm:left-[38%] top-[41%] sm:top-[45.5%] w-[33%] sm:w-[26.5%] max-w-[450px] -rotate-[2deg]",
@@ -41,6 +41,7 @@ export const BUS_EXTERIOR_STICKERS: BusStickerSlot[] = [
 interface BusExteriorOverlayProps {
   isDark: boolean;
   isMobile?: boolean;
+  active?: boolean;
   opacity: MotionValue<number>;
   zoomScale: MotionValue<number>;
   zoomX: MotionValue<number> | MotionValue<string>;
@@ -61,15 +62,26 @@ const VALANCE_RIGHT = Array.from({ length: 19 }, (_, i) => 1103 + i * 36);
 const CORRUGATED_RIBS = [718, 748, 778, 808, 838];
 
 /**
- * Option 1: Full-Bleed Solid-Body Rectangular Exterior (`#030712` dark / `#f3f4f6` light, zero gradients,
- * zero wheels) using the native panoramic window cutouts (`32.55% 34.72%`) so the zoom-out transition
- * from `buss.png` is 100% seamless without clipping, sculpted with realistic 3D `<feDropShadow>` panels
- * and Philippine Jeepney details (stepped diagonal speed stripes, window valance scallops, star studs,
- * corrugated rear ribs, and 3 die-cut stickers).
+ * Compound even-odd SVG path for the 1920x1080 coach body shell with two rounded rectangular
+ * panoramic window cutouts:
+ * - Left forward window: x=220, y=135, w=810, h=480, rx=6
+ * - Right rear window:   x=1095, y=135, w=695, h=480, rx=6
+ * Eliminates the 1920x1080 offscreen SVG <mask> luminance buffer during 10x mobile zoom.
+ */
+const COACH_HULL_EVENODD_PATH =
+  "M0,0 H1920 V1080 H0 Z " +
+  "M226,135 H1024 A6,6 0 0 1 1030,141 V609 A6,6 0 0 1 1024,615 H226 A6,6 0 0 1 220,609 V141 A6,6 0 0 1 226,135 Z " +
+  "M1101,135 H1784 A6,6 0 0 1 1790,141 V609 A6,6 0 0 1 1784,615 H1101 A6,6 0 0 1 1095,609 V141 A6,6 0 0 1 1101,135 Z";
+
+/**
+ * Full-Bleed Solid-Body Rectangular Exterior (`#001427` dark / `#F4F7FA` light)
+ * using the native panoramic window cutouts (`32.55% 34.72%`) so the zoom-out transition
+ * from `buss.webp` is 100% seamless without clipping, sculpted with pure vector 3D shadow
+ * underlays (zero runtime `<feDropShadow>` filter surfaces) and Philippine Jeepney details.
  */
 export default function BusExteriorOverlay({
   isDark,
-  isMobile,
+  active = true,
   opacity,
   zoomScale,
   zoomX,
@@ -82,19 +94,22 @@ export default function BusExteriorOverlay({
   const subtleStroke = isDark ? "rgba(245,247,250,0.10)" : "rgba(0,20,39,0.08)";
   const surroundGlass = isDark ? "#000A14" : "#001427";
 
-  const shadowColorStrong = isDark ? "rgba(0,0,0,0.92)" : "rgba(15,23,42,0.22)";
-  const shadowColorSoft = isDark ? "rgba(0,0,0,0.75)" : "rgba(15,23,42,0.14)";
+  const shadowColorStrong = isDark ? "rgba(0,0,0,0.68)" : "rgba(15,23,42,0.16)";
+  const shadowColorSoft = isDark ? "rgba(0,0,0,0.34)" : "rgba(15,23,42,0.08)";
 
   return (
     <motion.div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-[38] overflow-hidden will-change-transform"
-      style={{ opacity }}
+      className="pointer-events-none absolute inset-0 z-[38]"
+      style={{
+        opacity,
+        display: active ? "block" : "none",
+      }}
     >
       <motion.div
         className="relative h-full w-full will-change-transform"
         style={{
-          transformOrigin: isMobile ? "32.55% 34.72%" : "32.55% 34.72%",
+          transformOrigin: "32.55% 34.72%",
           scale: zoomScale,
           x: zoomX,
           y: zoomY,
@@ -103,47 +118,41 @@ export default function BusExteriorOverlay({
         <svg
           viewBox="0 0 1920 1080"
           preserveAspectRatio="none"
-          className="block h-full w-full"
+          className="block h-full w-full overflow-visible"
+          style={{ overflow: "visible" }}
         >
-          <defs>
-            <mask id="coachSolidRectMask">
-              <rect x="0" y="0" width="1920" height="1080" fill="#ffffff" />
-              {/* Forward panoramic rectangular window cutout */}
-              <rect x="220" y="135" width="810" height="480" rx="6" fill="#000000" />
-              {/* Rear panoramic rectangular window cutout framing Kirby */}
-              <rect x="1095" y="135" width="695" height="480" rx="6" fill="#000000" />
-            </mask>
+          {/* Portrait / mobile top & bottom solid-body extensions so tall viewports never expose gaps above or below the 16:9 coach stage */}
+          <rect x="-480" y="-1800" width="2880" height="1802" fill={solidHullColor} />
+          <rect x="-480" y="1078" width="2880" height="1802" fill={solidHullColor} />
+          <rect x="-480" y="-2" width="482" height="1084" fill={solidHullColor} />
+          <rect x="1918" y="-2" width="482" height="1084" fill={solidHullColor} />
 
-            {/* 3D raised panel drop shadow for body-colored luggage bays & Jeepney panels */}
-            <filter id="coachPanelShadow" x="-8%" y="-8%" width="116%" height="124%">
-              <feDropShadow dx="0" dy="3" stdDeviation="2.5" floodColor={shadowColorStrong} />
-              <feDropShadow dx="0" dy="12" stdDeviation="11" floodColor={shadowColorSoft} />
-            </filter>
-
-            {/* Deep extruded molding drop shadow for beltline rub-rails & window frames */}
-            <filter id="coachMoldingShadow" x="-5%" y="-20%" width="110%" height="160%">
-              <feDropShadow dx="0" dy="4" stdDeviation="3" floodColor={shadowColorStrong} />
-              <feDropShadow dx="0" dy="10" stdDeviation="8" floodColor={shadowColorSoft} />
-            </filter>
-
-            {/* Recessed handle pocket, rib & window depth shadow */}
-            <filter id="coachRecessShadow" x="-12%" y="-12%" width="124%" height="130%">
-              <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor={shadowColorStrong} />
-            </filter>
-          </defs>
-
-          {/* 100% solid site-body coach shell */}
-          <rect
-            x="0"
-            y="0"
-            width="1920"
-            height="1080"
+          {/* 100% solid site-body coach shell with zero-mask even-odd window cutouts */}
+          <path
+            fillRule="evenodd"
+            clipRule="evenodd"
+            d={COACH_HULL_EVENODD_PATH}
             fill={solidHullColor}
-            mask="url(#coachSolidRectMask)"
           />
 
-          <g mask="url(#coachSolidRectMask)">
+          <g>
             {/* Upper cant-rail body panel lip casting downward shadow onto window header */}
+            <rect
+              x="64"
+              y="78"
+              width="1792"
+              height="32"
+              rx="4"
+              fill={shadowColorSoft}
+            />
+            <rect
+              x="64"
+              y="75"
+              width="1792"
+              height="30"
+              rx="3"
+              fill={shadowColorStrong}
+            />
             <rect
               x="64"
               y="72"
@@ -153,7 +162,6 @@ export default function BusExteriorOverlay({
               fill={solidHullColor}
               stroke={panelStroke}
               strokeWidth="1.2"
-              filter="url(#coachMoldingShadow)"
               vectorEffect="non-scaling-stroke"
             />
             <line
@@ -166,7 +174,15 @@ export default function BusExteriorOverlay({
               vectorEffect="non-scaling-stroke"
             />
             {ROOF_MARKERS.map((mx) => (
-              <g key={mx} filter="url(#coachRecessShadow)">
+              <g key={mx}>
+                <rect
+                  x={mx - 3}
+                  y="83"
+                  width="32"
+                  height="11"
+                  rx="2"
+                  fill={shadowColorStrong}
+                />
                 <rect
                   x={mx - 3}
                   y="80"
@@ -182,7 +198,23 @@ export default function BusExteriorOverlay({
               </g>
             ))}
 
-            {/* Left A-Pillar 3D body-colored aerodynamic vent slats with drop shadows */}
+            {/* Left A-Pillar 3D body-colored aerodynamic vent slats */}
+            <rect
+              x="76"
+              y="143"
+              width="116"
+              height="480"
+              rx="5"
+              fill={shadowColorSoft}
+            />
+            <rect
+              x="76"
+              y="138"
+              width="116"
+              height="480"
+              rx="4"
+              fill={shadowColorStrong}
+            />
             <rect
               x="76"
               y="135"
@@ -192,7 +224,6 @@ export default function BusExteriorOverlay({
               fill={solidHullColor}
               stroke={panelStroke}
               strokeWidth="1.4"
-              filter="url(#coachPanelShadow)"
               vectorEffect="non-scaling-stroke"
             />
             <line
@@ -205,22 +236,46 @@ export default function BusExteriorOverlay({
               vectorEffect="non-scaling-stroke"
             />
             {[168, 194, 220, 246, 272].map((vy) => (
-              <rect
-                key={vy}
-                x="96"
-                y={vy}
-                width="76"
-                height="12"
-                rx="2"
-                fill={solidHullColor}
-                stroke={panelStroke}
-                strokeWidth="1"
-                filter="url(#coachRecessShadow)"
-                vectorEffect="non-scaling-stroke"
-              />
+              <g key={vy}>
+                <rect
+                  x="96"
+                  y={vy + 3}
+                  width="76"
+                  height="12"
+                  rx="2"
+                  fill={shadowColorStrong}
+                />
+                <rect
+                  x="96"
+                  y={vy}
+                  width="76"
+                  height="12"
+                  rx="2"
+                  fill={solidHullColor}
+                  stroke={panelStroke}
+                  strokeWidth="1"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </g>
             ))}
 
             {/* Center B-Pillar 3D molded body-colored structural post between windows */}
+            <rect
+              x="1040"
+              y="139"
+              width="45"
+              height="488"
+              rx="5"
+              fill={shadowColorSoft}
+            />
+            <rect
+              x="1040"
+              y="134"
+              width="45"
+              height="488"
+              rx="4"
+              fill={shadowColorStrong}
+            />
             <rect
               x="1040"
               y="131"
@@ -230,7 +285,6 @@ export default function BusExteriorOverlay({
               fill={solidHullColor}
               stroke={panelStroke}
               strokeWidth="1.5"
-              filter="url(#coachPanelShadow)"
               vectorEffect="non-scaling-stroke"
             />
             <line
@@ -244,6 +298,14 @@ export default function BusExteriorOverlay({
             />
             <rect
               x="1051"
+              y="163"
+              width="23"
+              height="36"
+              rx="2"
+              fill={shadowColorStrong}
+            />
+            <rect
+              x="1051"
               y="160"
               width="23"
               height="36"
@@ -251,13 +313,28 @@ export default function BusExteriorOverlay({
               fill={solidHullColor}
               stroke={panelStroke}
               strokeWidth="1"
-              filter="url(#coachRecessShadow)"
               vectorEffect="non-scaling-stroke"
             />
             <rect x="1055" y="166" width="15" height="6" fill="#C1121F" />
             <rect x="1055" y="176" width="15" height="6" fill="#FFFFFF" opacity="0.85" />
 
             {/* 3D Extruded Body-Color Beltline / Waist Rub-Rail Molding (y = 634..670) */}
+            <rect
+              x="64"
+              y="642"
+              width="1820"
+              height="38"
+              rx="5"
+              fill={shadowColorSoft}
+            />
+            <rect
+              x="64"
+              y="638"
+              width="1820"
+              height="36"
+              rx="4"
+              fill={shadowColorStrong}
+            />
             <rect
               x="64"
               y="634"
@@ -267,7 +344,6 @@ export default function BusExteriorOverlay({
               fill={solidHullColor}
               stroke={panelStroke}
               strokeWidth="1.6"
-              filter="url(#coachMoldingShadow)"
               vectorEffect="non-scaling-stroke"
             />
             <line
@@ -289,7 +365,7 @@ export default function BusExteriorOverlay({
               vectorEffect="non-scaling-stroke"
             />
 
-            {/* 3D Sculpted Body-Color Underfloor Bay Doors (BAY 01..03) with Drop Shadows */}
+            {/* 3D Sculpted Body-Color Underfloor Bay Doors (BAY 01..03) */}
             {LUGGAGE_BAYS.map((bay) => (
               <g key={bay.id}>
                 <rect
@@ -302,6 +378,22 @@ export default function BusExteriorOverlay({
                 />
                 <rect
                   x={bay.x}
+                  y="702"
+                  width={bay.w}
+                  height="272"
+                  rx="6"
+                  fill={shadowColorSoft}
+                />
+                <rect
+                  x={bay.x}
+                  y="697"
+                  width={bay.w}
+                  height="272"
+                  rx="5"
+                  fill={shadowColorStrong}
+                />
+                <rect
+                  x={bay.x}
                   y="694"
                   width={bay.w}
                   height="272"
@@ -309,7 +401,6 @@ export default function BusExteriorOverlay({
                   fill={solidHullColor}
                   stroke={panelStroke}
                   strokeWidth="1.6"
-                  filter="url(#coachPanelShadow)"
                   vectorEffect="non-scaling-stroke"
                 />
                 <line
@@ -323,6 +414,14 @@ export default function BusExteriorOverlay({
                 />
                 <rect
                   x={bay.x + 14}
+                  y="713"
+                  width={bay.w - 28}
+                  height="200"
+                  rx="3"
+                  fill={shadowColorStrong}
+                />
+                <rect
+                  x={bay.x + 14}
                   y="710"
                   width={bay.w - 28}
                   height="200"
@@ -330,8 +429,15 @@ export default function BusExteriorOverlay({
                   fill={solidHullColor}
                   stroke={subtleStroke}
                   strokeWidth="1.2"
-                  filter="url(#coachRecessShadow)"
                   vectorEffect="non-scaling-stroke"
+                />
+                <rect
+                  x={bay.x + 36}
+                  y="692"
+                  width="32"
+                  height="11"
+                  rx="2"
+                  fill={shadowColorStrong}
                 />
                 <rect
                   x={bay.x + 36}
@@ -342,8 +448,15 @@ export default function BusExteriorOverlay({
                   fill={solidHullColor}
                   stroke={panelStroke}
                   strokeWidth="1.2"
-                  filter="url(#coachRecessShadow)"
                   vectorEffect="non-scaling-stroke"
+                />
+                <rect
+                  x={bay.x + bay.w - 68}
+                  y="692"
+                  width="32"
+                  height="11"
+                  rx="2"
+                  fill={shadowColorStrong}
                 />
                 <rect
                   x={bay.x + bay.w - 68}
@@ -354,7 +467,6 @@ export default function BusExteriorOverlay({
                   fill={solidHullColor}
                   stroke={panelStroke}
                   strokeWidth="1.2"
-                  filter="url(#coachRecessShadow)"
                   vectorEffect="non-scaling-stroke"
                 />
                 {/* Recessed pneumatic latch pocket + body-color flush pull handle */}
@@ -371,6 +483,14 @@ export default function BusExteriorOverlay({
                 />
                 <rect
                   x={bay.x + bay.w / 2 - 36}
+                  y="927"
+                  width="72"
+                  height="22"
+                  rx="3"
+                  fill={shadowColorStrong}
+                />
+                <rect
+                  x={bay.x + bay.w / 2 - 36}
                   y="924"
                   width="72"
                   height="22"
@@ -378,7 +498,6 @@ export default function BusExteriorOverlay({
                   fill={solidHullColor}
                   stroke={panelStroke}
                   strokeWidth="1.2"
-                  filter="url(#coachRecessShadow)"
                   vectorEffect="non-scaling-stroke"
                 />
                 <rect
@@ -390,7 +509,6 @@ export default function BusExteriorOverlay({
                   fill={solidHullColor}
                   stroke={topHighlight}
                   strokeWidth="1"
-                  filter="url(#coachRecessShadow)"
                   vectorEffect="non-scaling-stroke"
                 />
                 <rect
@@ -405,19 +523,19 @@ export default function BusExteriorOverlay({
             ))}
 
             {/* Stepped Diagonal Jeepney Speed Stripes harmonized with #C1121F, #001427 & White */}
-            <g filter="url(#coachRecessShadow)">
+            <g>
               <path
-                d="M 690,966 L 950,636 L 1765,636 L 1825,546 L 1852,546 L 1782,652 L 966,652 L 718,966 Z"
+                d="M 690,966 L 950,636 L 1786,636 L 1840,546 L 1864,546 L 1802,652 L 966,652 L 718,966 Z"
                 fill="#C1121F"
                 opacity="0.94"
               />
               <path
-                d="M 722,966 L 970,654 L 1785,654 L 1854,548 L 1874,556 L 1800,668 L 986,668 L 750,966 Z"
+                d="M 722,966 L 970,654 L 1804,654 L 1866,548 L 1884,556 L 1818,668 L 986,668 L 750,966 Z"
                 fill="#FFFFFF"
                 opacity="0.90"
               />
               <path
-                d="M 754,966 L 990,670 L 1804,670 L 1876,560 L 1886,572 L 1816,682 L 1004,682 L 778,966 Z"
+                d="M 754,966 L 990,670 L 1820,670 L 1886,560 L 1896,572 L 1832,682 L 1004,682 L 778,966 Z"
                 fill={isDark ? "#4D79A8" : "#001427"}
                 opacity="0.88"
               />
@@ -425,7 +543,11 @@ export default function BusExteriorOverlay({
 
             {/* 4-Point Jeepney Diamond Star Studs along lower bay panel */}
             {STAR_STUDS.map((sx) => (
-              <g key={sx} transform={`translate(${sx}, 952)`} filter="url(#coachRecessShadow)">
+              <g key={sx} transform={`translate(${sx}, 952)`}>
+                <polygon
+                  points="0,-5 2.8,0 10,2 2.8,4 0,9 -2.8,4 -10,2 -2.8,0"
+                  fill={shadowColorStrong}
+                />
                 <polygon
                   points="0,-7 2.8,-2 10,0 2.8,2 0,7 -2.8,2 -10,0 -2.8,-2"
                   fill={isDark ? "#E8EFF7" : "#001427"}
@@ -435,7 +557,7 @@ export default function BusExteriorOverlay({
               </g>
             ))}
 
-            {/* Rear Jeepney Corrugated Side Panel + Lower Intercooler Access Door (Solid Body Color + Drop Shadow) */}
+            {/* Rear Jeepney Corrugated Side Panel + Lower Intercooler Access Door */}
             <g>
               <rect
                 x="1446"
@@ -447,6 +569,22 @@ export default function BusExteriorOverlay({
               />
               <rect
                 x="1448"
+                y="702"
+                width="342"
+                height="164"
+                rx="6"
+                fill={shadowColorSoft}
+              />
+              <rect
+                x="1448"
+                y="697"
+                width="342"
+                height="164"
+                rx="5"
+                fill={shadowColorStrong}
+              />
+              <rect
+                x="1448"
                 y="694"
                 width="342"
                 height="164"
@@ -454,7 +592,6 @@ export default function BusExteriorOverlay({
                 fill={solidHullColor}
                 stroke={panelStroke}
                 strokeWidth="1.6"
-                filter="url(#coachPanelShadow)"
                 vectorEffect="non-scaling-stroke"
               />
               <line
@@ -468,22 +605,30 @@ export default function BusExteriorOverlay({
               />
               {/* 3D Stamped Body-Color Horizontal Corrugated Jeepney Ribs */}
               {CORRUGATED_RIBS.map((ry) => (
-                <rect
-                  key={ry}
-                  x="1468"
-                  y={ry}
-                  width="302"
-                  height="12"
-                  rx="3"
-                  fill={solidHullColor}
-                  stroke={panelStroke}
-                  strokeWidth="1.1"
-                  filter="url(#coachRecessShadow)"
-                  vectorEffect="non-scaling-stroke"
-                />
+                <g key={ry}>
+                  <rect
+                    x="1468"
+                    y={ry + 3}
+                    width="302"
+                    height="12"
+                    rx="3"
+                    fill={shadowColorStrong}
+                  />
+                  <rect
+                    x="1468"
+                    y={ry}
+                    width="302"
+                    height="12"
+                    rx="3"
+                    fill={solidHullColor}
+                    stroke={panelStroke}
+                    strokeWidth="1.1"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </g>
               ))}
 
-              {/* Lower rear service door in solid body color with drop shadow */}
+              {/* Lower rear service door in solid body color */}
               <rect
                 x="1446"
                 y="870"
@@ -494,6 +639,22 @@ export default function BusExteriorOverlay({
               />
               <rect
                 x="1448"
+                y="880"
+                width="342"
+                height="94"
+                rx="6"
+                fill={shadowColorSoft}
+              />
+              <rect
+                x="1448"
+                y="875"
+                width="342"
+                height="94"
+                rx="5"
+                fill={shadowColorStrong}
+              />
+              <rect
+                x="1448"
                 y="872"
                 width="342"
                 height="94"
@@ -501,7 +662,6 @@ export default function BusExteriorOverlay({
                 fill={solidHullColor}
                 stroke={panelStroke}
                 strokeWidth="1.6"
-                filter="url(#coachPanelShadow)"
                 vectorEffect="non-scaling-stroke"
               />
               <line
@@ -515,6 +675,14 @@ export default function BusExteriorOverlay({
               />
               <rect
                 x="1474"
+                y="911"
+                width="42"
+                height="16"
+                rx="2"
+                fill={shadowColorStrong}
+              />
+              <rect
+                x="1474"
                 y="908"
                 width="42"
                 height="16"
@@ -522,8 +690,15 @@ export default function BusExteriorOverlay({
                 fill={solidHullColor}
                 stroke={panelStroke}
                 strokeWidth="1.2"
-                filter="url(#coachRecessShadow)"
                 vectorEffect="non-scaling-stroke"
+              />
+              <rect
+                x="1660"
+                y="909"
+                width="104"
+                height="18"
+                rx="3"
+                fill={shadowColorStrong}
               />
               <rect
                 x="1660"
@@ -534,13 +709,28 @@ export default function BusExteriorOverlay({
                 fill="#FFFFFF"
                 stroke={panelStroke}
                 strokeWidth="1"
-                filter="url(#coachRecessShadow)"
                 vectorEffect="non-scaling-stroke"
               />
             </g>
 
             {/* 3D Recessed Multi-Chamber Vertical Rear Tail & Marker Lamp Housing */}
-            <g filter="url(#coachPanelShadow)">
+            <g>
+              <rect
+                x="1832"
+                y="702"
+                width="54"
+                height="198"
+                rx="6"
+                fill={shadowColorSoft}
+              />
+              <rect
+                x="1832"
+                y="697"
+                width="54"
+                height="198"
+                rx="5"
+                fill={shadowColorStrong}
+              />
               <rect
                 x="1832"
                 y="694"
@@ -560,14 +750,22 @@ export default function BusExteriorOverlay({
                 rx="3"
                 fill={seamGapColor}
               />
-              <rect x="1842" y="704" width="34" height="50" rx="2" fill="#C1121F" filter="url(#coachRecessShadow)" />
-              <rect x="1842" y="760" width="34" height="36" rx="2" fill="#FFFFFF" filter="url(#coachRecessShadow)" />
-              <rect x="1842" y="802" width="34" height="48" rx="2" fill="#C1121F" filter="url(#coachRecessShadow)" />
-              <rect x="1842" y="856" width="34" height="24" rx="2" fill="#F4F7FA" filter="url(#coachRecessShadow)" />
+              <rect x="1842" y="704" width="34" height="50" rx="2" fill="#C1121F" />
+              <rect x="1842" y="760" width="34" height="36" rx="2" fill="#FFFFFF" />
+              <rect x="1842" y="802" width="34" height="48" rx="2" fill="#C1121F" />
+              <rect x="1842" y="856" width="34" height="24" rx="2" fill="#F4F7FA" />
             </g>
 
             {/* Front side clearance reflectors in 3D body-colored bezel */}
-            <g filter="url(#coachRecessShadow)">
+            <g>
+              <rect
+                x="60"
+                y="881"
+                width="82"
+                height="24"
+                rx="3"
+                fill={shadowColorStrong}
+              />
               <rect
                 x="60"
                 y="878"
@@ -586,6 +784,22 @@ export default function BusExteriorOverlay({
             {/* 3D Molded Body-Color Lower Skirt / Rocker Rail (y = 974..998) */}
             <rect
               x="64"
+              y="980"
+              width="1820"
+              height="26"
+              rx="4"
+              fill={shadowColorSoft}
+            />
+            <rect
+              x="64"
+              y="977"
+              width="1820"
+              height="24"
+              rx="3"
+              fill={shadowColorStrong}
+            />
+            <rect
+              x="64"
               y="974"
               width="1820"
               height="24"
@@ -593,7 +807,6 @@ export default function BusExteriorOverlay({
               fill={solidHullColor}
               stroke={panelStroke}
               strokeWidth="1.5"
-              filter="url(#coachMoldingShadow)"
               vectorEffect="non-scaling-stroke"
             />
             <line
@@ -606,7 +819,15 @@ export default function BusExteriorOverlay({
               vectorEffect="non-scaling-stroke"
             />
             {ROCKER_MARKERS.map((rx) => (
-              <g key={rx} filter="url(#coachRecessShadow)">
+              <g key={rx}>
+                <rect
+                  x={rx - 3}
+                  y="982"
+                  width="48"
+                  height="14"
+                  rx="2"
+                  fill={shadowColorStrong}
+                />
                 <rect
                   x={rx - 3}
                   y="979"
@@ -629,7 +850,18 @@ export default function BusExteriorOverlay({
             { x: 1095, w: 695, scallops: VALANCE_RIGHT },
           ].map((win) => (
             <g key={win.x}>
-              {/* Outer body-colored window frame molding casting realistic drop shadow */}
+              {/* Outer body-colored window frame molding shadow & bezel */}
+              <rect
+                x={win.x - 8}
+                y="131"
+                width={win.w + 16}
+                height="496"
+                rx="8"
+                fill="none"
+                stroke={shadowColorStrong}
+                strokeWidth="13"
+                vectorEffect="non-scaling-stroke"
+              />
               <rect
                 x={win.x - 8}
                 y="127"
@@ -639,10 +871,9 @@ export default function BusExteriorOverlay({
                 fill="none"
                 stroke={solidHullColor}
                 strokeWidth="12"
-                filter="url(#coachMoldingShadow)"
                 vectorEffect="non-scaling-stroke"
               />
-              {/* Inner recessed rubber window gasket casting shadow onto glass */}
+              {/* Inner recessed rubber window gasket */}
               <rect
                 x={win.x}
                 y="135"
@@ -652,7 +883,6 @@ export default function BusExteriorOverlay({
                 fill="none"
                 stroke={surroundGlass}
                 strokeWidth="11"
-                filter="url(#coachRecessShadow)"
                 vectorEffect="non-scaling-stroke"
               />
               {/* Crisp outer architectural bezel trim + top catch-light */}
@@ -685,7 +915,16 @@ export default function BusExteriorOverlay({
                   opacity="0.82"
                 />
               ))}
-              {/* Upper hopper transom bar with realistic drop shadow */}
+              {/* Upper hopper transom bar */}
+              <line
+                x1={win.x + 4}
+                y1="208"
+                x2={win.x + win.w - 4}
+                y2="208"
+                stroke={shadowColorStrong}
+                strokeWidth="5"
+                vectorEffect="non-scaling-stroke"
+              />
               <line
                 x1={win.x + 4}
                 y1="206"
@@ -693,7 +932,6 @@ export default function BusExteriorOverlay({
                 y2="206"
                 stroke={surroundGlass}
                 strokeWidth="5"
-                filter="url(#coachRecessShadow)"
                 vectorEffect="non-scaling-stroke"
               />
               <line
@@ -724,7 +962,6 @@ export default function BusExteriorOverlay({
                 fill={solidHullColor}
                 stroke={panelStroke}
                 strokeWidth="1"
-                filter="url(#coachRecessShadow)"
                 vectorEffect="non-scaling-stroke"
               />
               <rect
@@ -736,26 +973,22 @@ export default function BusExteriorOverlay({
                 fill={solidHullColor}
                 stroke={panelStroke}
                 strokeWidth="1"
-                filter="url(#coachRecessShadow)"
                 vectorEffect="non-scaling-stroke"
               />
             </g>
           ))}
         </svg>
 
-        {/* Die-cut RGBA PNG Stickers with multi-layered physical contact + ambient drop shadows */}
+        {/* Die-cut RGBA WebP Stickers with pre-baked physical contact + ambient drop shadows */}
         {BUS_EXTERIOR_STICKERS.map((sticker) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             key={sticker.id}
             src={sticker.src}
             alt={sticker.alt}
+            loading="lazy"
+            decoding="async"
             draggable={false}
-            style={{
-              filter: isDark
-                ? "drop-shadow(0 3px 4px rgba(0,0,0,0.92)) drop-shadow(0 12px 20px rgba(0,0,0,0.78)) drop-shadow(0 24px 38px rgba(0,0,0,0.55))"
-                : "drop-shadow(0 3px 4px rgba(15,23,42,0.34)) drop-shadow(0 12px 20px rgba(15,23,42,0.24)) drop-shadow(0 22px 32px rgba(15,23,42,0.16))",
-            }}
             className={`pointer-events-none absolute h-auto select-none object-contain ${sticker.className}`}
           />
         ))}

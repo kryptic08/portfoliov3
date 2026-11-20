@@ -90,16 +90,25 @@ const config = {
   			mono: [
   				'var(--font-geist-mono)', 'monospace'
   			],
-
   			'inter-tight': [
   				'var(--font-inter-tight)', 'sans-serif'
   			],
-            'instrument-sans': [
-                'var(--font-instrument-sans)', 'sans-serif'
-            ],
-            'instrument-serif': [
-                'var(--font-instrument-serif)', 'serif'
-            ]
+  			'instrument-sans': [
+  				'var(--font-instrument-sans)', 'sans-serif'
+  			],
+  			'instrument-serif': [
+  				'var(--font-instrument-serif)', 'serif'
+  			],
+  			'jetbrains-mono': [
+  				'var(--font-geist-mono)', 'monospace'
+  			]
+  		},
+  		screens: {
+  			xs: '360px',
+  		},
+  		boxShadow: {
+  			glow: '0 0 15px 1px rgba(255, 255, 255, 0.2)',
+  			'glow-light': '0 0 15px 1px rgba(0, 0, 0, 0.1)',
   		},
   		borderRadius: {
   			lg: 'var(--radius)',
@@ -178,6 +187,47 @@ const config = {
   				to: {
   					transform: 'translateX(calc(-50% - 0.5rem))'
   				}
+  			},
+  			'scroll-left': {
+  				'0%': { transform: 'translateX(0)' },
+  				'100%': { transform: 'translateX(calc(-100% / 3))' }
+  			},
+  			'scroll-right': {
+  				'0%': { transform: 'translateX(calc(-100% / 3))' },
+  				'100%': { transform: 'translateX(0)' }
+  			},
+  			shine: {
+  				'0%': { transform: 'translateX(-200%)', opacity: '0' },
+  				'20%': { opacity: '0.2' },
+  				'80%': { opacity: '0.2' },
+  				'100%': { transform: 'translateX(200%)', opacity: '0' }
+  			},
+  			'shine-button': {
+  				'0%': { transform: 'translateX(-150%)', opacity: '0' },
+  				'20%': { opacity: '0.2' },
+  				'80%': { opacity: '0.2' },
+  				'100%': { transform: 'translateX(150%)', opacity: '0' }
+  			},
+  			'glow-pulse': {
+  				'0%, 100%': { opacity: '0.4' },
+  				'50%': { opacity: '0.8' }
+  			},
+  			oscillate: {
+  				'0%, 100%': { transform: 'rotate(-10deg)' },
+  				'50%': { transform: 'rotate(10deg)' }
+  			},
+  			slideIn: {
+  				'0%': { transform: 'translateX(100%)', opacity: '0' },
+  				'100%': { transform: 'translateX(0)', opacity: '1' }
+  			},
+  			rubberBand: {
+  				'0%': { transform: 'scale3d(1, 1, 1) translateX(100%)', opacity: '0' },
+  				'30%': { transform: 'scale3d(1.25, 0.75, 1) translateX(0)', opacity: '1' },
+  				'40%': { transform: 'scale3d(0.75, 1.25, 1)' },
+  				'50%': { transform: 'scale3d(1.15, 0.85, 1)' },
+  				'65%': { transform: 'scale3d(0.95, 1.05, 1)' },
+  				'75%': { transform: 'scale3d(1.05, 0.95, 1)' },
+  				'100%': { transform: 'scale3d(1, 1, 1)', opacity: '1' }
   			}
   		},
   		animation: {
@@ -190,7 +240,16 @@ const config = {
   			third: 'moveInCircle 40s linear infinite',
   			fourth: 'moveHorizontal 40s ease infinite',
   			fifth: 'moveInCircle 20s ease infinite',
-  			scroll: 'scroll var(--animation-duration, 40s) var(--animation-direction, forwards) linear infinite'
+  			scroll: 'scroll var(--animation-duration, 40s) var(--animation-direction, forwards) linear infinite',
+  			'scroll-left': 'scroll-left 30s linear infinite',
+  			'scroll-right': 'scroll-right 30s linear infinite',
+  			shine: 'shine 8s ease-in-out infinite',
+  			'shine-button': 'shine-button 4s ease-in-out infinite',
+  			'spin-slow': 'spin 6s linear infinite',
+  			'glow-pulse': 'glow-pulse 2s ease-in-out infinite',
+  			oscillate: 'oscillate 3s ease-in-out infinite',
+  			slideIn: 'slideIn 0.3s ease-out forwards',
+  			rubberBand: 'rubberBand 0.8s ease-out forwards'
   		}
   	}
   },

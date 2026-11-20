@@ -13,7 +13,7 @@ function getFallbackProjects(): Project[] {
       id: 9999,
       title: "API Connection Error",
       description: "The application couldn't fetch project data from the API. This could be a server issue or a network problem.",
-      image: "/images/fallback-project.jpg",
+      image: "/og-image.png",
       technologies: ["Next.js", "API"],
       github: "https://github.com/your-username/portfolio-troubleshooting",
       liveDemo: undefined,

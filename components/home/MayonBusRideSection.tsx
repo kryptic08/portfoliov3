@@ -37,6 +37,7 @@ export default function MayonBusRideSection({
 
   const [viewport, setViewport] = useState({ w: 1440, h: 900 });
   const [isSceneActive, setIsSceneActive] = useState(false);
+  const [isExteriorActive, setIsExteriorActive] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   const isInView = useInView(sectionRef, {
@@ -51,9 +52,21 @@ export default function MayonBusRideSection({
   });
 
   useEffect(() => {
-    const syncViewport = () =>
-      setViewport({ w: window.innerWidth || 1440, h: window.innerHeight || 900 });
-    syncViewport();
+    const initialW = window.innerWidth || 1440;
+    const initialH = window.innerHeight || 900;
+    setViewport({ w: initialW, h: initialH });
+
+    const syncViewport = () => {
+      const nextW = window.innerWidth || 1440;
+      const nextH = window.innerHeight || 900;
+      setViewport((prev) => {
+        // Ignore mobile URL bar retract/expand height jitters (<160px) when width is unchanged
+        if (Math.abs(nextW - prev.w) <= 2 && Math.abs(nextH - prev.h) < 160) {
+          return prev;
+        }
+        return { w: nextW, h: nextH };
+      });
+    };
     window.addEventListener("resize", syncViewport, { passive: true });
 
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -90,6 +103,8 @@ export default function MayonBusRideSection({
     lastProgressRef.current = val;
     progressRef.current = val;
     speedBoostRef.current = Math.min(1, speedBoostRef.current + delta * 36);
+    const extActive = val >= 0.69;
+    setIsExteriorActive((prev) => (prev === extActive ? prev : extActive));
   });
 
   // Realistic multi-harmonic highway bus suspension shake + road vibration loop (zero React re-renders)
@@ -136,7 +151,7 @@ export default function MayonBusRideSection({
     };
   }, [isSceneActive, reducedMotion]);
 
-  // Pre-fade container while zoomed 4.55x inside transparent left glass (0 cabin pixels visible -> zero cut)
+  // Pre-fade container while zoomed inside transparent left glass (0 cabin pixels visible -> zero cut)
   const sceneOpacity = useTransform(enterProgress, [0.66, 0.88], [0, 1], {
     clamp: true,
   });
@@ -198,7 +213,7 @@ export default function MayonBusRideSection({
   );
 
   // OUT TRANSITION (p 0.72..0.92): Camera zooms OUT through the forward left window so the
-  // theme-colored exterior closing side of the bus + PNG stickers fill the sticky stage, then
+  // theme-colored exterior closing side of the bus + WebP stickers fill the sticky stage, then
   // unsticks naturally on scroll so the bus rides upward right above #about without leaving a gap.
   const exteriorOpacity = useTransform(p, [0.71, 0.76], [0, 1], {
     clamp: true,
@@ -218,13 +233,12 @@ export default function MayonBusRideSection({
     clamp: true,
   });
 
-  // Trim cabin edges strictly inside glass bounds once exterior settles (zero interior bleed below hull)
-  const interiorClipPath = useTransform(
-    p,
-    [0.82, 0.89],
-    ["inset(0% 0% 0% 0%)", "inset(12% 3% 43% 3%)"],
-    { clamp: true },
-  );
+  // Trim cabin edges strictly inside glass bounds once exterior settles (keep "none" before 0.76 so mobile entry zoom isn't clipped to 16:9 strip)
+  const interiorClipPath = useTransform(p, (v) => {
+    if (v < 0.76) return "none";
+    const t = Math.max(0, Math.min(1, (v - 0.80) / 0.09));
+    return `inset(${(12 * t).toFixed(1)}% ${(3 * t).toFixed(1)}% ${(43 * t).toFixed(1)}% ${(3 * t).toFixed(1)}%)`;
+  });
 
   // Warm golden sunlight spill fades out before GLB sunset dissolves into solid theme background
   const windowBloomOpacity = useTransform(p, [0.14, 0.30, 0.56, 0.70], [0, 1, 1, 0], {
@@ -246,9 +260,6 @@ export default function MayonBusRideSection({
   const hudOpacity = useTransform(p, [0.18, 0.30, 0.66, 0.76], [0, 1, 1, 0], {
     clamp: true,
   });
-  const transitFill = useTransform(p, [0.04, 0.82], ["6%", "100%"], {
-    clamp: true,
-  });
 
   return (
     <div
@@ -262,6 +273,7 @@ export default function MayonBusRideSection({
         style={{
           opacity: sceneOpacity,
           visibility: isSceneActive ? "visible" : "hidden",
+          contain: "layout paint",
         }}
       >
         {/* Warm golden sunset sunlight spilling across full viewport */}
@@ -326,12 +338,12 @@ export default function MayonBusRideSection({
           </motion.div>
         )}
 
-        {/* CENTERED 16:9 CORE COACH STAGE — preserves authentic buss.png & exterior SVG geometry across ALL aspect ratios */}
+        {/* CENTERED 16:9 CORE COACH STAGE — preserves authentic buss.webp & exterior SVG geometry across ALL aspect ratios */}
         <div
           className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
           style={{ width: `${stageW}px`, height: `${stageH}px` }}
         >
-          {/* OUTSIDE THE CAR (z-[20], behind buss.png z-[30]): Editorial typography gliding past inside panoramic window */}
+          {/* OUTSIDE THE CAR (z-[20], behind buss.webp z-[30]): Editorial typography gliding past inside panoramic window */}
           <motion.div
             aria-hidden="true"
             className="pointer-events-none absolute left-[18.5%] top-[20%] z-[20] will-change-transform"
@@ -372,13 +384,13 @@ export default function MayonBusRideSection({
               className="whitespace-nowrap font-inter-tight uppercase tracking-[0.22em] text-[#ffe8c2]/95 drop-shadow-[0_1px_12px_rgba(32,10,4,0.72)]"
               style={{ fontSize: `${Math.max(7, Math.min(10, stageW * 0.0062))}px` }}
             >
-              13.2567&deg; N &middot; 123.6850&deg; E 
+              13.2567&deg; N &middot; 123.6850&deg; E
             </p>
           </motion.div>
 
-          {/* UNIFIED BUS VEHICLE LAYER: Interior (buss.png) + Foreground Exterior (BusExteriorOverlay) */}
+          {/* UNIFIED BUS VEHICLE LAYER: Interior (buss.webp) + Foreground Exterior (BusExteriorOverlay) */}
           <div className="pointer-events-none absolute inset-0 z-[30]">
-            {/* Interior: Bus Cabin (public/buss.png) pulling in cleanly via left window, then framed inside coach windows */}
+            {/* Interior: Bus Cabin (public/buss.webp) pulling in cleanly via left window, then framed inside coach windows */}
             <motion.div
               className="pointer-events-none absolute inset-0 z-[30] will-change-transform"
               style={{ clipPath: interiorClipPath }}
@@ -399,8 +411,9 @@ export default function MayonBusRideSection({
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src="/buss.png"
+                    src="/buss.webp"
                     alt="Inside a bus looking out at Mt. Mayon at sunset"
+                    decoding="async"
                     draggable={false}
                     className="h-full w-full object-fill"
                   />
@@ -411,6 +424,7 @@ export default function MayonBusRideSection({
             {/* FOREGROUND EXIT OVERLAY (z-[38]): Solid-color sharp rectangular coach showing alpha stickers */}
             <BusExteriorOverlay
               isDark={isDark}
+              active={isSceneActive && isExteriorActive}
               opacity={exteriorOpacity}
               zoomScale={exteriorZoomScale}
               zoomX={exteriorZoomX}
@@ -431,8 +445,6 @@ export default function MayonBusRideSection({
             <SvgArrowLine direction="right" tipSize={12} className="w-12 sm:w-16 opacity-75" />
           </div>
         </motion.div>
-
-        
       </motion.div>
     </div>
   );

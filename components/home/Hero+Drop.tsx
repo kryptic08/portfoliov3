@@ -99,6 +99,13 @@ const HeroDrop = () => {
       io.observe(heroDropRef.current);
     }
 
+    let smokePauseTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const pauseSmokeVideos = () => {
+      smokeDownRef.current?.pause();
+      smokeUpRef.current?.pause();
+    };
+
     const unsubscribe = scrollYProgress.on("change", (value) => {
       // Pre-warm/play the suit video once scrolling starts into the cloud transition
       const nextPhase = value < 0.14 ? "still" : "video";
@@ -107,10 +114,14 @@ const HeroDrop = () => {
         setHeroMediaPhase(nextPhase);
       }
 
-      if (!isSectionVisible) {
+      if (!isSectionVisible || value < 0.08 || value > 0.62) {
+        pauseSmokeVideos();
         prev = value;
         return;
       }
+
+      if (smokePauseTimer) clearTimeout(smokePauseTimer);
+      smokePauseTimer = setTimeout(pauseSmokeVideos, 650);
 
       const dir = value >= prev ? 1 : -1;
       if (dir !== prevDir) {
@@ -132,6 +143,7 @@ const HeroDrop = () => {
       prev = value;
     });
     return () => {
+      if (smokePauseTimer) clearTimeout(smokePauseTimer);
       unsubscribe();
       io?.disconnect();
     };

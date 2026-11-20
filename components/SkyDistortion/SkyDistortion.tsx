@@ -1069,6 +1069,24 @@ const SkyImage: React.FC<SkyImageProps> = ({
     onLoad?.();
   };
 
+  if (!effectiveDistortion) {
+    return (
+      <div className={`absolute inset-0 w-full h-full overflow-hidden ${className}`}>
+        {renderImage && (
+          <img
+            ref={imgRef}
+            src={src}
+            alt={alt}
+            decoding="async"
+            className="w-full h-full object-cover pointer-events-none block"
+            onLoad={handleLoad}
+            onError={onError}
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       ref={setContainerEl}
@@ -1119,9 +1137,7 @@ export const SkyBackground: React.FC<SkyBackgroundProps> = ({
   renderImage = true,
   fluidPalette,
 }) => {
-  const [loaded, setLoaded] = useState(false);
-
-  const primarySrc = "/Sky/skyu.png";
+  const primarySrc = "/Sky/skyu.webp";
   const fallbackSrc =
     "https://cdn.jsdelivr.net/gh/kryptic08/videoreposite@main/Public/SkyBackground.png";
   const [imageSrc, setImageSrc] = useState(primarySrc);
@@ -1134,12 +1150,7 @@ export const SkyBackground: React.FC<SkyBackgroundProps> = ({
       distortion={distortion}
       renderImage={renderImage}
       fluidPalette={fluidPalette}
-      onLoad={() => {
-        console.log("Background image loaded");
-        setLoaded(true);
-      }}
-      onError={(e) => {
-        console.error(`Background image failed to load from ${imageSrc}`, e);
+      onError={() => {
         if (imageSrc === primarySrc) {
           setImageSrc(fallbackSrc);
         }
@@ -1157,9 +1168,7 @@ export const SkyForeground: React.FC<SkyForegroundProps> = ({
   className = "",
   distortion = false,
 }) => {
-  const [loaded, setLoaded] = useState(false);
-
-  const primarySrc = "/Sky/SkyForegound.png";
+  const primarySrc = "/Sky/SkyForegound.webp";
   const fallbackSrc =
     "https://cdn.jsdelivr.net/gh/kryptic08/videoreposite@main/Public/SkyForeground.png";
   const [imageSrc, setImageSrc] = useState(primarySrc);
@@ -1170,12 +1179,7 @@ export const SkyForeground: React.FC<SkyForegroundProps> = ({
       alt="Sky foreground"
       className={`${className}`}
       distortion={distortion}
-      onLoad={() => {
-        console.log("Foreground image loaded");
-        setLoaded(true);
-      }}
-      onError={(e) => {
-        console.error(`Foreground image failed to load from ${imageSrc}`, e);
+      onError={() => {
         if (imageSrc === primarySrc) {
           setImageSrc(fallbackSrc);
         }

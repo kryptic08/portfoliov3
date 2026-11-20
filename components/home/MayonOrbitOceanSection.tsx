@@ -13,6 +13,7 @@ import { useTheme } from "@/context/ThemeProvider";
 
 interface WhalePlayerProps {
   slotId: string;
+  srcUrl: string | null;
   active: boolean;
   initialDelayMs: number;
   cooldownMs: number;
@@ -30,6 +31,7 @@ interface WhalePlayerProps {
  */
 function AlternatingWhalePlayer({
   slotId,
+  srcUrl,
   active,
   initialDelayMs,
   cooldownMs,
@@ -43,7 +45,6 @@ function AlternatingWhalePlayer({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const timerRef = useRef<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [shouldLoadSource, setShouldLoadSource] = useState(false);
 
   const clearScheduledTimer = () => {
     if (timerRef.current !== null) {
@@ -51,10 +52,6 @@ function AlternatingWhalePlayer({
       timerRef.current = null;
     }
   };
-
-  useEffect(() => {
-    if (active) setShouldLoadSource(true);
-  }, [active]);
 
   useEffect(() => {
     const v = videoRef.current;
@@ -66,7 +63,7 @@ function AlternatingWhalePlayer({
     const v = videoRef.current;
     clearScheduledTimer();
 
-    if (!active || !v) {
+    if (!active || !v || !srcUrl) {
       setIsPlaying(false);
       if (v) {
         v.pause();
@@ -101,7 +98,7 @@ function AlternatingWhalePlayer({
       clearScheduledTimer();
       v.pause();
     };
-  }, [active, initialDelayMs, playbackRate]);
+  }, [active, initialDelayMs, playbackRate, srcUrl]);
 
   const handleEnded = () => {
     setIsPlaying(false);
@@ -129,6 +126,7 @@ function AlternatingWhalePlayer({
 
   return (
     <div
+      data-whale-slot={slotId}
       className={`pointer-events-none absolute aspect-video transition-opacity duration-500 ${className}`}
       style={{
         opacity: active && isPlaying ? undefined : 0,
@@ -140,14 +138,13 @@ function AlternatingWhalePlayer({
     >
       <video
         ref={videoRef}
+        src={srcUrl ?? undefined}
         className="h-full w-full object-contain drop-shadow-[0_14px_26px_rgba(3,16,32,0.45)]"
         muted
         playsInline
-        preload={shouldLoadSource ? "auto" : "none"}
+        preload={srcUrl ? "auto" : "none"}
         onEnded={handleEnded}
-      >
-        {shouldLoadSource && <source src={`/Whale.webm?slot=${slotId}`} type="video/webm" />}
-      </video>
+      />
     </div>
   );
 }
@@ -167,6 +164,35 @@ export default function MayonOrbitOceanSection({
   const isDark = theme === "dark";
   const isInView = useInView(sectionRef, { margin: "450px 0px 450px 0px" });
   const [whalesActive, setWhalesActive] = useState(false);
+  const [whaleSrcUrl, setWhaleSrcUrl] = useState<string | null>(null);
+  const whaleBlobRequestedRef = useRef(false);
+
+  // Fetch /Whale.webm once into a shared Blob URL so all 4 players share 1 network request
+  useEffect(() => {
+    if ((!isInView && !whalesActive) || whaleBlobRequestedRef.current) return;
+    whaleBlobRequestedRef.current = true;
+    let objectUrl: string | null = null;
+    let cancelled = false;
+
+    fetch("/Whale.webm")
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to fetch Whale.webm");
+        return res.blob();
+      })
+      .then((blob) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setWhaleSrcUrl(objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setWhaleSrcUrl("/Whale.webm");
+      });
+
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [isInView, whalesActive]);
 
   // Silky damped orbital progress matching the 3D HeroMayonAtmosphere camera glide
   const smoothOrbit = useSpring(orbitProgress, { stiffness: 170, damping: 26, mass: 0.32 });
@@ -247,7 +273,10 @@ export default function MayonOrbitOceanSection({
       aria-label="3D Mt. Mayon orbit and ocean vista"
       className="relative z-[32] -mt-[34vh] h-[400vh] w-full select-none bg-transparent"
     >
-      <div className="sticky top-0 z-[10] h-screen w-full overflow-hidden">
+      <div
+        className="sticky top-0 z-[10] h-screen w-full overflow-hidden"
+        style={{ contain: "layout paint" }}
+      >
         {/* Staggered & Infrequent Whales leaping serenely across each side of the ocean */}
         <motion.div
           className="pointer-events-none absolute inset-0 z-[15]"
@@ -256,6 +285,7 @@ export default function MayonOrbitOceanSection({
           {/* Distant left-coast flipped whale entering flush from left edge at horizon waterline */}
           <AlternatingWhalePlayer
             slotId="whale-1"
+            srcUrl={whaleSrcUrl}
             active={whalesActive}
             initialDelayMs={350}
             cooldownMs={4400}
@@ -274,6 +304,7 @@ export default function MayonOrbitOceanSection({
           {/* Distant right-coast whale silhouette entering flush from right edge at horizon waterline */}
           <AlternatingWhalePlayer
             slotId="whale-2"
+            srcUrl={whaleSrcUrl}
             active={whalesActive}
             initialDelayMs={2300}
             cooldownMs={4800}
@@ -292,6 +323,7 @@ export default function MayonOrbitOceanSection({
           {/* Foreground Right Whale (flush bottom-0 right-0, calm ~5.5s cadence) */}
           <AlternatingWhalePlayer
             slotId="whale-3"
+            srcUrl={whaleSrcUrl}
             active={whalesActive}
             initialDelayMs={250}
             cooldownMs={3900}
@@ -309,6 +341,7 @@ export default function MayonOrbitOceanSection({
           {/* Foreground Left Counter Whale (flipped & flush bottom-0 left-0, calm ~5.8s cadence) */}
           <AlternatingWhalePlayer
             slotId="whale-4"
+            srcUrl={whaleSrcUrl}
             active={whalesActive}
             initialDelayMs={1800}
             cooldownMs={4200}
@@ -349,10 +382,10 @@ export default function MayonOrbitOceanSection({
         >
           <div className="max-w-lg">
             <p className="font-inter-tight text-[10px] sm:text-xs uppercase tracking-[0.26em] font-semibold text-sky-900/85 dark:text-sky-200/85 drop-shadow-sm transition-colors duration-300">
-              Everything's happening so fast!
+              Everything&apos;s happening so fast!
             </p>
             <h2 className="mt-2 font-instrument-serif italic text-[clamp(1.65rem,min(5.5vw,9.5vh),4.1rem)] leading-[0.9] tracking-[-0.025em] text-slate-900 dark:text-white drop-shadow-[0_2px_18px_rgba(255,255,255,0.75)] dark:drop-shadow-[0_6px_22px_rgba(2,10,28,0.85)] transition-colors duration-300">
-              Sometimes I don't know where it might lead me. 
+              Sometimes I don&apos;t know where it might lead me.
             </h2>
           </div>
         </motion.div>

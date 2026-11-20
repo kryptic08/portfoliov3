@@ -110,16 +110,22 @@ export function WavyBlockItem({
       return;
     }
 
+    let cachedWidth =
+      typeof window !== "undefined" ? window.innerWidth : 1200;
+
     const syncFromScroll = (p: number) => {
-      const windowWidth =
-        typeof window !== "undefined" ? window.innerWidth : 1200;
-      const newX = calculateX(p, windowWidth);
+      const newX = calculateX(p, cachedWidth);
       rawX.set(newX);
     };
 
     syncFromScroll(scrollYProgress.get());
     const unsub = scrollYProgress.on("change", syncFromScroll);
-    const onResize = () => syncFromScroll(scrollYProgress.get());
+    const onResize = () => {
+      const nextWidth = window.innerWidth;
+      if (Math.abs(nextWidth - cachedWidth) <= 2) return;
+      cachedWidth = nextWidth;
+      syncFromScroll(scrollYProgress.get());
+    };
     window.addEventListener("resize", onResize, { passive: true });
 
     return () => {

@@ -84,16 +84,19 @@ function ParallaxFallingVideo({
   const suitMaskId = `hero-suit-mask-${rawId}`;
 
   const [cursorPeeking, setCursorPeeking] = useState(false);
+  const [maskStage, setMaskStage] = useState<"astro" | "masking" | "suit">("astro");
 
   const dropP = heroDropProgress ?? scrollYProgress;
   const preP = preCreationProgress ?? scrollYProgress;
 
   // Dual interactive cursor + scroll SVG cumulus cloud mask:
-  // - In Hero: moving the cursor across the astronaut opens a soft billowing cloud
+  // - In Hero (desktop fine pointer): moving the cursor across the astronaut opens a soft billowing cloud
   //   aperture at the cursor to peek at the falling suit guy underneath while keeping
   //   the underlying SkyBackground fluid distortion receiving pointer events.
-  // - On scroll (dropP = 0.20..0.32): the central cloud mask expands outward strictly
+  // - On scroll (dropP = 0.21..0.36): the central cloud mask expands outward strictly
   //   while the figure is concealed behind the Transi.webp cloud bank, handing off to Suit guy in Drop.
+  // - Outside dropP = 0.21..0.36 (when not cursor-peeking), SVG mask compositing is bypassed and the
+  //   hidden layer is unmounted from paint (display: none) for 60fps mobile scrolling.
   useEffect(() => {
     let curX = 0.5;
     let curY = 0.5;
@@ -104,14 +107,27 @@ function ParallaxFallingVideo({
     let lastHoverTs = 0;
     let rafId: number | null = null;
     let peekingState = false;
+    let currentStage: "astro" | "masking" | "suit" = "astro";
+    const aspect = 16 / 9;
+
+    const syncStage = (dv: number, isPeeking: boolean) => {
+      const nextStage: "astro" | "masking" | "suit" =
+        dv > 0.36 ? "suit" : dv >= 0.21 || isPeeking ? "masking" : "astro";
+      if (nextStage !== currentStage) {
+        currentStage = nextStage;
+        setMaskStage(nextStage);
+      }
+    };
 
     const applyMaskTransforms = () => {
-      const box = figureBoxRef.current;
-      const rect = box?.getBoundingClientRect();
-      const aspect = rect && rect.height > 0 ? rect.width / rect.height : 1.5;
+      const dv = dropP.get();
+      syncStage(dv, peekingState);
+
+      if (currentStage !== "masking") {
+        return;
+      }
 
       // Scroll-driven cloud reveal (normalized 0 -> 1 across dropP = 0.22..0.35 behind Transi.webp)
-      const dv = dropP.get();
       const rawScrollT = Math.max(0, Math.min(1, (dv - 0.22) / 0.13));
       const scrollEase = rawScrollT * rawScrollT * (3 - 2 * rawScrollT);
       const scrollRadius = scrollEase * 5.8;
@@ -175,6 +191,7 @@ function ParallaxFallingVideo({
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
       const box = figureBoxRef.current;
       if (!box) return;
       const sy = window.scrollY;
@@ -215,10 +232,17 @@ function ParallaxFallingVideo({
     const unsubDrop = dropP.on("change", () => {
       applyMaskTransforms();
     });
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    const hasFinePointer =
+      typeof window !== "undefined" &&
+      window.matchMedia("(pointer: fine)").matches;
+    if (hasFinePointer) {
+      window.addEventListener("pointermove", onPointerMove, { passive: true });
+    }
     return () => {
       unsubDrop();
-      window.removeEventListener("pointermove", onPointerMove);
+      if (hasFinePointer) {
+        window.removeEventListener("pointermove", onPointerMove);
+      }
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
   }, [dropP]);
@@ -373,12 +397,13 @@ function ParallaxFallingVideo({
             </defs>
           </svg>
 
-          {/* Suit guy behind astronaut: 100% masked out unless revealed by cursor cloud aperture or scroll */}
+          {/* Suit guy behind astronaut: hidden in Hero unless peeking/masking, unmasked in Drop/Orbit */}
           <div
             className="absolute inset-0 overflow-visible"
             style={{
-              maskImage: `url(#${suitMaskId})`,
-              WebkitMaskImage: `url(#${suitMaskId})`,
+              display: maskStage === "astro" ? "none" : "block",
+              maskImage: maskStage === "masking" ? `url(#${suitMaskId})` : "none",
+              WebkitMaskImage: maskStage === "masking" ? `url(#${suitMaskId})` : "none",
               maskSize: "100% 100%",
               WebkitMaskSize: "100% 100%",
             }}
@@ -393,7 +418,6 @@ function ParallaxFallingVideo({
               preload={heroMediaPhase === "video" || cursorPeeking ? "auto" : "none"}
             >
               <source src="/mefall.webm?slot=hero" type="video/webm" />
-              <source src="/lottie-scroll/Solo 3 seconds.webm?slot=hero" type="video/webm" />
               <source
                 src="https://video.kirbycope.com/Public/Mefall.webm"
                 type="video/webm"
@@ -401,23 +425,28 @@ function ParallaxFallingVideo({
             </video>
           </div>
 
-          {/* Astronaut suit in Hero: floats gently and opens cleanly along exact inverse cloud mask */}
+          {/* Astronaut suit in Hero: floats gently, unmasked at rest, hidden once handoff completes */}
           <div
             className="absolute inset-0"
             style={{
-              maskImage: `url(#${astroMaskId})`,
-              WebkitMaskImage: `url(#${astroMaskId})`,
+              display: maskStage === "suit" ? "none" : "block",
+              maskImage: maskStage === "masking" ? `url(#${astroMaskId})` : "none",
+              WebkitMaskImage: maskStage === "masking" ? `url(#${astroMaskId})` : "none",
               maskSize: "100% 100%",
               WebkitMaskSize: "100% 100%",
             }}
           >
             <motion.div
               className="relative h-full w-full will-change-transform"
-              animate={{
-                y: [0, -8, 0],
-                rotate: [0, -1.5, 0.5, 0],
-                scale: [1, 1.015, 1],
-              }}
+              animate={
+                maskStage === "suit"
+                  ? { y: 0, rotate: 0, scale: 1 }
+                  : {
+                      y: [0, -8, 0],
+                      rotate: [0, -1.5, 0.5, 0],
+                      scale: [1, 1.015, 1],
+                    }
+              }
               transition={{
                 duration: 5.5,
                 repeat: Infinity,
@@ -425,7 +454,7 @@ function ParallaxFallingVideo({
               }}
             >
               <Image
-                src="/mefall.png"
+                src="/mefall.webp"
                 alt="Me fall"
                 fill
                 priority
@@ -1025,7 +1054,7 @@ export default function HeroSection({
               delay={0.42}
               duration={0.85}
               stagger={0.025}
-              className="font-inter-tight text-xs sm:text-sm font-medium max-w-[10vw] leading-relaxed"
+              className="font-inter-tight text-xs sm:text-sm font-medium max-w-[185px] sm:max-w-[215px] lg:max-w-[11vw] leading-relaxed"
               text="Trying to not get replaced by AI, just moving faster than it."
             />
           </div>

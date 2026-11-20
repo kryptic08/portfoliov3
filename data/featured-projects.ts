@@ -6,7 +6,7 @@ export const featuredProjects: Project[] = [
     description: "Digital animation of Mt. Mayon using vector illustration.",
     // Use a poster image that will show until video loads
     video: "https://video.kirbycope.com/wallpaper-parie.mp4",
-    image: "/mt-mayon-poster.jpg", // Add a poster image if available
+    image: "/anime-mayon-copy.webp",
     technologies: ["Illustrator", "After Effects"],
     videoAutoplay: true,
     featured: true,
@@ -15,7 +15,7 @@ export const featuredProjects: Project[] = [
   {
     title: "CSD Champion Pubmat",
     description: "Digital media design for publication materials.",
-    image: "/overall-champs.png",
+    image: "/overall-champs.webp",
     technologies: ["Photoshop", "Illustrator"],
     github: "https://github.com/kryptic08",
     featured: true,

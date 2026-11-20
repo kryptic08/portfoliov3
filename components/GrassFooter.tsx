@@ -242,8 +242,12 @@ export default function GrassFooter() {
               <div className="col-span-2 md:col-span-6 order-3 md:order-2 relative flex flex-col items-center justify-end md:-mt-4">
                 <div className="relative z-20 w-[265px] sm:w-[320px] lg:w-[405px] flex items-end justify-center">
                   <img
-                    src="/ME.png"
+                    src="/ME.webp"
                     alt="Kirby O. Cope"
+                    width={900}
+                    height={1015}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-auto object-contain object-bottom select-none"
                   />
                 </div>

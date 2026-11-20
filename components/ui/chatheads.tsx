@@ -93,6 +93,7 @@ export default function ChatHeads() {
 
       // Register plugin INSIDE effect (safe for Next.js)
       gsap.registerPlugin(ScrollTrigger);
+      ScrollTrigger.config({ ignoreMobileResize: true });
 
       cleanupContext = gsap.context(() => {
         const bubbles = gsap.utils.toArray<HTMLElement>(".chat-bubble");

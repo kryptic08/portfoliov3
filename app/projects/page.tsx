@@ -1,21 +1,23 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { MotionConfig } from "framer-motion";
 import FilteredProjectsGrid from "@/components/filtered-projects-grid";
 import { getProjects } from "@/data/projects";
 import PageTransition from "@/components/page-transition";
 import { AlertTriangle } from "lucide-react";
-import DatabaseDebug from "@/components/db-debug";
 import type { Project } from "@/types/project";
-import SyncProjectsButton from "@/components/SyncProjectsButton";
 import { EraNavbar } from "@/components/home/EraNavbar";
 import { SkyPageBackdrop } from "@/components/ui/SkyPageBackdrop";
 import { ArchivePageHeader } from "@/components/ui/ArchivePageHeader";
-import GrassFooter from "@/components/GrassFooter";
 import { markHomeIntroConsumed } from "@/lib/intro";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+
+const DatabaseDebug = dynamic(() => import("@/components/db-debug"), { ssr: false });
+const SyncProjectsButton = dynamic(() => import("@/components/SyncProjectsButton"), { ssr: false });
+const GrassFooter = dynamic(() => import("@/components/GrassFooter"), { ssr: false });
 
 export default function ProjectsPage() {
   const [contentVisible, setContentVisible] = useState(false);

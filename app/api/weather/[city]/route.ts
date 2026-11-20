@@ -25,7 +25,17 @@ export async function GET(
   }
 
   try {
-    const response = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1`);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4500);
+    let response: Response;
+    try {
+      response = await fetch(
+        `https://wttr.in/${encodeURIComponent(city)}?format=j1`,
+        { signal: controller.signal }
+      );
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
     if (!response.ok) {
       let errorBody = 'Failed to fetch weather data.';

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { motion, useAnimation } from "framer-motion";
+import { motion, useAnimation, useInView } from "framer-motion";
 import { useTheme } from "@/context/ThemeProvider";
 
 interface CircularTextProps {
@@ -40,10 +40,16 @@ const CircularText: React.FC<CircularTextProps> = ({
   const { theme } = useTheme();
   const letters = Array.from(text);
   const controls = useAnimation();
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const isInView = useInView(wrapperRef, { margin: "100px 0px" });
   const rotationRef = useRef(0);
   const [isHovering, setIsHovering] = useState(false);
 
   useEffect(() => {
+    if (!isInView) {
+      controls.stop();
+      return;
+    }
     const currentRotation = rotationRef.current;
     // Handle animation state changes based on hover interactions
     if (isHovering) {
@@ -89,7 +95,7 @@ const CircularText: React.FC<CircularTextProps> = ({
         transition: getTransition(spinDuration, currentRotation),
       });
     }
-  }, [isHovering, onHover, spinDuration, controls]);
+  }, [isHovering, onHover, spinDuration, controls, isInView]);
 
   const handleHoverStart = () => {
     setIsHovering(true);
@@ -101,6 +107,7 @@ const CircularText: React.FC<CircularTextProps> = ({
 
   return (
     <motion.div
+      ref={wrapperRef}
       initial={{ scale: 0, rotate: 0 }} // Start small and unrotated
       animate={controls} // Use controls for animation
       transition={{ duration: 1, ease: "easeOut" }} // Customize the entry animation
