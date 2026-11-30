@@ -33,7 +33,7 @@ const AboutSection = () => {
   return (
     <section
       id="about"
-      className="relative z-[32] h-fit w-full scroll-mt-24 transition-colors duration-500 mt-0 pt-8 sm:pt-12"
+      className="relative z-[32] h-fit w-full scroll-mt-24 transition-colors duration-500 mt-0 pt-16 sm:pt-24 lg:pt-28 pb-20 sm:pb-28 lg:pb-36"
       style={{ backgroundColor: isDark ? "#001427" : "#F4F7FA" }}
     >
       <div

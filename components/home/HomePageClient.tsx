@@ -11,6 +11,9 @@ import { useHomeState } from "@/hooks/useHomeState";
 import { useTheme } from "@/context/ThemeProvider";
 
 const AboutSection = dynamic(() => import("@/components/home/AboutSection"));
+const ProjectsShowcaseSection = dynamic(
+  () => import("@/components/home/ProjectsShowcaseSection"),
+);
 const TechStackSection = dynamic(() => import("@/components/home/TechStackSection"));
 const QuoteSection = dynamic(() => import("@/components/home/QuoteSection"));
 const GrassFooter = dynamic(() => import("@/components/GrassFooter"), {
@@ -35,6 +38,7 @@ const SECTIONS = [
   { id: "ocean-orbit", label: "Ocean" },
   { id: "bus-ride", label: "Bus Ride" },
   { id: "about", label: "About" },
+  { id: "projects", label: "Projects" },
   { id: "tech-stack", label: "Tech Stack" },
   { id: "quote", label: "Quote" },
   { id: "footer", label: "Footer" },
@@ -193,6 +197,9 @@ export default function HomePageClient() {
         </div>
         <div className="relative z-[32] w-full">
           {mountBelowFold && <AboutSection />}
+        </div>
+        <div className="relative z-[33] w-full">
+          {mountBelowFold && <ProjectsShowcaseSection />}
         </div>
         <div className="relative w-full">
           <div id="tech-stack" className="w-full min-h-[120vh] md:min-h-[160vh] lg:min-h-[200vh]">
