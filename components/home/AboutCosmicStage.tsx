@@ -501,7 +501,7 @@ export default function AboutCosmicStage() {
             }}
           >
             <img
-              src="/ME.webp"
+              src="/ME.webp?v=2"
               alt="Kirby Cope portrait"
               loading="lazy"
               decoding="async"
